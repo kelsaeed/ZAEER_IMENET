@@ -1,4 +1,5 @@
 'use client';
+import { BOARD_SPAN_CELLS } from '@/game/constants';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useResponsiveCellSize } from '@/hooks/useResponsiveCellSize';
 import { useSettings } from '@/hooks/useSettings';
@@ -102,9 +103,9 @@ export function usePuzzleSession(puzzle: TodayPuzzle) {
     const padX = vw < 380 ? 6 : sideBySide ? 12 : 20;
     const sideReserve = sideBySide ? 280 : 0;
     const widthBudget = vw - padX * 2 - sideReserve - (sideBySide ? 12 : 0);
-    const maxFromW = Math.floor(widthBudget / 16.6);
+    const maxFromW = Math.floor(widthBudget / BOARD_SPAN_CELLS);
     const padY = sideBySide ? 60 : 200;
-    const maxFromH = Math.floor((vh - padY) / 16.6);
+    const maxFromH = Math.floor((vh - padY) / BOARD_SPAN_CELLS);
     const minCell = vw < 360 ? 14 : 16;
     const maxCell = sideBySide ? 64 : 56;
     return Math.max(minCell, Math.min(maxCell, maxFromW, maxFromH));

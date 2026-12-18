@@ -1,4 +1,5 @@
 'use client';
+import { BOARD_SPAN_CELLS } from '@/game/constants';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useResponsiveCellSize } from '@/hooks/useResponsiveCellSize';
@@ -51,11 +52,11 @@ export default function TutorialPage() {
       : 0;
     const flexGap = sideBySide ? 20 : 0;
     const widthBudget = vw - padX * 2 - sideReserve - flexGap;
-    const maxFromW = Math.floor(widthBudget / 16.6);
+    const maxFromW = Math.floor(widthBudget / BOARD_SPAN_CELLS);
     // Vertical reserve: lg keeps the corners fixed so only the top bar needs
     // clearing; mobile must leave room for the stacked panel.
     const padY = sideBySide ? 84 : 260;
-    const maxFromH = Math.floor((vh - padY) / 16.6);
+    const maxFromH = Math.floor((vh - padY) / BOARD_SPAN_CELLS);
     const minCell = vw < 360 ? 14 : 16;
     const maxCell = sideBySide
       ? (vw >= 1600 ? 96 : vw >= 1280 ? 84 : 64)

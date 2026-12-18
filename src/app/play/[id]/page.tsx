@@ -1,4 +1,5 @@
 'use client';
+import { BOARD_SPAN_CELLS } from '@/game/constants';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useResponsiveCellSize } from '@/hooks/useResponsiveCellSize';
@@ -61,9 +62,9 @@ export default function OnlineGamePage() {
       : 0;
     const flexGap = sideBySide ? 12 : 0;
     const widthBudget = vw - padX * 2 - hudReserve - flexGap;
-    const maxFromW = Math.floor(widthBudget / 16.6);
+    const maxFromW = Math.floor(widthBudget / BOARD_SPAN_CELLS);
     const padY = sideBySide ? 56 : 140;
-    const maxFromH = Math.floor((vh - padY) / 16.6);
+    const maxFromH = Math.floor((vh - padY) / BOARD_SPAN_CELLS);
     const minCell = vw < 360 ? 14 : 16;
     const maxCell = sideBySide
       ? (vw >= 1600 ? 124 : vw >= 1280 ? 104 : 86)

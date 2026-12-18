@@ -16,160 +16,138 @@ interface Props {
    *  ants), precomputed and memoized by GameBoard. A stable reference across
    *  unrelated state changes is what lets React.memo skip this cell. */
   piecesHere: readonly GamePiece[];
-  /** Whether this cell's main piece is the selected one. Computed in
-   *  GameBoard from the same `pickMainPiece` rule used here, so the value is
-   *  identical to the old `selectedPieceId === mainPiece.id` check. */
+  /** Whether this cell's main piece is the selected one. */
   isSelected: boolean;
   /** Whether this cell is a legal move/attack target this turn. */
   isValidMove: boolean;
   bounceEffect?: BounceEffect;
-  onClick: (row: number, col: number) => void;
   cellSize: number;
+  /** Board drawn rotated 180° (online player 2). Only used to point the
+   *  ant's body art the right way on screen. */
+  flip?: boolean;
 }
 
+// Taps are not handled here: GameBoard owns one pointer handler for the
+// whole grid so it can snap a near-miss to the cell the player meant
+// (see game/targeting.ts).
+
+const angleOf = (dr: number, dc: number) => Math.round((Math.atan2(dr, dc) * 180) / Math.PI);
+
 function BoardCellImpl({
-  row, col, piecesHere, isSelected, isValidMove, bounceEffect, onClick, cellSize
+  row, col, piecesHere, isSelected, isValidMove, bounceEffect, cellSize, flip = false,
 }: Props) {
   bumpCellRender(); // dev-only render tally (no-op unless zaeer.perf is set)
-  const handleClick = () => onClick(row, col);
   const { theme: viewerTheme } = useSettings();
   const playerThemes = usePlayerThemes();
-  // Cell BACKGROUND comes from the territory-owning player's theme so
-  // each half of the board carries that player's chosen palette. Throne
-  // / barrier accents (gold throne dome, etc.) also flow from the same
-  // territory-owning theme — keeps the look coherent within each half.
+  // Cell colours come from the theme of the player whose half this is.
   const territoryTheme = themeForRow(playerThemes, row);
-  // Piece accent (border, glow, selected ring, ant-wing tint) follows
-  // the PIECE OWNER's theme regardless of where the piece is currently
-  // standing — your gold lion stays gold even when it sneaks into the
-  // opponent's half.
-  const pieceAccent = (player: 1 | 2) =>
-    player === 1 ? playerThemes.p1 : playerThemes.p2;
   const throne = isThrone(row, col);
   const barrier = isBarrier(row, col);
   const isEven = (row + col) % 2 === 0;
 
-  // Determine main piece and overlay (same selection rule as before, now a
-  // shared pure helper so GameBoard's isSelected computation can't drift).
   const mainPiece = pickMainPiece(piecesHere);
   const overlayPiece = pickOverlayPiece(piecesHere);
-
   const isAntCenter = mainPiece?.type === 'ant' && mainPiece.row === row && mainPiece.col === col;
+  const antCells = mainPiece?.type === 'ant' && mainPiece.orientation
+    ? getAntCells(mainPiece.row, mainPiece.col, mainPiece.orientation)
+    : null;
+  const isAntWing = !isAntCenter && !!antCells?.some(
+    c => c.row === row && c.col === col && !(c.row === mainPiece!.row && c.col === mainPiece!.col),
+  );
 
-  // Check if this cell is an ant WING (not center)
-  const isAntWing = !isAntCenter && mainPiece?.type === 'ant' &&
-    getAntCells(mainPiece.row, mainPiece.col, mainPiece.orientation!).some(
-      c => c.row === row && c.col === col && !(c.row === mainPiece.row && c.col === mainPiece.col)
-    );
+  // On-screen direction from this cell to another. Flipped boards draw
+  // rows and columns reversed, so the vector turns around.
+  const screenAngle = (toRow: number, toCol: number) => {
+    const s = flip ? -1 : 1;
+    return angleOf((toRow - row) * s, (toCol - col) * s);
+  };
+  const wingAngle = isAntWing && mainPiece ? screenAngle(mainPiece.row, mainPiece.col) : undefined;
+  const connectors = isAntCenter && antCells
+    ? antCells.filter(c => c.row !== row || c.col !== col).map(c => screenAngle(c.row, c.col))
+    : undefined;
 
-  let baseBg = isEven ? territoryTheme.cellLight : territoryTheme.cellDark;
-  if (throne) baseBg = territoryTheme.throneBg;
-  if (barrier) baseBg = territoryTheme.barrierBg;
-  // Ant wing cells get a subtle tint matching the OWNING piece's accent
-  // (so a gold ant snaking into the opponent's half still leaves a
-  // subtle gold trail, not the opponent's tint).
-  if (isAntWing && !barrier && mainPiece) {
-    const wingAccent = pieceAccent(mainPiece.player);
-    const accentColor = mainPiece.player === 1 ? wingAccent.p1Color : wingAccent.p2Color;
-    baseBg = `color-mix(in srgb, ${accentColor} 10%, ${isEven ? territoryTheme.cellLight : territoryTheme.cellDark})`;
+  const base = throne
+    ? territoryTheme.throneBg
+    : barrier
+      ? territoryTheme.barrierBg
+      : isEven ? territoryTheme.cellLight : territoryTheme.cellDark;
+
+  // A single-hue tone shift gives each square a little depth, like a
+  // lightly worn stone tile. No cross-hue gradients.
+  let background = `linear-gradient(180deg, color-mix(in srgb, white 5%, ${base}) 0%, ${base} 55%, color-mix(in srgb, black 7%, ${base}) 100%)`;
+  if (barrier) {
+    background = `repeating-linear-gradient(135deg, rgba(255,255,255,0.055) 0 1.5px, transparent 1.5px 6px), ${base}`;
+  } else if (throne) {
+    background = `linear-gradient(180deg, color-mix(in srgb, white 12%, ${base}), color-mix(in srgb, black 10%, ${base}))`;
   }
 
-  // Throne: rich radial dome — bright at the centre, deeper at the edges.
-  // Regular cells: subtle vertical gradient for depth.
-  let cellBg: string;
-  if (throne) {
-    cellBg =
-      `radial-gradient(circle at 50% 35%, ` +
-        `color-mix(in srgb, white 35%, ${baseBg}) 0%, ` +
-        `${baseBg} 45%, ` +
-        `color-mix(in srgb, black 30%, ${baseBg}) 100%)`;
-  } else if (barrier) {
-    cellBg = baseBg;
-  } else {
-    cellBg = `linear-gradient(180deg, color-mix(in srgb, white 6%, ${baseBg}) 0%, ${baseBg} 50%, color-mix(in srgb, black 8%, ${baseBg}) 100%)`;
-  }
-
-  const borderColor = throne
-    ? territoryTheme.throneBorder
-    : barrier ? territoryTheme.barrierBorder : 'rgba(255,255,255,0.06)';
+  const hasTarget = isValidMove && piecesHere.length > 0;
 
   return (
     <div
-      className="relative flex items-center justify-center cursor-pointer touch-manipulation select-none"
+      className="relative flex items-center justify-center select-none"
       style={{
         width: cellSize,
         height: cellSize,
         minWidth: cellSize,
         minHeight: cellSize,
-        background: cellBg,
-        border: `1px solid ${borderColor}`,
-        boxSizing: 'border-box',
-        WebkitTapHighlightColor: 'transparent',
+        background,
         boxShadow: throne
-          ? `inset 0 0 ${cellSize * 0.4}px ${territoryTheme.throneBorder}, 0 0 12px color-mix(in srgb, ${territoryTheme.throneBg} 50%, transparent)`
-          : undefined,
+          ? undefined
+          : barrier
+            ? `inset 0 0 0 1px ${territoryTheme.barrierBorder}`
+            : 'inset 0 0 0 0.5px rgba(0,0,0,0.22)',
+        WebkitTapHighlightColor: 'transparent',
       }}
-      onClick={handleClick}
     >
-      {/* Throne glow */}
       {throne && (
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: territoryTheme.throneGlow }}
+        <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ background: territoryTheme.throneGlow }} />
+      )}
+
+      {isAntWing && mainPiece && !barrier && (
+        <div
+          aria-hidden
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: `color-mix(in srgb, ${mainPiece.player === 1 ? playerThemes.p1.p1Color : playerThemes.p2.p2Color} 9%, transparent)`,
+          }}
         />
       )}
 
-      {/* Barrier pattern */}
-      {barrier && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-30">
-          <span style={{ fontSize: cellSize * 0.35 }}>🌿</span>
-        </div>
-      )}
-
-      {/* Ant wing visual — subtle stripe in the OWNING piece's accent. */}
-      {isAntWing && !barrier && mainPiece && (() => {
-        const accentTheme = pieceAccent(mainPiece.player);
-        const wingColor = mainPiece.player === 1 ? accentTheme.p1Color : accentTheme.p2Color;
-        return (
-          <div className="absolute inset-0 pointer-events-none"
-            style={{
-              background: `repeating-linear-gradient(45deg, color-mix(in srgb, ${wingColor} 6%, transparent) 0px, color-mix(in srgb, ${wingColor} 6%, transparent) 2px, transparent 2px, transparent 6px)`,
-            }}
-          />
-        );
-      })()}
-
-      {/* Valid move indicator — uses the VIEWER's theme so the
-          highlights stay legible regardless of which half is themed
-          which way (a target square in the opponent's half should
-          read the same as one on your side). */}
-      {isValidMove && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+      {/* Legal move: a dot on an empty square, corner brackets on a capture. */}
+      {isValidMove && !hasTarget && (
+        <div aria-hidden className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
           <div
             className="zi-vm-dot"
             style={{
-              width: piecesHere.length > 0 ? cellSize - 2 : cellSize * 0.36,
-              height: piecesHere.length > 0 ? cellSize - 2 : cellSize * 0.36,
-              background: piecesHere.length > 0 ? viewerTheme.attackFill : viewerTheme.validMoveFill,
-              border: piecesHere.length > 0
-                ? `2px solid ${viewerTheme.attackBorder}`
-                : `2px solid ${viewerTheme.validMoveBorder}`,
-              borderRadius: piecesHere.length > 0 ? '4px' : '50%',
+              width: Math.max(6, Math.round(cellSize * 0.3)),
+              height: Math.max(6, Math.round(cellSize * 0.3)),
+              borderRadius: '50%',
+              background: viewerTheme.validMoveFill,
+              boxShadow: `0 0 0 1.5px ${viewerTheme.validMoveBorder}`,
             }}
           />
         </div>
       )}
+      {hasTarget && (
+        <>
+          <div aria-hidden className="absolute inset-0 pointer-events-none z-10" style={{ background: viewerTheme.attackFill }} />
+          <svg aria-hidden className="absolute inset-0 pointer-events-none zi-vm-dot" width={cellSize} height={cellSize} viewBox="0 0 24 24" style={{ zIndex: 30 }}>
+            <path
+              d="M1.5 7V1.5H7M17 1.5H22.5V7M22.5 17V22.5H17M7 22.5H1.5V17"
+              fill="none"
+              stroke={viewerTheme.attackBorder}
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        </>
+      )}
 
-      {/* Piece — instant snap on a state change. We removed the framer-motion
-          layoutId/animation entirely after the user reported pieces still
-          felt glitchy and slow on mobile (the layout transition was driving
-          a JS-per-frame transform on top of the React reconciliation, which
-          was the root cause). Pieces now move like chess pieces: simply
-          appear at the new cell. */}
       {mainPiece && !barrier && (
-        <div
-          key={mainPiece.id}
-          className="z-20 flex items-center justify-center"
-        >
+        <div key={mainPiece.id} className="z-20 flex items-center justify-center">
           <PieceDisplay
             piece={mainPiece}
             isCenter={mainPiece.type !== 'ant' || isAntCenter}
@@ -177,6 +155,8 @@ function BoardCellImpl({
             size={cellSize}
             overlay={overlayPiece}
             bounceEffect={bounceEffect}
+            wingAngle={wingAngle}
+            connectors={connectors}
           />
         </div>
       )}
@@ -184,13 +164,9 @@ function BoardCellImpl({
   );
 }
 
-// Every prop is now either a primitive (row/col/cellSize/isSelected/
-// isValidMove), a stable callback (GameBoard wraps onClick in a ref so its
-// identity never changes), or a stable reference (`piecesHere` comes from a
-// map memoized on `pieces`, and empty cells share the frozen NO_PIECES array;
-// `bounceEffect` is undefined except during the ~0.5s after an attack). So
-// React.memo's default shallow compare is exactly right: on a selection only
-// the cells whose `isSelected`/`isValidMove` flipped re-render, and on a move
-// only the cells whose `piecesHere` changed do. No custom comparator needed.
+// Every prop is a primitive or a stable reference (`piecesHere` comes from
+// a map memoized on `pieces`; empty cells share the frozen NO_PIECES
+// array), so React.memo's shallow compare means a selection only
+// re-renders the cells whose isSelected/isValidMove flipped.
 const BoardCell = memo(BoardCellImpl);
 export default BoardCell;

@@ -2,6 +2,11 @@ import type { PieceType, Orientation } from './types';
 
 export const BOARD_SIZE = 16;
 
+/** On-screen size of the drawn board, in cells: 16 squares plus the frame
+ *  rim (half a cell each side, where the coordinates sit) plus slack.
+ *  Pages divide their width/height budget by this to size the cells. */
+export const BOARD_SPAN_CELLS = 17.2;
+
 // Throne: 2×2 center (rows 7-8, cols 7-8)
 export function isThrone(row: number, col: number): boolean {
   return row >= 7 && row <= 8 && col >= 7 && col <= 8;

@@ -57,7 +57,8 @@ export default function RotationHint({ visible, cellSize, antRow, antCol, onClic
   // the same row as the ant, hugging the side of the board where the
   // HUD lives — no scroll needed there, the arrow just nudges the
   // eye toward the controls.
-  const labelOffset = cellSize * 0.5;
+  // Positioned inside the playing field (labels live on the frame).
+  const labelOffset = 0;
   let arrowRow: number;
   let arrowCol: number;
   if (direction === 'down') {
@@ -92,6 +93,8 @@ export default function RotationHint({ visible, cellSize, antRow, antCol, onClic
           key="rotation-hint"
           type="button"
           onClick={onClick}
+          // Keep the board's tap targeting from also handling this press.
+          onPointerDown={e => e.stopPropagation()}
           aria-label={t('hint.rotate')}
           initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: 1, scale: 1 }}

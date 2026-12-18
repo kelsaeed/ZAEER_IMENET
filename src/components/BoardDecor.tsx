@@ -45,7 +45,9 @@ export default function BoardDecor({ cellSize, flip = false }: Props) {
   // Geometry: the board container reserves cellSize*0.5 for the row
   // label column; the cells start at left = 0.5*cellSize. Each half
   // covers 8 rows.
-  const labelOffset = cellSize * 0.5;
+  // The decor now sits inside the playing field itself (the coordinate
+  // labels moved out to the frame), so the halves start at the left edge.
+  const labelOffset = 0;
   const cellsWidth = cellSize * BOARD_SIZE;
   const halfHeight = cellSize * (BOARD_SIZE / 2);
 

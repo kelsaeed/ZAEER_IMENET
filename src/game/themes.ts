@@ -65,54 +65,57 @@ export interface Theme {
 
 export const THEMES: Theme[] = [
   {
+    // Default look, drawn from the original piece art: warm basalt stone,
+    // bone and red-lacquer tokens, a gilded throne inlay. The id stays
+    // 'navy' because the database grants and defaults to that id.
     id: 'navy',
-    name: 'Royal Sapphire (Default)',
-    bgGradient: 'radial-gradient(ellipse at top, #1a1f5c 0%, #0c0e2e 55%, #060818 100%)',
-    textPrimary: '#f5f7ff',
-    textMuted: 'rgba(245,247,255,0.7)',
-    boardBorder: 'rgba(252,211,77,0.55)',           // warm gold frame
-    boardBg: 'rgba(8,10,30,0.55)',
-    cellLight: '#3b3f8a',                            // rich royal indigo
-    cellDark: '#11142e',                             // deep midnight
-    throneBg: '#d4a017',                             // antique gold throne
-    throneBorder: 'rgba(253,224,71,0.95)',
-    throneGlow: 'radial-gradient(ellipse at center, rgba(253,224,71,0.55) 0%, rgba(212,160,23,0.25) 35%, transparent 75%)',
-    barrierBg: '#1a3a45',                            // teal-dark barrier
-    barrierBorder: 'rgba(94,234,212,0.55)',
-    validMoveFill: 'rgba(110,231,183,0.55)',         // mint-emerald (joyful)
-    validMoveBorder: 'rgba(110,231,183,0.95)',
-    attackFill: 'rgba(244,114,182,0.5)',             // pink-rose (warm + joyful)
-    attackBorder: 'rgba(244,114,182,0.9)',
-    p1Color: '#fcd34d',                              // bright warm gold
-    p1Bg: 'rgba(252,211,77,0.24)',
-    p1BgSelected: 'rgba(252,211,77,0.55)',
-    p1Border: 'rgba(252,211,77,0.9)',
-    p1Glow: '0 0 18px 6px rgba(252,211,77,0.7)',
-    p1AccentBg: 'linear-gradient(135deg, rgba(252,211,77,0.4), rgba(212,160,23,0.1))',
-    p1AccentBorder: 'rgba(252,211,77,0.65)',
-    p2Color: '#a78bfa',                              // amethyst — royal jewel pair with gold
-    p2Bg: 'rgba(167,139,250,0.24)',
-    p2BgSelected: 'rgba(167,139,250,0.55)',
-    p2Border: 'rgba(167,139,250,0.9)',
-    p2Glow: '0 0 18px 6px rgba(167,139,250,0.7)',
-    p2AccentBg: 'linear-gradient(135deg, rgba(167,139,250,0.4), rgba(91,33,182,0.1))',
-    p2AccentBorder: 'rgba(167,139,250,0.65)',
-    panelBg: 'linear-gradient(135deg, rgba(252,211,77,0.08), rgba(167,139,250,0.06))',
-    panelBorder: 'rgba(252,211,77,0.25)',
-    inputBg: '#161a3a',
-    inputText: '#f5f7ff',
-    buttonBg: 'rgba(255,255,255,0.07)',
-    buttonBorder: 'rgba(255,255,255,0.2)',
-    buttonRotateBg: 'rgba(252,211,77,0.3)',
-    buttonRotateBorder: 'rgba(252,211,77,0.55)',
-    buttonRotateText: '#fde68a',
-    buttonEndTurnBg: 'rgba(244,114,182,0.28)',
-    buttonEndTurnBorder: 'rgba(244,114,182,0.6)',
-    buttonEndTurnText: '#fbcfe8',
-    buttonSwitchBg: 'rgba(167,139,250,0.28)',
-    buttonSwitchBorder: 'rgba(167,139,250,0.6)',
-    buttonSwitchText: '#ddd6fe',
-    selectedRing: '#facc15',
+    name: 'Basalt (Default)',
+    bgGradient: '#141311',
+    textPrimary: '#efe9de',
+    textMuted: '#aaa398',
+    boardBorder: 'rgba(214,170,84,0.32)',
+    boardBg: '#1a1816',
+    cellLight: '#5a5247',
+    cellDark: '#2f2b26',
+    throneBg: '#a37731',
+    throneBorder: 'rgba(240,206,132,0.55)',
+    throneGlow: 'radial-gradient(circle at 50% 40%, rgba(255,226,160,0.16), transparent 70%)',
+    barrierBg: '#181614',
+    barrierBorder: 'rgba(239,233,222,0.10)',
+    validMoveFill: 'rgba(226,181,83,0.78)',
+    validMoveBorder: 'rgba(20,18,16,0.55)',
+    attackFill: 'rgba(226,181,83,0.14)',
+    attackBorder: '#e2b553',
+    p1Color: '#e8ddc6',
+    p1Bg: 'rgba(232,221,198,0.24)',
+    p1BgSelected: 'rgba(232,221,198,0.55)',
+    p1Border: '#f6efe0',
+    p1Glow: '0 0 0 2px #e2b553',
+    p1AccentBg: 'rgba(232,221,198,0.10)',
+    p1AccentBorder: 'rgba(232,221,198,0.35)',
+    p2Color: '#b8382e',
+    p2Bg: 'rgba(184,56,46,0.24)',
+    p2BgSelected: 'rgba(184,56,46,0.55)',
+    p2Border: '#d65a4c',
+    p2Glow: '0 0 0 2px #e2b553',
+    p2AccentBg: 'rgba(184,56,46,0.12)',
+    p2AccentBorder: 'rgba(214,90,76,0.45)',
+    panelBg: '#1c1a18',
+    panelBorder: 'rgba(239,233,222,0.08)',
+    inputBg: '#262421',
+    inputText: '#efe9de',
+    buttonBg: '#262421',
+    buttonBorder: 'rgba(239,233,222,0.10)',
+    buttonRotateBg: '#262421',
+    buttonRotateBorder: 'rgba(239,233,222,0.12)',
+    buttonRotateText: '#efe9de',
+    buttonEndTurnBg: '#e8ddc6',
+    buttonEndTurnBorder: '#e8ddc6',
+    buttonEndTurnText: '#1a1714',
+    buttonSwitchBg: '#262421',
+    buttonSwitchBorder: 'rgba(239,233,222,0.12)',
+    buttonSwitchText: '#efe9de',
+    selectedRing: '#e2b553',
   },
   {
     id: 'aurora',
@@ -505,7 +508,8 @@ export const DEFAULT_THEME_ID = 'navy';
  *  profiles.theme_id. */
 export function getThemeById(id: string | null | undefined): Theme | null {
   if (!id) return null;
-  return THEMES.find(t => t.id === id) ?? null;
+  const found = THEMES.find(t => t.id === id);
+  return found ? chromeFor(found) : null;
 }
 
 // ─── Custom Theme Builder ────────────────────────────────────────────────────
@@ -525,12 +529,12 @@ export interface CustomThemeColors {
 }
 
 export const DEFAULT_CUSTOM_COLORS: CustomThemeColors = {
-  bg:        '#0c0e2e',
-  cellLight: '#3b3f8a',
-  cellDark:  '#11142e',
-  throne:    '#d4a017',
-  p1:        '#fcd34d',
-  p2:        '#a78bfa',
+  bg:        '#141311',
+  cellLight: '#4a443c',
+  cellDark:  '#2b2723',
+  throne:    '#a37731',
+  p1:        '#e8ddc6',
+  p2:        '#b8382e',
 };
 
 /** mix colour `c` with `over` at `pct%`. Output is a string the browser parses. */
@@ -592,5 +596,86 @@ export function buildCustomTheme(c: CustomThemeColors): Theme {
     buttonSwitchBorder: withAlpha(c.p2, 0.6),
     buttonSwitchText: mix(c.p2, 'white', 30),
     selectedRing: c.p1,
+  };
+}
+
+// ─── Interface chrome ────────────────────────────────────────────────────────
+//
+// Themes are board-and-piece skins. The interface around the board (page,
+// panels, buttons, text) is one quiet warm-stone ramp for every theme, so a
+// bright store theme can never turn the menus into a light show. chromeFor()
+// keeps a theme's board and piece colours and swaps every chrome field for
+// the shared ramp. The ramp also lives in globals.css as --zi-* variables.
+
+export const CHROME = {
+  bgDeep: '#100f0d',
+  bg: '#141311',
+  surface: '#1c1a18',
+  raised: '#262421',
+  raised2: '#302d29',
+  line: 'rgba(239,233,222,0.08)',
+  lineStrong: 'rgba(239,233,222,0.14)',
+  text: '#efe9de',
+  text2: '#aaa398',
+  text3: '#8a847a',
+  gold: '#e2b553',
+  bone: '#e8ddc6',
+  ember: '#b8382e',
+  ink: '#1a1714',
+  positive: '#4cc38a',
+  negative: '#e5484d',
+} as const;
+
+/** Relative luminance (0..1) of a #rgb / #rrggbb colour; null for anything else. */
+export function luminance(color: string): number | null {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
+  if (!m) return null;
+  let h = m[1];
+  if (h.length === 3) h = h.split('').map(ch => ch + ch).join('');
+  const ch = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+/** Ink for a glyph drawn on top of `fill`: dark on light fills, bone on dark ones. */
+export function inkOn(fill: string): string {
+  const l = luminance(fill);
+  return l !== null && l < 0.22 ? CHROME.text : CHROME.ink;
+}
+
+/** A version of a player colour that reads as text on the dark chrome. */
+export function readableOnChrome(color: string): string {
+  const l = luminance(color);
+  if (l === null || l >= 0.18) return color;
+  return `color-mix(in srgb, ${color} 45%, ${CHROME.text})`;
+}
+
+export function chromeFor(t: Theme): Theme {
+  const p1 = readableOnChrome(t.p1Color);
+  const p2 = readableOnChrome(t.p2Color);
+  return {
+    ...t,
+    bgGradient: CHROME.bg,
+    textPrimary: CHROME.text,
+    textMuted: CHROME.text2,
+    p1AccentBg: `color-mix(in srgb, ${p1} 10%, ${CHROME.surface})`,
+    p1AccentBorder: `color-mix(in srgb, ${p1} 38%, ${CHROME.surface})`,
+    p2AccentBg: `color-mix(in srgb, ${p2} 10%, ${CHROME.surface})`,
+    p2AccentBorder: `color-mix(in srgb, ${p2} 38%, ${CHROME.surface})`,
+    panelBg: CHROME.surface,
+    panelBorder: CHROME.line,
+    inputBg: CHROME.raised,
+    inputText: CHROME.text,
+    buttonBg: CHROME.raised,
+    buttonBorder: CHROME.line,
+    buttonRotateBg: CHROME.raised,
+    buttonRotateBorder: CHROME.lineStrong,
+    buttonRotateText: CHROME.text,
+    buttonEndTurnBg: CHROME.bone,
+    buttonEndTurnBorder: CHROME.bone,
+    buttonEndTurnText: CHROME.ink,
+    buttonSwitchBg: CHROME.raised,
+    buttonSwitchBorder: CHROME.lineStrong,
+    buttonSwitchText: CHROME.text,
   };
 }
