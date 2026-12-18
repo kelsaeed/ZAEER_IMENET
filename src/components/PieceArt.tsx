@@ -509,15 +509,19 @@ function ImageToken({
 }) {
   const filter = dimmed ? 'saturate(0.35) brightness(0.8)' : undefined;
   // The ant's centre cell draws its whole body along the axis of its three
-  // cells: head and mandibles on this square, an abdomen on each wing, the
-  // waists on the square edges. The art's head points up; of the two
-  // turns that lay the body on the axis, take the one aiming the head at
-  // the opponent (`facing`).
+  // cells: head on one wing, the thorax with all six legs on this square
+  // (the part that acts), the abdomen on the other wing, the waists on the
+  // square edges. The art's head is at its left end; of the two turns that
+  // lay the body on the axis, take the one pointing the head at the
+  // opponent (`facing`). Lying across the board, the bottom player's ant
+  // looks right and the top player's left, as across a real table.
   if (type === 'ant' && connectors?.length) {
     let axis = connectors[0];
-    const headY = -Math.cos((axis * Math.PI) / 180);
-    const headX = Math.sin((axis * Math.PI) / 180);
-    const wrong = Math.abs(headY) > 0.3 ? (facing === 'up') !== (headY < 0) : headX < 0;
+    const headX = -Math.cos((axis * Math.PI) / 180);
+    const headY = -Math.sin((axis * Math.PI) / 180);
+    const wrong = Math.abs(headY) > 0.3
+      ? (facing === 'up') !== (headY < 0)
+      : (facing === 'up') !== (headX > 0);
     if (wrong) axis += 180;
     const diagonal = Math.abs(Math.round(axis) % 90) === 45;
     // A cell is the token plus its 2px gap; a diagonal run is longer.

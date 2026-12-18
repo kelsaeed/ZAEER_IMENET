@@ -18,9 +18,10 @@ For each sheet this writes public/pieces/<skin>.webp, a sprite of masks
 
 The ant is not taken from the sheets: it is drawn for its three squares
 (art/piece-skins/ant/ant-gen.mjs writes the SVGs, rendered to the PNGs
-next to them at 2x in any browser). The middle square carries the head
-and mandibles, the squares either side the abdomen. `lit` (carved relief)
-serves relief, heraldic and statue; `flat` (outlined) serves emblem.
+next to them at 2x in any browser), one faceted segment per square: head,
+thorax with all six legs (the middle square, the one that acts), abdomen.
+`lit` (carved relief) serves relief, heraldic and statue; `flat`
+(outlined) serves emblem.
 
 Run:  python scripts/build-piece-skins.py
 """
