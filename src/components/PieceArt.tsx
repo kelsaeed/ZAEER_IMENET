@@ -20,6 +20,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { PieceType } from '@/game/types';
 import { CARVED, antSegment, type CarvedGlyph, type CarvedPalette } from './pieceArtCarved';
+import { PIECE_SPRITE_VERSIONS } from './pieceSpriteVersions';
 
 /** carved / classic are drawn here as SVG; the rest are image skins. */
 export type Skin = 'carved' | 'classic' | ImageSkin;
@@ -444,7 +445,7 @@ type Row = 0 | 1 | 2 | 3;
 
 function maskStyle(skin: ImageSkin, slotX: number, row: Row, h: number): CSSProperties {
   const k = h / SLOT;
-  const url = `url(/pieces/${skin}.webp)`;
+  const url = `url(/pieces/${skin}.webp?v=${PIECE_SPRITE_VERSIONS[skin]})`;
   const size = `${SPRITE_W * k}px ${SPRITE_H * k}px`;
   const pos = `${-slotX * k}px ${-row * SLOT * k}px`;
   return {

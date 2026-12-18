@@ -26,6 +26,7 @@ thorax with all six legs (the middle square, the one that acts), abdomen.
 Run:  python scripts/build-piece-skins.py
 """
 
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -35,6 +36,9 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art" / "piece-skins"
 OUT = ROOT / "public" / "pieces"
+# Content hashes of the sprites, appended to their URLs so a redrawn
+# sprite is never served from a stale cache.
+VERSIONS = ROOT / "src" / "components" / "pieceSpriteVersions.ts"
 SKINS = ["relief", "heraldic", "statue", "emblem"]
 ANT_FINISH = {"relief": "lit", "heraldic": "lit", "statue": "lit", "emblem": "flat"}
 
@@ -147,6 +151,17 @@ def build(skin: str) -> None:
     print(f"{skin}: {(OUT / f'{skin}.webp').stat().st_size // 1024} KB")
 
 
+def write_versions() -> None:
+    lines = [f"  {s}: '{hashlib.sha1((OUT / f'{s}.webp').read_bytes()).hexdigest()[:10]}'," for s in SKINS]
+    VERSIONS.write_text(
+        "// Written by scripts/build-piece-skins.py: a content hash per sprite,\n"
+        "// added to its URL so a redrawn sprite never comes from a stale cache.\n"
+        "export const PIECE_SPRITE_VERSIONS = {\n" + "\n".join(lines) + "\n} as const;\n",
+        encoding="utf-8",
+    )
+
+
 if __name__ == "__main__":
     for s in SKINS:
         build(s)
+    write_versions()
