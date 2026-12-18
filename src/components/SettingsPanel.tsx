@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { Check, Lock, Plus, RotateCcw, Store, X } from 'lucide-react';
 import { useSettings, PIECE_SKINS, type PieceSkin } from '@/hooks/useSettings';
 import { DEFAULT_BOARD_VIEW, isDefaultView } from '@/game/boardView';
-import { CHROME } from '@/game/themes';
+import { CHROME, buildCustomTheme } from '@/game/themes';
+import { paletteIssues } from '@/game/palette';
 import { useUser } from '@/hooks/useUser';
 import { builtInLocale } from '@/game/locales';
 import { inkOn } from '@/game/themes';
@@ -37,6 +38,10 @@ export default function SettingsPanel({ onClose }: Props) {
     pieceSkin, setPieceSkin,
     theme,
   } = useSettings();
+  const customClash = useMemo(
+    () => paletteIssues({ ...buildCustomTheme(customColors), validMoveFill: undefined }).length > 0,
+    [customColors],
+  );
   // Adding languages and editing translations write shared content to
   // Supabase, so only admins see those. Signed-out players skip the theme
   // lock (they can try every palette); admins own everything implicitly.
@@ -238,6 +243,9 @@ export default function SettingsPanel({ onClose }: Props) {
                         </label>
                       ))}
                     </div>
+                    {customClash && (
+                      <p className="px-4 pb-3 -mt-1 text-xs text-zi-text2">{t('settings.customClash')}</p>
+                    )}
                   </Group>
                 )}
               </div>
