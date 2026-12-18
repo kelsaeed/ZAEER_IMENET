@@ -26,12 +26,14 @@ interface Props {
   wingAngle?: number;
   /** Ant centre cell: on-screen angles toward both wings. */
   connectors?: number[];
+  /** Board drawn rotated (online player 2): who sits at the bottom. */
+  flip?: boolean;
 }
 
 const PARALYSIS = '#9d86d9';
 
 export default function PieceDisplay({
-  piece, isCenter, isSelected, size, overlay, bounceEffect, wingAngle, connectors,
+  piece, isCenter, isSelected, size, overlay, bounceEffect, wingAngle, connectors, flip = false,
 }: Props) {
   const { theme: viewerTheme } = useSettings();
   const playerThemes = usePlayerThemes();
@@ -86,6 +88,8 @@ export default function PieceDisplay({
         dimmed={piece.isParalyzed}
         glyphRotate={glyphRotate}
         connectors={piece.type === 'ant' ? connectors : undefined}
+        // The ant's head faces the opponent: up for the side at the bottom.
+        facing={(piece.player === 1) !== flip ? 'up' : 'down'}
       />
 
       {piece.isDamaged && piece.type === 'elephant' && (

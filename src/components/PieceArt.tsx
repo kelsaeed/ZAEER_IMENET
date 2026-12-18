@@ -222,10 +222,12 @@ const HEX_RING = hexPath(12.7);
  *  scaled to `size` px. */
 export function PieceToken({
   type, size, fill, ink, selected = false, ring = '#e2b553', dimmed = false, glyphRotate = 0, glyphScale = 0.76,
-  connectors, skin = 'carved',
+  connectors, skin = 'carved', facing = 'up',
 }: {
   type: PieceType;
   skin?: Skin;
+  /** Image skins: which way the ant's head points across the board. */
+  facing?: 'up' | 'down';
   size: number;
   fill: string;
   ink: string;
@@ -241,7 +243,7 @@ export function PieceToken({
   if (isImageSkin(skin)) {
     return (
       <ImageToken skin={skin} type={type} size={size} fill={fill} selected={selected} ring={ring}
-        dimmed={dimmed} rotate={glyphRotate} connectors={connectors} />
+        dimmed={dimmed} rotate={glyphRotate} connectors={connectors} facing={facing} />
     );
   }
   if (skin === 'carved') {
@@ -492,7 +494,7 @@ function ImagePiece({
 }
 
 function ImageToken({
-  skin, type, size, fill, selected, ring, dimmed, rotate, connectors,
+  skin, type, size, fill, selected, ring, dimmed, rotate, connectors, facing,
 }: {
   skin: ImageSkin;
   type: PieceType;
@@ -503,14 +505,24 @@ function ImageToken({
   dimmed: boolean;
   rotate: number;
   connectors?: number[];
+  facing: 'up' | 'down';
 }) {
   const filter = dimmed ? 'saturate(0.35) brightness(0.8)' : undefined;
-  // The ant's centre cell draws its whole body, laid along the axis of
-  // its three cells and reaching into both wings.
+  // The ant's centre cell draws its whole body along the axis of its three
+  // cells: head and mandibles on this square, an abdomen on each wing, the
+  // waists on the square edges. The art's head points up; of the two
+  // turns that lay the body on the axis, take the one aiming the head at
+  // the opponent (`facing`).
   if (type === 'ant' && connectors?.length) {
-    const axis = connectors[0];
+    let axis = connectors[0];
+    const headY = -Math.cos((axis * Math.PI) / 180);
+    const headX = Math.sin((axis * Math.PI) / 180);
+    const wrong = Math.abs(headY) > 0.3 ? (facing === 'up') !== (headY < 0) : headX < 0;
+    if (wrong) axis += 180;
     const diagonal = Math.abs(Math.round(axis) % 90) === 45;
-    const h = size * (diagonal ? 1.15 : 1);
+    // A cell is the token plus its 2px gap; a diagonal run is longer.
+    const cell = size + 2;
+    const h = cell * (diagonal ? 1.25 : 1);
     return (
       <div style={{ position: 'relative', width: size, height: size, filter }}>
         <div
@@ -518,7 +530,7 @@ function ImageToken({
             position: 'absolute',
             left: size / 2 - h * 1.5,
             top: size / 2 - h / 2,
-            transform: `rotate(${axis}deg) scaleX(${diagonal ? 1.25 : 1})`,
+            transform: `rotate(${axis}deg)`,
           }}
         >
           <ImagePiece skin={skin} type="ant" long height={h} fill={fill} board selected={selected} ring={ring} />

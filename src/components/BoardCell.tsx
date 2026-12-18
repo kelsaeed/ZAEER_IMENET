@@ -157,6 +157,7 @@ function BoardCellImpl({
             bounceEffect={bounceEffect}
             wingAngle={wingAngle}
             connectors={connectors}
+            flip={flip}
           />
         </div>
       )}

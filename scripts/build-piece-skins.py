@@ -16,6 +16,12 @@ For each sheet this writes public/pieces/<skin>.webp, a sprite of masks
              2 outline (body grown a little)
              3 selection halo (body grown more, soft)
 
+The ant is not taken from the sheets: it is drawn for its three squares
+(art/piece-skins/ant/ant-gen.mjs writes the SVGs, rendered to the PNGs
+next to them at 2x in any browser). The middle square carries the head
+and mandibles, the squares either side the abdomen. `lit` (carved relief)
+serves relief, heraldic and statue; `flat` (outlined) serves emblem.
+
 Run:  python scripts/build-piece-skins.py
 """
 
@@ -29,6 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art" / "piece-skins"
 OUT = ROOT / "public" / "pieces"
 SKINS = ["relief", "heraldic", "statue", "emblem"]
+ANT_FINISH = {"relief": "lit", "heraldic": "lit", "statue": "lit", "emblem": "flat"}
 
 SLOT = 256                      # px per square slot
 LONG = SLOT * 3                 # ant body slot width
@@ -71,13 +78,29 @@ def split_sheet(lum: np.ndarray, bg: float):
     return pieces
 
 
-def fit(arrs, w: int, h: int, margin: float, stretch: float = 1.0):
-    """Scale the crops into a w x h box, centred, keeping the aspect
-    (optionally widening up to `stretch` to fill a long box)."""
+def ant_art(finish: str, layout: str, crop: bool):
+    """Alpha and darkness of a rendered ant. The long one keeps its full
+    frame so its waists stay on the square edges."""
+    rgb = np.asarray(Image.open(SRC / "ant" / f"ant-{finish}-{layout}.png").convert("RGB"), np.float32)
+    lum = rgb @ np.array([0.299, 0.587, 0.114], np.float32)
+    bg = float(np.median(lum[:4].ravel()))
+    ramp = np.clip((lum - (bg + 10)) / 38.0, 0, 1)
+    solid = ndimage.binary_fill_holes(ramp > 0.5)
+    alpha = np.where(ndimage.binary_erosion(solid, iterations=1), 1.0, ramp)
+    ref = np.percentile(lum[solid], 92)
+    dark = np.clip((1 - np.clip(lum / ref, 0, 1)) * 1.05, 0, 1) * alpha
+    if crop:
+        ys, xs = np.nonzero(alpha > 0.02)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        alpha, dark = alpha[y0:y1, x0:x1], dark[y0:y1, x0:x1]
+    return alpha, dark
+
+
+def fit(arrs, w: int, h: int, margin: float):
+    """Scale the crops into a w x h box, centred, keeping the aspect."""
     ch, cw = arrs[0].shape
     s = min(w * (1 - margin) / cw, h * (1 - margin) / ch)
-    sx = min(s * stretch, w * (1 - margin) / cw)
-    nw, nh = max(1, round(cw * sx)), max(1, round(ch * s))
+    nw, nh = max(1, round(cw * s)), max(1, round(ch * s))
     out = []
     for a in arrs:
         img = Image.fromarray((a * 255).astype(np.uint8)).resize((nw, nh), Image.LANCZOS)
@@ -103,11 +126,13 @@ def build(skin: str) -> None:
 
     sheet = np.zeros((4, SLOT, SLOT * 6 + LONG), np.float32)
     for i, (name, (alpha, dark)) in enumerate(zip(ORDER, split_sheet(lum, bg))):
-        slots = [(i * SLOT, SLOT, 0.1, 1.0)]
+        slots = [(i * SLOT, SLOT, 0.1, (alpha, dark))]
         if name == "ant":
-            slots.append((SLOT * 6, LONG, 0.06, 1.3))
-        for x0, w, margin, stretch in slots:
-            a, d = fit([alpha, dark], w, SLOT, margin, stretch)
+            finish = ANT_FINISH[skin]
+            slots = [(i * SLOT, SLOT, 0.08, ant_art(finish, "compact", True)),
+                     (SLOT * 6, LONG, 0.0, ant_art(finish, "long", False))]
+        for x0, w, margin, (al, dk) in slots:
+            a, d = fit([al, dk], w, SLOT, margin)
             sheet[0, :, x0:x0 + w] = a
             sheet[1, :, x0:x0 + w] = d
             sheet[2, :, x0:x0 + w] = grow(a, 6)

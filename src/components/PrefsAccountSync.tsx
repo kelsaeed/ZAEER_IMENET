@@ -14,7 +14,9 @@ import { clampView, type BoardView } from '@/game/boardView';
  *  the device's may be someone else's). After that, local changes are
  *  pushed, debounced, since a view settles at the end of a gesture. */
 
-interface SavedPrefs { boardView?: Partial<BoardView>; pieceSkin?: PieceSkin }
+// `pieceStyle`, not the first release's `pieceSkin`: that one was saved as
+// Carved for everyone, and Relief is the default now.
+interface SavedPrefs { boardView?: Partial<BoardView>; pieceStyle?: PieceSkin }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -31,21 +33,21 @@ export default function PrefsAccountSync() {
     const saved = (user.user_metadata?.zi_prefs ?? null) as SavedPrefs | null;
     if (!saved) return;
     const view = saved.boardView ? clampView(saved.boardView) : boardView;
-    const skin = isPieceSkin(saved.pieceSkin) ? saved.pieceSkin : pieceSkin;
+    const skin = isPieceSkin(saved.pieceStyle) ? saved.pieceStyle : pieceSkin;
     if (!same(view, boardView)) setBoardView(view);
     if (skin !== pieceSkin) setPieceSkin(skin);
-    lastPushed.current = JSON.stringify({ boardView: view, pieceSkin: skin });
+    lastPushed.current = JSON.stringify({ boardView: view, pieceStyle: skin });
   }, [user, boardView, pieceSkin, setBoardView, setPieceSkin]);
 
   // Push local changes up.
   useEffect(() => {
     if (!user || adoptedFor.current !== user.id) return;
-    const next = JSON.stringify({ boardView, pieceSkin });
+    const next = JSON.stringify({ boardView, pieceStyle: pieceSkin });
     if (next === lastPushed.current) return;
     const id = window.setTimeout(() => {
       lastPushed.current = next;
       void getSupabaseBrowser()
-        .auth.updateUser({ data: { zi_prefs: { boardView, pieceSkin } } })
+        .auth.updateUser({ data: { zi_prefs: { boardView, pieceStyle: pieceSkin } } })
         .then(({ error }: { error: { message?: string } | null }) => {
           if (error) console.warn('[prefs] could not save view to the account:', error.message);
         });

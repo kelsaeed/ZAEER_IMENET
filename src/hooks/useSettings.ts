@@ -14,7 +14,8 @@ import { BoardView, DEFAULT_BOARD_VIEW, clampView } from '@/game/boardView';
 /** How the animals are drawn: carved and classic are SVG sets (classic is
  *  the original, on hexagonal tokens); the rest are image skins. */
 export type PieceSkin = 'carved' | 'classic' | 'relief' | 'heraldic' | 'statue' | 'emblem';
-export const PIECE_SKINS: PieceSkin[] = ['carved', 'relief', 'heraldic', 'statue', 'emblem', 'classic'];
+export const PIECE_SKINS: PieceSkin[] = ['relief', 'heraldic', 'statue', 'emblem', 'carved', 'classic'];
+export const DEFAULT_PIECE_SKIN: PieceSkin = 'relief';
 export const isPieceSkin = (v: unknown): v is PieceSkin => PIECE_SKINS.includes(v as PieceSkin);
 
 // Personal preferences stay in localStorage (theme, language pick, custom
@@ -37,7 +38,9 @@ const SMART_TOUCH_KEY = 'zaeer-imenet-smart-touch';
 // The old on-by-default tilt key is ignored on purpose: everyone starts
 // flat again and leans the board only if they want to.
 const BOARD_VIEW_KEY = 'zaeer-imenet-board-view';
-const PIECE_SKIN_KEY = 'zaeer-imenet-piece-skin';
+// Renamed when Relief became the default, so everyone starts on Relief
+// once (the first release saved Carved for every visitor).
+const PIECE_SKIN_KEY = 'zaeer-imenet-piece-style';
 
 type Overrides = Record<string, Record<string, string>>; // localeId → key → value
 
@@ -137,7 +140,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [hapticsEnabled, setHapticsEnabledState] = useState<boolean>(true);
   const [smartTouch, setSmartTouchState] = useState<boolean>(true);
   const [boardView, setBoardViewState] = useState<BoardView>(DEFAULT_BOARD_VIEW);
-  const [pieceSkin, setPieceSkinState] = useState<PieceSkin>('carved');
+  const [pieceSkin, setPieceSkinState] = useState<PieceSkin>(DEFAULT_PIECE_SKIN);
   const [hydrated, setHydrated] = useState(false);
 
   // Hydrate personal prefs from localStorage on mount. The profile-side
