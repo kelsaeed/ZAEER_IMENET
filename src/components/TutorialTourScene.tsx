@@ -2,7 +2,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GameState } from '@/game/types';
 import { getValidMoves } from '@/game/logic';
-import { useSettings } from '@/hooks/useSettings';
 import GameBoard from './GameBoard';
 import GameHUD from './GameHUD';
 
@@ -33,7 +32,6 @@ type HudPos = Partial<Record<'turn' | 'history' | 'killcycle', { top: number; le
  *     (tagged with data-tour-id) so they sit on the right card no
  *     matter how the panel reflows. */
 export default function TutorialTourScene({ baseState, cellSize }: Props) {
-  const { theme } = useSettings();
 
   // Select the player-1 ant so the side panel shows the real rotation +
   // End-Turn controls (those are part of "the side panel" we point at).
@@ -121,16 +119,8 @@ export default function TutorialTourScene({ baseState, cellSize }: Props) {
   const Badge = ({ n, style }: { n: number; style: React.CSSProperties }) => (
     <div
       aria-hidden
-      className="absolute z-20 rounded-full flex items-center justify-center font-extrabold pointer-events-none"
-      style={{
-        width: 22,
-        height: 22,
-        fontSize: 12,
-        background: theme.p1Color,
-        color: '#000',
-        boxShadow: `0 0 10px ${theme.p1Color}, 0 1px 3px rgba(0,0,0,0.5)`,
-        ...style,
-      }}
+      className="absolute z-20 w-6 h-6 rounded-full flex items-center justify-center text-xs font-mono font-medium pointer-events-none bg-zi-gold text-zi-ink shadow-[0_1px_3px_rgba(0,0,0,0.5)]"
+      style={style}
     >
       {n}
     </div>

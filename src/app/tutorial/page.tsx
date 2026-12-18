@@ -1,4 +1,5 @@
 'use client';
+import { BOARD_SPAN_CELLS } from '@/game/constants';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useResponsiveCellSize } from '@/hooks/useResponsiveCellSize';
@@ -9,7 +10,8 @@ import { useSettings } from '@/hooks/useSettings';
 import { applyMove, applyEndTurn, getValidMoves } from '@/game/logic';
 import type { GameState, Orientation } from '@/game/types';
 import { TUTORIAL_STEPS, tutorialState } from '@/game/tutorial';
-import SettingsButton from '@/components/SettingsButton';
+import TopBar from '@/components/TopBar';
+import { ArrowRight, RotateCcw, Check, Crown } from 'lucide-react';
 
 // Heavy chunks — defer them so the first paint (the kill-cycle wheel)
 // is light and the page opens smoothly. They're prefetched the moment
@@ -37,7 +39,7 @@ function initialDone(index: number): boolean {
  *  stacked on mobile — same shape as a live match. */
 export default function TutorialPage() {
   const router = useRouter();
-  const { theme, isRTL, t } = useSettings();
+  const { isRTL, t } = useSettings();
   const [phase, setPhase] = useState<Phase>({ kind: 'wheel' });
   const [shake, setShake] = useState(0);
   // Responsive board sizing — reserves room for the lesson side panel on lg
@@ -51,11 +53,11 @@ export default function TutorialPage() {
       : 0;
     const flexGap = sideBySide ? 20 : 0;
     const widthBudget = vw - padX * 2 - sideReserve - flexGap;
-    const maxFromW = Math.floor(widthBudget / 16.6);
+    const maxFromW = Math.floor(widthBudget / BOARD_SPAN_CELLS);
     // Vertical reserve: lg keeps the corners fixed so only the top bar needs
     // clearing; mobile must leave room for the stacked panel.
     const padY = sideBySide ? 84 : 260;
-    const maxFromH = Math.floor((vh - padY) / 16.6);
+    const maxFromH = Math.floor((vh - padY) / BOARD_SPAN_CELLS);
     const minCell = vw < 360 ? 14 : 16;
     const maxCell = sideBySide
       ? (vw >= 1600 ? 96 : vw >= 1280 ? 84 : 64)
@@ -216,51 +218,24 @@ export default function TutorialPage() {
     (lessonState.antMovedThisTurn || lessonState.antHasRotated) && preconditionMet
   );
 
-  // Shared fixed top-corner controls (match the live game's layout so the
-  // board can use the full height). Main Menu on the inline-start corner,
-  // Skip + Settings on the inline-end corner.
-  const corners = (
-    <>
-      <Link
-        href="/"
-        aria-label={t('win.mainMenu')}
-        className="fixed top-3 z-30 text-sm font-semibold px-3 py-2 rounded-full transition-transform hover:scale-105"
-        style={{
-          [isRTL ? 'right' : 'left']: 12,
-          background: theme.panelBg,
-          border: `1px solid ${theme.panelBorder}`,
-          color: theme.textPrimary,
-        } as React.CSSProperties}
-      >
-        {isRTL ? '→' : '←'} {t('win.mainMenu')}
-      </Link>
-      <div
-        className="fixed top-3 z-30 flex items-center gap-2"
-        style={{ [isRTL ? 'left' : 'right']: 12 } as React.CSSProperties}
-      >
-        {phase.kind !== 'end' && (
-          <button
-            type="button"
-            onClick={skipAll}
-            className="text-xs opacity-70 hover:opacity-100 px-3 py-2 rounded-full"
-            style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}`, color: theme.textPrimary }}
-          >
-            {t('tutorial.skipAll')}
-          </button>
-        )}
-        <SettingsButton variant="inline" />
-      </div>
-    </>
-  );
+  const skipButton = phase.kind !== 'end' ? (
+    <button
+      type="button"
+      onClick={skipAll}
+      className="zi-focus h-9 px-3 rounded-lg text-sm text-zi-text2 hover:bg-zi-raised hover:text-zi-text transition-colors"
+    >
+      {t('tutorial.skipAll')}
+    </button>
+  ) : null;
 
   // ── Render ───────────────────────────────────────────────────────
   return (
     <main
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="min-h-screen w-full max-w-full flex flex-col items-center px-2 sm:px-3 py-2 pt-16 lg:pt-14 overflow-x-hidden overflow-y-auto box-border"
-      style={{ background: theme.bgGradient, color: theme.textPrimary, minHeight: '100dvh' }}
+      className="min-h-screen w-full max-w-full flex flex-col items-center px-2 sm:px-3 pb-4 overflow-x-hidden overflow-y-auto box-border bg-zi-bg text-zi-text"
+      style={{ minHeight: '100dvh' }}
     >
-      {corners}
+      <TopBar context={t('tutorial.button')} actions={skipButton} className="-mx-2 sm:-mx-3 w-[calc(100%+1rem)] sm:w-[calc(100%+1.5rem)]" />
 
       {/* WHEEL phase */}
       {phase.kind === 'wheel' && (
@@ -269,22 +244,18 @@ export default function TutorialPage() {
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-2xl flex flex-col items-center gap-4 mt-4"
         >
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-center" style={{ color: theme.p1Color }}>
+          <h1 className="font-display text-3xl sm:text-4xl text-center">
             {t('tutorial.wheelTitle')}
           </h1>
-          <p className="text-sm opacity-80 text-center max-w-md">{t('tutorial.wheelBody')}</p>
+          <p className="text-sm text-zi-text2 text-center max-w-md">{t('tutorial.wheelBody')}</p>
           <KillCycleWheel />
           <button
             type="button"
             onClick={startLessons}
-            className="rounded-2xl px-6 py-3 text-base font-extrabold transition-transform hover:scale-105 active:scale-95"
-            style={{
-              background: `linear-gradient(to right, ${theme.p1Color}, ${theme.selectedRing}, ${theme.p1Color})`,
-              color: '#000',
-              boxShadow: `0 0 24px ${theme.p1Color}80`,
-            }}
+            className="zi-focus h-11 px-6 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium bg-zi-bone text-zi-ink hover:bg-zi-text active:scale-[0.98] transition-[background-color,transform]"
           >
-            {t('tutorial.wheelGotIt')} →
+            {t('tutorial.wheelGotIt')}
+            <ArrowRight size={16} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
           </button>
         </motion.div>
       )}
@@ -297,13 +268,12 @@ export default function TutorialPage() {
           <div className="w-full flex flex-col items-center gap-3">
             <motion.div
               key={`tour-${phase.index}-${shake}`}
-              className="w-full max-w-4xl rounded-2xl px-4 py-3 text-center"
-              style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
+              className="w-full max-w-4xl rounded-xl px-5 py-4 bg-zi-surface border border-zi-line"
             >
-              <div className="text-base sm:text-lg font-extrabold" style={{ color: theme.p1Color }}>
+              <div className="text-base sm:text-lg font-medium">
                 {t(step.titleKey)}
               </div>
-              <div className="text-xs sm:text-sm opacity-85 mt-1 whitespace-pre-line text-start">
+              <div className="text-sm text-zi-text2 mt-1 whitespace-pre-line text-start">
                 {t(step.bodyKey)}
               </div>
             </motion.div>
@@ -315,7 +285,6 @@ export default function TutorialPage() {
               onSkip={advance}
               onNext={advance}
               onRetry={resetStep}
-              theme={theme}
               t={t}
             />
           </div>
@@ -343,37 +312,30 @@ export default function TutorialPage() {
                 initial={{ x: 0 }}
                 animate={shake > 0 ? { x: [-6, 6, -4, 4, 0] } : { x: 0 }}
                 transition={{ duration: 0.32 }}
-                className="rounded-2xl px-4 py-3"
-                style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
+                className="rounded-xl px-5 py-4 bg-zi-surface border border-zi-line"
               >
-                <div className="text-base sm:text-lg font-extrabold" style={{ color: theme.p1Color }}>
+                <div className="text-base sm:text-lg font-medium">
                   {t(step.titleKey)}
                 </div>
-                <div className="text-sm opacity-85 mt-1 whitespace-pre-line">
+                <div className="text-sm text-zi-text2 mt-2 whitespace-pre-line leading-relaxed">
                   {phase.done && !isCallout ? t(step.doneKey) : t(step.bodyKey)}
                 </div>
               </motion.div>
 
               {(canRotateNow || canEndTurn) && (
                 <div
-                  className="rounded-2xl px-4 py-3 flex flex-col gap-2"
-                  style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
+                  className="rounded-xl px-5 py-4 flex flex-col gap-3 bg-zi-surface border border-zi-line"
                 >
                   {canRotateNow && (
                     <>
-                      <div className="text-xs opacity-80">{t('hud.rotateTo')}</div>
+                      <div className="text-xs text-zi-text3">{t('hud.rotateTo')}</div>
                       <div className="flex flex-wrap gap-2">
                         {lessonState!.validRotations.map(ori => (
                           <button
                             key={ori}
                             type="button"
                             onClick={() => handleRotate(ori)}
-                            className="font-semibold text-xs px-3 py-2 rounded-lg transition-transform hover:scale-105"
-                            style={{
-                              background: theme.buttonRotateBg,
-                              border: `1px solid ${theme.buttonRotateBorder}`,
-                              color: theme.buttonRotateText,
-                            }}
+                            className="zi-focus h-9 px-3 rounded-lg text-sm bg-zi-raised hover:bg-zi-raised2 transition-colors"
                           >
                             {t(`orientation.${ori}`)}
                           </button>
@@ -387,13 +349,9 @@ export default function TutorialPage() {
                       initial={{ opacity: 0, y: -4 }}
                       animate={{ opacity: 1, y: 0 }}
                       onClick={handleEndTurn}
-                      className="font-semibold text-sm px-4 py-2 rounded-lg self-start transition-transform hover:scale-105"
-                      style={{
-                        background: theme.buttonEndTurnBg,
-                        border: `1px solid ${theme.buttonEndTurnBorder}`,
-                        color: theme.buttonEndTurnText,
-                      }}
+                      className="zi-focus h-10 px-4 inline-flex items-center gap-2 rounded-lg text-sm font-medium self-start bg-zi-bone text-zi-ink hover:bg-zi-text transition-colors"
                     >
+                      <Check size={16} strokeWidth={1.75} aria-hidden />
                       {t('hud.endTurn')}
                     </motion.button>
                   )}
@@ -407,7 +365,6 @@ export default function TutorialPage() {
                 onSkip={advance}
                 onNext={advance}
                 onRetry={resetStep}
-                theme={theme}
                 t={t}
               />
             </div>
@@ -422,24 +379,21 @@ export default function TutorialPage() {
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-md flex flex-col items-center gap-4 mt-10"
         >
-          <div className="text-5xl mb-1" aria-hidden>🎉</div>
-          <h1 className="text-2xl font-extrabold text-center" style={{ color: theme.p1Color }}>
+          <div aria-hidden className="w-16 h-16 rounded-2xl bg-zi-raised border border-zi-line inline-flex items-center justify-center text-zi-gold">
+            <Crown size={28} strokeWidth={1.5} />
+          </div>
+          <h1 className="font-display text-3xl text-center">
             {t('tutorial.endTitle')}
           </h1>
-          <p className="text-sm opacity-80 text-center">{t('tutorial.endBody')}</p>
+          <p className="text-sm text-zi-text2 text-center">{t('tutorial.endBody')}</p>
           <button
             type="button"
             onClick={() => router.push('/?ai=easy')}
-            className="rounded-2xl w-full px-6 py-3 text-base font-extrabold transition-transform hover:scale-105 active:scale-95"
-            style={{
-              background: `linear-gradient(to right, ${theme.p1Color}, ${theme.selectedRing}, ${theme.p1Color})`,
-              color: '#000',
-              boxShadow: `0 0 24px ${theme.p1Color}80`,
-            }}
+            className="zi-focus h-11 px-6 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium bg-zi-bone text-zi-ink hover:bg-zi-text active:scale-[0.98] transition-[background-color,transform] w-full"
           >
             {t('tutorial.endTryAi')}
           </button>
-          <Link href="/" className="text-sm opacity-65 hover:opacity-100">
+          <Link href="/" className="zi-focus h-10 px-4 inline-flex items-center rounded-lg text-sm text-zi-text2 hover:bg-zi-raised hover:text-zi-text transition-colors">
             {t('tutorial.endHome')}
           </Link>
         </motion.div>
@@ -451,7 +405,7 @@ export default function TutorialPage() {
 /** Step counter + Skip + (when ready) Next. Shared by the tour banner
  *  and the lesson side panel so the controls stay identical. */
 function NavRow({
-  index, total, showNext, onSkip, onNext, onRetry, theme, t,
+  index, total, showNext, onSkip, onNext, onRetry, t,
 }: {
   index: number;
   total: number;
@@ -459,12 +413,11 @@ function NavRow({
   onSkip: () => void;
   onNext: () => void;
   onRetry: () => void;
-  theme: ReturnType<typeof useSettings>['theme'];
   t: ReturnType<typeof useSettings>['t'];
 }) {
   return (
     <div className="flex items-center gap-3 flex-wrap">
-      <span className="text-xs opacity-60">
+      <span className="text-xs font-mono tabular-nums text-zi-text3">
         {t('tutorial.stepCounter')
           .replace('{n}', String(index + 1))
           .replace('{total}', String(total))}
@@ -472,33 +425,27 @@ function NavRow({
       <button
         type="button"
         onClick={onRetry}
-        className="text-xs opacity-65 hover:opacity-100 px-3 py-2 rounded-lg"
-        style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}`, color: theme.textPrimary }}
+        className="zi-focus h-9 px-3 inline-flex items-center gap-2 rounded-lg text-sm text-zi-text2 hover:bg-zi-raised hover:text-zi-text transition-colors"
       >
+        <RotateCcw size={14} strokeWidth={1.75} aria-hidden />
         {t('tutorial.retry')}
       </button>
       <button
         type="button"
         onClick={onSkip}
-        className="text-xs opacity-65 hover:opacity-100 px-3 py-2 rounded-lg"
-        style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}`, color: theme.textPrimary }}
+        className="zi-focus h-9 px-3 rounded-lg text-sm text-zi-text2 hover:bg-zi-raised hover:text-zi-text transition-colors"
       >
         {t('tutorial.skip')}
       </button>
       {showNext && (
         <motion.button
-          initial={{ scale: 0.92, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
           onClick={onNext}
-          className="rounded-xl px-5 py-2.5 text-sm font-extrabold transition-transform hover:scale-105"
-          style={{
-            background: theme.buttonRotateBg,
-            border: `1px solid ${theme.buttonRotateBorder}`,
-            color: theme.buttonRotateText,
-            boxShadow: `0 0 18px ${theme.p1Color}80`,
-          }}
+          className="zi-focus h-10 px-4 ms-auto inline-flex items-center gap-2 rounded-lg text-sm font-medium bg-zi-bone text-zi-ink hover:bg-zi-text transition-colors"
         >
           {t('tutorial.next')}
+          <ArrowRight size={16} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
         </motion.button>
       )}
     </div>

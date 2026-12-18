@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
 import { useUser } from '@/hooks/useUser';
 import { useSettings } from '@/hooks/useSettings';
 import { getSupabaseBrowser } from '@/lib/supabase/client';
@@ -15,7 +14,8 @@ import {
 } from '@/lib/supabase/games';
 import { formatClockShort } from '@/game/timeControl';
 import type { TimeControl } from '@/game/types';
-import LoadingEmojis from '@/components/LoadingEmojis';
+import LoadingGlyphs from '@/components/LoadingGlyphs';
+import { Search, Ticket, Mail, Zap, Timer, ArrowUpRight, ChevronDown } from 'lucide-react';
 import Avatar from '@/components/Avatar';
 
 export interface PublicGame {
@@ -26,9 +26,8 @@ export interface PublicGame {
 }
 
 export function PlayTab({
-  theme, busy, onOpenCreate, setBusy, setError, user, router,
+  busy, onOpenCreate, setBusy, setError, user, router,
 }: {
-  theme: ReturnType<typeof useSettings>['theme'];
   busy: string | null;
   onOpenCreate: () => void;
   setBusy: (b: string | null) => void;
@@ -98,8 +97,8 @@ export function PlayTab({
     try {
       const code = joinCode.trim().toUpperCase();
       const found = await findGameByInviteCode(code);
-      if (!found) throw new Error('No game with that code.');
-      if (found.player2_id && found.player2_id !== user.id) throw new Error('That game is already full.');
+      if (!found) throw new Error('No game with that code');
+      if (found.player2_id && found.player2_id !== user.id) throw new Error('That game is already full');
       if (found.player1_id === user.id) {
         router.push(`/play/${found.id}`);
         return;
@@ -109,7 +108,7 @@ export function PlayTab({
       }
       router.push(`/play/${found.id}`);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Could not join with that code.');
+      setError(e instanceof Error ? e.message : 'Could not join with that code');
       setBusy(null);
     }
   }
@@ -122,227 +121,202 @@ export function PlayTab({
       await joinOnlineGame({ userId: user.id, gameId: g.id });
       router.push(`/play/${g.id}`);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Could not join.');
+      setError(e instanceof Error ? e.message : 'Could not join');
       setBusy(null);
     }
   }
 
+  async function handleJoinAsync(g: AsyncOpenRoom) {
+    if (!user) return;
+    setError(null);
+    setBusy(g.id);
+    try {
+      await joinOnlineGame({ userId: user.id, gameId: g.id });
+      router.push(`/play/${g.id}`);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Could not join');
+      setBusy(null);
+    }
+  }
+
+  const finding = busy === 'quick' || busy === 'public' || busy === 'private';
+
   return (
     <>
-      {/* Resume strip — shown only when the caller has at least one match
-          they can step back into. We deliberately put it ABOVE the hero
-          actions so it's the first thing a returning player sees. */}
-      {active && active.length > 0 && (
-        <ResumeGames games={active} theme={theme} router={router} />
-      )}
+      {/* Resume strip first, so a returning player sees their games
+          before anything else. */}
+      {active && active.length > 0 && <ResumeGames games={active} router={router} />}
 
-      {/* Two hero actions: open the create-modal (which packs Quick Match
-          + public + private + live/async + timer) and the inline Join
-          with Code. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-        <ActionCard
-          icon="🎯"
-          title="Find a Match"
-          desc="Quick Match, public room, or private room — pick your time control on the next screen."
-          accent
-          loading={busy === 'quick' || busy === 'public' || busy === 'private'}
-          theme={theme}
+      {/* Two actions: the create modal (quick match, rooms, live or async,
+          timer) and joining by code. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
+        <button
+          type="button"
           onClick={onOpenCreate}
-        />
-        <div
-          className="rounded-xl p-4"
-          style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
+          disabled={finding}
+          className="zi-focus group rounded-xl p-5 text-start bg-zi-bone text-zi-ink hover:bg-zi-text transition-colors disabled:opacity-60 flex flex-col gap-3 min-h-[128px]"
         >
-          <div className="text-2xl mb-1">🎟</div>
-          <div className="text-sm font-bold mb-2">Join with Code</div>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={joinCode}
-              onChange={e => setJoinCode(e.target.value.toUpperCase().replace(/\s+/g, ''))}
-              placeholder="ABC123"
-              maxLength={6}
-              className="rounded-md px-2 py-1.5 text-sm flex-1 min-w-0 tracking-widest font-mono"
-              style={{
-                background: theme.inputBg,
-                color: theme.inputText,
-                border: `1px solid ${theme.buttonBorder}`,
-              }}
-            />
-            <button
-              onClick={handleJoinByCode}
-              disabled={!joinCode.trim() || busy === 'code'}
-              className="rounded-md px-3 py-1.5 text-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center min-w-[48px]"
-              style={{
-                background: theme.buttonRotateBg,
-                border: `1px solid ${theme.buttonRotateBorder}`,
-                color: theme.buttonRotateText,
-              }}
-            >
-              {busy === 'code' ? <LoadingEmojis size={12} gap={2} /> : 'Go'}
-            </button>
+          <Search size={20} strokeWidth={1.75} aria-hidden />
+          <div className="mt-auto">
+            <div className="text-base font-medium flex items-center gap-2">
+              Find a match
+              {finding && <LoadingGlyphs size={12} gap={2} />}
+            </div>
+            <div className="text-sm opacity-70 mt-1">Quick match or a room of your own, with any time control</div>
+          </div>
+        </button>
+
+        <div className="rounded-xl p-5 bg-zi-surface border border-zi-line flex flex-col gap-3 min-h-[128px]">
+          <Ticket size={20} strokeWidth={1.75} aria-hidden className="text-zi-text2" />
+          <div className="mt-auto">
+            <label htmlFor="join-code" className="text-base font-medium block mb-2">Join with code</label>
+            <div className="flex gap-2">
+              <input
+                id="join-code"
+                type="text"
+                value={joinCode}
+                onChange={e => setJoinCode(e.target.value.toUpperCase().replace(/\s+/g, ''))}
+                onKeyDown={e => { if (e.key === 'Enter') handleJoinByCode(); }}
+                placeholder="ABC123"
+                maxLength={6}
+                className="h-10 rounded-lg px-3 text-sm flex-1 min-w-0 tracking-[0.2em] font-mono bg-zi-deep border border-zi-line text-zi-text placeholder:text-zi-text3 focus:outline-none focus:border-zi-gold"
+              />
+              <button
+                onClick={handleJoinByCode}
+                disabled={!joinCode.trim() || busy === 'code'}
+                className="zi-focus h-10 rounded-lg px-4 text-sm font-medium bg-zi-raised hover:bg-zi-raised2 disabled:opacity-50 inline-flex items-center justify-center min-w-[56px] transition-colors"
+              >
+                {busy === 'code' ? <LoadingGlyphs size={12} gap={2} /> : 'Join'}
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* "Play Anytime" rooms — turn-based games that don't need both
-          players to be online at once. Open by default; the "Play Now"
-          list below stays collapsed because it churns fast. */}
-      <details className="mb-4" open>
-        <summary className="cursor-pointer text-sm font-semibold opacity-80 hover:opacity-100">
-          📨 Play Anytime ({asyncLoading ? '…' : asyncRooms.length})
-        </summary>
-        <div className="mt-3">
-          {asyncLoading ? (
-            <div className="flex items-center justify-center py-6"><LoadingEmojis size={22} /></div>
-          ) : asyncRooms.length === 0 ? (
-            <div className="text-sm opacity-60 py-3 text-center">
-              Nobody&apos;s set up a game yet. Be the first!
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {asyncRooms.map(g => (
-                <motion.div
-                  key={g.id}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="rounded-xl p-2.5 flex items-center gap-3"
-                  style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-                >
-                  <Avatar
-                    url={g.player1?.avatar_url ?? null}
-                    name={g.player1?.display_name ?? null}
-                    size={36}
-                    accent="p2"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold truncate text-sm flex items-center gap-2">
-                      {g.player1?.display_name ?? 'Anonymous'}
-                      <span
-                        className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0"
-                        style={{
-                          background: theme.p1AccentBg,
-                          border: `1px solid ${theme.p1AccentBorder}`,
-                          color: theme.p1Color,
-                        }}
-                      >
-                        ANYTIME
-                      </span>
-                    </div>
-                    <div className="text-xs opacity-70 truncate">
-                      @{g.player1?.username ?? '?'}
-                      {g.player1?.rating != null ? ` · ★ ${g.player1.rating}` : ''}
-                    </div>
-                  </div>
-                  <button
-                    onClick={async () => {
-                      if (!user) return;
-                      setError(null);
-                      setBusy(g.id);
-                      try {
-                        await joinOnlineGame({ userId: user.id, gameId: g.id });
-                        router.push(`/play/${g.id}`);
-                      } catch (e: unknown) {
-                        setError(e instanceof Error ? e.message : 'Could not join.');
-                        setBusy(null);
-                      }
-                    }}
-                    disabled={busy === g.id}
-                    className="rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 inline-flex items-center justify-center min-w-[60px]"
-                    style={{
-                      background: theme.buttonRotateBg,
-                      border: `1px solid ${theme.buttonRotateBorder}`,
-                      color: theme.buttonRotateText,
-                    }}
-                  >
-                    {busy === g.id ? <LoadingEmojis size={12} gap={2} /> : 'Join'}
-                  </button>
-                </motion.div>
-              ))}
-            </div>
-          )}
-        </div>
-      </details>
+      {/* Turn-based rooms that don't need both players online at once.
+          Open by default; the live list below churns fast, so it starts
+          collapsed. */}
+      <RoomSection
+        icon={Mail}
+        title="Play anytime"
+        count={asyncLoading ? null : asyncRooms.length}
+        defaultOpen
+      >
+        {asyncLoading ? (
+          <div className="flex items-center justify-center py-6"><LoadingGlyphs size={20} /></div>
+        ) : asyncRooms.length === 0 ? (
+          <Empty>No open turn-based rooms right now</Empty>
+        ) : (
+          asyncRooms.map(g => (
+            <RoomRow
+              key={g.id}
+              avatarUrl={g.player1?.avatar_url ?? null}
+              name={g.player1?.display_name ?? 'Anonymous'}
+              meta={`@${g.player1?.username ?? '?'}${g.player1?.rating != null ? ` · ${g.player1.rating}` : ''}`}
+              busy={busy === g.id}
+              onJoin={() => handleJoinAsync(g)}
+            />
+          ))
+        )}
+      </RoomSection>
 
-      {/* "Play Now" rooms — both players need to be online at once. */}
-      <details className="mb-4">
-        <summary className="cursor-pointer text-sm font-semibold opacity-80 hover:opacity-100">
-          ⚡ Play Now ({gamesLoading ? '…' : games.length})
-        </summary>
-        <div className="mt-3">
-          {gamesLoading ? (
-            <div className="flex items-center justify-center py-6"><LoadingEmojis size={22} /></div>
-          ) : games.length === 0 ? (
-            <div className="text-sm opacity-60 py-3 text-center">Nobody&apos;s looking for a game right now.</div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {games.map(g => (
-                <motion.div
-                  key={g.id}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="rounded-xl p-2.5 flex items-center gap-3"
-                  style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-                >
-                  <Avatar
-                    url={g.player1?.avatar_url}
-                    name={g.player1?.display_name}
-                    size={36}
-                    accent="p2"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold truncate text-sm flex items-center gap-2">
-                      <span className="truncate">{g.player1?.display_name ?? 'Anonymous'}</span>
-                      <TimeControlChip tc={g.time_control} theme={theme} t={t} />
-                    </div>
-                    <div className="text-xs opacity-70 truncate">@{g.player1?.username ?? '?'}</div>
-                  </div>
-                  <button
-                    onClick={() => handleJoinPublic(g)}
-                    disabled={busy === g.id}
-                    className="rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 inline-flex items-center justify-center min-w-[60px]"
-                    style={{
-                      background: theme.buttonRotateBg,
-                      border: `1px solid ${theme.buttonRotateBorder}`,
-                      color: theme.buttonRotateText,
-                    }}
-                  >
-                    {busy === g.id ? <LoadingEmojis size={12} gap={2} /> : 'Join'}
-                  </button>
-                </motion.div>
-              ))}
-            </div>
-          )}
-        </div>
-      </details>
+      <RoomSection icon={Zap} title="Play now" count={gamesLoading ? null : games.length}>
+        {gamesLoading ? (
+          <div className="flex items-center justify-center py-6"><LoadingGlyphs size={20} /></div>
+        ) : games.length === 0 ? (
+          <Empty>Nobody is looking for a live game right now</Empty>
+        ) : (
+          games.map(g => (
+            <RoomRow
+              key={g.id}
+              avatarUrl={g.player1?.avatar_url ?? null}
+              name={g.player1?.display_name ?? 'Anonymous'}
+              meta={`@${g.player1?.username ?? '?'}`}
+              chip={<TimeControlChip tc={g.time_control} t={t} />}
+              busy={busy === g.id}
+              onJoin={() => handleJoinPublic(g)}
+            />
+          ))
+        )}
+      </RoomSection>
     </>
   );
 }
 
-/** Compact pill that shows a room's time control on lobby cards. The
- *  shape mirrors chess.com's "10+0" badge, with an `∞ Untimed` fallback
- *  when no clock is attached. Dropping a clock chip on every card means
- *  a player browsing rooms can pick a Bullet game vs. a Classical one
- *  without opening the room first. */
-function TimeControlChip({ tc, theme, t }: { tc: TimeControl; theme: ReturnType<typeof useSettings>['theme']; t: (k: string, v?: Record<string, string | number>) => string }) {
+function RoomSection({
+  icon: Icon, title, count, defaultOpen, children,
+}: {
+  icon: typeof Mail;
+  title: string;
+  count: number | null;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="group mb-4" open={defaultOpen}>
+      <summary className="zi-focus list-none cursor-pointer h-10 flex items-center gap-2 rounded-lg px-1 text-sm text-zi-text2 hover:text-zi-text transition-colors [&::-webkit-details-marker]:hidden">
+        <Icon size={16} strokeWidth={1.75} aria-hidden />
+        <span className="font-medium">{title}</span>
+        <span className="font-mono text-xs text-zi-text3 tabular-nums">{count ?? ''}</span>
+        <ChevronDown size={16} strokeWidth={1.75} aria-hidden className="ms-auto transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="mt-2 rounded-xl bg-zi-surface border border-zi-line divide-y divide-zi-line overflow-hidden">
+        {children}
+      </div>
+    </details>
+  );
+}
+
+function RoomRow({
+  avatarUrl, name, meta, chip, busy, onJoin,
+}: {
+  avatarUrl: string | null;
+  name: string;
+  meta: string;
+  chip?: React.ReactNode;
+  busy: boolean;
+  onJoin: () => void;
+}) {
+  return (
+    <div className="h-16 px-4 flex items-center gap-3">
+      <Avatar url={avatarUrl} name={name} size={36} accent="p2" />
+      <div className="flex-1 min-w-0">
+        <div className="text-sm font-medium truncate flex items-center gap-2">
+          <span className="truncate">{name}</span>
+          {chip}
+        </div>
+        <div className="text-xs text-zi-text3 truncate tabular-nums">{meta}</div>
+      </div>
+      <button
+        onClick={onJoin}
+        disabled={busy}
+        className="zi-focus h-9 rounded-lg px-4 text-sm font-medium bg-zi-raised hover:bg-zi-raised2 disabled:opacity-50 inline-flex items-center justify-center min-w-[64px] transition-colors"
+      >
+        {busy ? <LoadingGlyphs size={12} gap={2} /> : 'Join'}
+      </button>
+    </div>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="text-sm text-zi-text3 py-6 px-4 text-center">{children}</div>;
+}
+
+/** A room's time control on lobby rows, like chess's "10+0", so a player
+ *  can tell a bullet game from a long one without opening the room. */
+function TimeControlChip({ tc, t }: { tc: TimeControl; t: (k: string, v?: Record<string, string | number>) => string }) {
   const isClock = tc.kind === 'clock';
   const label = isClock ? formatClockShort(tc) : t('timer.untimed');
   return (
-    <span
-      className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0 inline-flex items-center gap-1 font-mono"
-      style={{
-        background: isClock ? theme.p1AccentBg : theme.inputBg,
-        border: `1px solid ${isClock ? theme.p1AccentBorder : theme.buttonBorder}`,
-        color: isClock ? theme.p1Color : theme.textPrimary,
-      }}
-    >
-      {isClock ? '⏱' : '∞'} <span>{label}</span>
+    <span className="text-xs font-mono text-zi-text2 shrink-0 inline-flex items-center gap-1">
+      {isClock && <Timer size={12} strokeWidth={1.75} aria-hidden />}
+      {label}
     </span>
   );
 }
 
 /** Tiny relative-time helper used by the resume strip. Same idea as the
- *  one inside NotificationBell — kept local to avoid a shared util file
+ *  one inside NotificationBell, kept local to avoid a shared util file
  *  for two places. */
 function lobbyRel(iso: string | null): string | null {
   if (!iso) return null;
@@ -356,126 +330,57 @@ function lobbyRel(iso: string | null): string | null {
   return `${d}d ago`;
 }
 
-function ActionCard({
-  icon, title, desc, accent, loading, theme, onClick,
-}: {
-  icon: string;
-  title: string;
-  desc: string;
-  accent?: boolean;
-  loading?: boolean;
-  theme: ReturnType<typeof useSettings>['theme'];
-  onClick: () => void;
-}) {
-  return (
-    <motion.button
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
-      onClick={onClick}
-      disabled={loading}
-      className="rounded-xl p-4 text-start transition-all disabled:opacity-50"
-      style={{
-        background: accent ? theme.buttonRotateBg : theme.panelBg,
-        border: `1px solid ${accent ? theme.buttonRotateBorder : theme.panelBorder}`,
-        color: accent ? theme.buttonRotateText : theme.textPrimary,
-        boxShadow: accent ? `0 8px 24px ${theme.p1Color}30` : 'none',
-        minHeight: 120,
-      }}
-    >
-      <div className="text-2xl mb-1">{icon}</div>
-      <div className="text-sm font-bold mb-1">{title}</div>
-      <div className="text-xs opacity-80">{desc}</div>
-      {loading && <div className="mt-2"><LoadingEmojis size={14} gap={2} /></div>}
-    </motion.button>
-  );
-}
-
 function ResumeGames({
-  games, theme, router,
+  games, router,
 }: {
   games: ActiveGame[];
-  theme: ReturnType<typeof useSettings>['theme'];
   router: ReturnType<typeof useRouter>;
 }) {
   return (
-    <div
-      className="rounded-2xl p-4 mb-5"
-      style={{
-        background: `linear-gradient(135deg, color-mix(in srgb, ${theme.p1Color} 14%, ${theme.panelBg}), ${theme.panelBg})`,
-        border: `1px solid ${theme.p1AccentBorder}`,
-      }}
-    >
-      <div className="flex items-center justify-between mb-3">
-        <div className="text-sm font-extrabold flex items-center gap-2" style={{ color: theme.p1Color }}>
-          <span aria-hidden>🎮</span>
-          <span>Pick up where you left off</span>
-          <span
-            className="text-xs px-2 py-0.5 rounded-full font-bold"
-            style={{
-              background: theme.p1AccentBg,
-              border: `1px solid ${theme.p1AccentBorder}`,
-              color: theme.p1Color,
-            }}
-          >
-            {games.length}
-          </span>
-        </div>
-      </div>
+    <section className="mb-8">
+      <h2 className="text-sm text-zi-text2 mb-2 flex items-center gap-2">
+        <span className="font-medium">Your games</span>
+        <span className="font-mono text-xs text-zi-text3 tabular-nums">{games.length}</span>
+      </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {games.map(g => {
-          const oppName = g.opponent?.display_name ?? (g.status === 'waiting' ? 'Waiting…' : 'Opponent');
+          const oppName = g.opponent?.display_name ?? (g.status === 'waiting' ? 'Waiting' : 'Opponent');
           const accent = g.myPlayer === 1 ? 'p1' : 'p2';
-          const accentColor = g.myPlayer === 1 ? theme.p1Color : theme.p2Color;
           return (
             <button
               key={g.id}
               onClick={() => router.push(`/play/${g.id}`)}
-              className="rounded-xl p-3 flex items-center gap-3 text-start transition-transform hover:scale-[1.02] active:scale-[0.98]"
-              style={{
-                background: theme.inputBg,
-                border: `1px solid ${g.myTurn ? accentColor : theme.buttonBorder}`,
-                boxShadow: g.myTurn ? `0 0 0 2px color-mix(in srgb, ${accentColor} 40%, transparent)` : 'none',
-              }}
+              className={`zi-focus relative rounded-xl h-16 px-4 flex items-center gap-3 text-start transition-colors border ${
+                g.myTurn ? 'bg-zi-raised border-zi-lineStrong' : 'bg-zi-surface border-zi-line hover:bg-zi-raised'
+              }`}
             >
+              {g.myTurn && <span aria-hidden className="absolute inset-y-3 start-0 w-0.5 rounded-full bg-zi-gold" />}
               <Avatar
                 url={g.opponent?.avatar_url ?? null}
                 name={g.opponent?.display_name ?? null}
-                size={40}
+                size={36}
                 accent={accent}
               />
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-bold truncate flex items-center gap-2">
-                  <span className="truncate">vs {oppName}</span>
-                  {g.mode === 'async' && (
-                    <span
-                      className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0"
-                      style={{
-                        background: theme.p1AccentBg,
-                        border: `1px solid ${theme.p1AccentBorder}`,
-                        color: theme.p1Color,
-                      }}
-                    >
-                      ASYNC
-                    </span>
-                  )}
-                </div>
-                <div className="text-xs opacity-75 truncate flex items-center gap-2">
+                <div className="text-sm font-medium truncate">vs {oppName}</div>
+                <div className="text-xs text-zi-text3 truncate">
                   {g.status === 'waiting' ? (
-                    <>⏳ Waiting for opponent</>
+                    <>Waiting for an opponent</>
                   ) : g.myTurn ? (
-                    <span style={{ color: accentColor, fontWeight: 700 }}>● Your turn</span>
+                    <span className="text-zi-gold">Your turn</span>
                   ) : g.mode === 'async' && g.last_move_at ? (
                     <>Opponent moved {lobbyRel(g.last_move_at)}</>
                   ) : (
                     <>Turn {g.current_turn}</>
                   )}
+                  {g.mode === 'async' && <> · Anytime</>}
                 </div>
               </div>
-              <span aria-hidden style={{ color: accentColor }}>↗</span>
+              <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden className="text-zi-text3 rtl:-scale-x-100" />
             </button>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

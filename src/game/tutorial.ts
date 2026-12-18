@@ -62,10 +62,10 @@ function piece(opts: {
   col: number;
   id?: string;
   hp?: number;
-  /** Damaged elephants render the 💔 broken-heart marker — required for
+  /** Damaged elephants render the broken-heart marker — required for
    *  the "elephant has 2 lives" lesson. The earlier helper hardcoded
    *  this to false, which silently hid the icon even when the preset
-   *  set hp=1, making the body card's "see the 💔" copy a lie. */
+   *  set hp=1, making the body card's "see the broken heart" copy a lie. */
   isDamaged?: boolean;
   orientation?: Orientation;
   isParalyzed?: boolean;
@@ -263,7 +263,7 @@ const STEP_RESCUE: TutorialStep = {
 };
 
 /** Lesson 6: the Elephant has two lives. Preset state has an enemy
- *  Elephant already at 1 HP (the 💔 marker). The player finishes it off
+ *  Elephant already at 1 HP (the broken-heart marker). The player finishes it off
  *  with their Lion. */
 const STEP_ELEPHANT: TutorialStep = {
   id: 'elephant',
@@ -523,7 +523,7 @@ const STEP_CAPTURE_LION: TutorialStep = {
 };
 
 /** Lesson: barriers are impassable walls. Slide the Elephant up the column;
- *  it stops one square short of the 🌿 barrier (which guards the throne) —
+ *  it stops one square short of the barrier (which guards the throne) —
  *  no piece may move onto or through a barrier. A distant enemy Lion keeps
  *  the engine's "all enemy lions eliminated" win from firing on the move. */
 const STEP_BARRIER: TutorialStep = {

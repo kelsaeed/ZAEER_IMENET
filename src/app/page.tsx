@@ -1,4 +1,5 @@
 'use client';
+import { BOARD_SPAN_CELLS } from '@/game/constants';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useResponsiveCellSize } from '@/hooks/useResponsiveCellSize';
@@ -9,8 +10,9 @@ import { useGameAudio } from '@/hooks/useGameAudio';
 import { useSettings } from '@/hooks/useSettings';
 import { AI_LEVEL_META } from '@/game/ai';
 import StartScreen from '@/components/StartScreen';
-import AuthBadge from '@/components/AuthBadge';
-import NotificationBell from '@/components/NotificationBell';
+import TopBar from '@/components/TopBar';
+import { Trophy } from 'lucide-react';
+import ReviewChip from '@/components/ReviewChip';
 import SplitBackground from '@/components/SplitBackground';
 import { PlayerThemesProvider } from '@/hooks/usePlayerThemes';
 import { earnedFromGame } from '@/game/achievements';
@@ -25,9 +27,6 @@ function scrollToRotationSection() {
   const el = document.getElementById('zi-ant-rotation-section');
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-
-// Heavy panel — only load it when the user actually opens it.
-const SettingsPanel = dynamic(() => import('@/components/SettingsPanel'), { ssr: false });
 
 // In-game components are lazy-loaded so the menu screen's initial JS payload
 // doesn't drag along the board, HUD, framer-motion piece animations, etc.
@@ -57,7 +56,7 @@ export default function Home() {
     dismissWinScreen,
     showWinScreen,
   } = useGame();
-  const { theme, isRTL, t } = useSettings();
+  const { isRTL, t } = useSettings();
 
   // Sound + haptics. Offline play has the human as player 1, so we
   // pass viewerPlayer=1; pass-and-play with two humans on the same
@@ -66,27 +65,22 @@ export default function Home() {
   useGameAudio({ state, viewerPlayer: 1 });
 
   const search = useSearchParams();
-  const [settingsOpen, setSettingsOpen] = useState(false);
   // Achievements freshly unlocked this session — drives the celebratory toast.
   const [newAchievements, setNewAchievements] = useState<string[]>([]);
 
   // Responsive board sizing. useLayoutEffect timing (layout:true) keeps the
   // first measure before paint so the board reservation doesn't reflow (CLS).
   const cellSize = useResponsiveCellSize((vw, vh) => {
-    // Side-by-side at lg (≥1024). Below that, the HUD stacks under the board.
+    // Side-by-side at lg (>=1024). Below that, the sidebar stacks under the board.
     const sideBySide = vw >= 1024;
-    const padX = vw < 380 ? 6 : vw < 640 ? 12 : sideBySide ? 12 : 20;
-    // HUD width on lg+ matches the compact `.zi-hud` clamp in globals.css
-    // (clamp(11rem, 14vw, 18rem)) so the board can grow into the freed width.
-    const hudReserve = sideBySide
-      ? Math.max(11 * 16, Math.min(20 * 16, Math.floor(vw * 0.15)))
-      : 0;
-    const flexGap = sideBySide ? 12 : 0;
-    // Board = 16 cells + 0.5-cell row label = 16.5; pad slightly for safety.
-    const widthBudget = vw - padX * 2 - hudReserve - flexGap;
-    const maxFromW = Math.floor(widthBudget / 16.6);
-    const padY = sideBySide ? 36 : 56;
-    const maxFromH = Math.floor((vh - padY) / 16.6);
+    const padX = vw < 380 ? 8 : vw < 640 ? 12 : sideBySide ? 24 : 20;
+    // .zi-hud is 18rem wide on lg+; the gap between board and sidebar is 24.
+    const hudReserve = sideBySide ? 18 * 16 + 24 : 0;
+    const widthBudget = vw - padX * 2 - hudReserve;
+    const maxFromW = Math.floor(widthBudget / BOARD_SPAN_CELLS);
+    // 56px top bar plus breathing room under the board.
+    const padY = sideBySide ? 56 + 32 : 56 + 16;
+    const maxFromH = Math.floor((vh - padY) / BOARD_SPAN_CELLS);
     const minCell = vw < 360 ? 14 : 16;
     const maxCell = sideBySide
       ? (vw >= 1600 ? 124 : vw >= 1280 ? 104 : 86)
@@ -144,126 +138,67 @@ export default function Home() {
   if (state.phase === 'menu') {
     return (
       <>
-        <StartScreen
-          onStart={(aiLevel, tc) => startGame(aiLevel, tc)}
-          onOpenSettings={() => setSettingsOpen(true)}
-        />
-        {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
+        <StartScreen onStart={(aiLevel, tc) => startGame(aiLevel, tc)} />
       </>
     );
   }
+
+  const botName = state.aiLevel ? t(`bot.${AI_LEVEL_META[state.aiLevel].personalityKey}.name`) : undefined;
+  const modeLabel = state.aiLevel
+    ? `${botName} · ${t(`mode.difficulty.${AI_LEVEL_META[state.aiLevel].difficulty}`)}`
+    : t('mode.local');
 
   return (
     <PlayerThemesProvider>
     <main
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="min-h-screen w-full max-w-full flex flex-col lg:flex-row items-center lg:items-start justify-center lg:justify-center gap-3 lg:gap-4 px-2 sm:px-3 lg:px-4 py-3 sm:py-3 lg:py-3 pt-14 lg:pt-3 overflow-x-hidden overflow-y-auto box-border"
-      style={{
-        minHeight: '100dvh',
-        color: theme.textPrimary,
-      }}
+      className="w-full max-w-full flex flex-col overflow-x-hidden box-border text-zi-text"
+      style={{ minHeight: '100dvh' }}
     >
-      {/* Page background — split into halves on online matches where
-          each player has chosen their own theme. In offline play both
-          slots default to the viewer's theme so this is a single
-          gradient and indistinguishable from the old behaviour. */}
       <SplitBackground />
-      {/* Top bar: settings (corner) + auth badge (opposite corner). */}
-      <button
-        onClick={() => setSettingsOpen(true)}
-        aria-label="Open settings"
-        className="fixed top-3 z-30 rounded-full text-xl flex items-center justify-center transition-transform hover:scale-110"
-        style={{
-          [isRTL ? 'right' : 'left']: 12,
-          width: 40, height: 40,
-          background: theme.panelBg,
-          border: `1px solid ${theme.panelBorder}`,
-          color: theme.textPrimary,
-        } as React.CSSProperties}
-      >
-        ⚙️
-      </button>
-      <div
-        className="fixed top-3 z-30 flex items-center gap-2"
-        style={{ [isRTL ? 'left' : 'right']: 12 } as React.CSSProperties}
-      >
-        <NotificationBell />
-        <AuthBadge side={isRTL ? 'left' : 'right'} />
-      </div>
+      <TopBar brandHref={null} context={modeLabel} />
 
-      <div className="flex flex-col gap-3 sm:gap-4 items-center lg:shrink-0 relative">
-        <GameBoard
+      <div className="flex-1 w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 px-2 sm:px-3 lg:px-6 pt-1 lg:pt-2 pb-4">
+        <div className="relative flex flex-col items-center lg:shrink-0">
+          <GameBoard
+            state={displayState}
+            cellSize={cellSize}
+            onCellClick={clickCell}
+            rotationHintAt={
+              state.canRotate && state.phase === 'playing' && !aiThinking && state.selectedPieceId
+                ? (() => {
+                    const ant = state.pieces.find(
+                      p => p.id === state.selectedPieceId && p.type === 'ant',
+                    );
+                    return ant ? { row: ant.row, col: ant.col } : null;
+                  })()
+                : null
+            }
+            onRotationHintClick={scrollToRotationSection}
+          />
+          {reviewing && <ReviewChip turn={state.viewingHistoryIndex! + 1} total={state.history.length} />}
+        </div>
+
+        <GameHUD
           state={displayState}
-          cellSize={cellSize}
-          onCellClick={clickCell}
-          rotationHintAt={
-            state.canRotate && state.phase === 'playing' && !aiThinking && state.selectedPieceId
-              ? (() => {
-                  const ant = state.pieces.find(
-                    p => p.id === state.selectedPieceId && p.type === 'ant',
-                  );
-                  return ant ? { row: ant.row, col: ant.col } : null;
-                })()
-              : null
-          }
-          onRotationHintClick={scrollToRotationSection}
+          reviewing={reviewing}
+          historyIndex={state.viewingHistoryIndex}
+          historyLength={state.history.length}
+          onMainMenu={resetGame}
+          onRestartMatch={restartMatch}
+          onRotateTo={rotateAntTo}
+          onEndTurn={endTurn}
+          onSwitchToShieldedPiece={switchToShieldedPiece}
+          onSwitchToShieldingButterfly={switchToShieldingButterfly}
+          onHistoryBack={historyBack}
+          onHistoryForward={historyForward}
+          onHistoryToLive={historyToLive}
+          onHistoryJumpTo={historyJumpTo}
+          p2Name={botName}
+          viewerPlayer={state.aiLevel ? 1 : null}
+          thinking={aiThinking && !reviewing}
         />
-        {reviewing && (
-          <div
-            className="absolute top-2 left-1/2 -translate-x-1/2 z-20 rounded-full px-4 py-1.5 text-sm font-semibold pointer-events-none"
-            style={{
-              background: theme.panelBg,
-              border: `1px solid ${theme.p1AccentBorder}`,
-              color: theme.p1Color,
-              backdropFilter: 'blur(6px)',
-            }}
-          >
-            ⏪ Reviewing turn {state.viewingHistoryIndex! + 1} / {state.history.length}
-          </div>
-        )}
-        {/* AI "thinking" pill — appears only on the bot's turn so the user
-            knows their taps will be ignored for the next ~half-second.
-            Floats above the board, identical placement to the review pill,
-            so it can never collide with the corner buttons. */}
-        {aiThinking && !reviewing && state.aiLevel && (
-          <div
-            className="absolute top-2 left-1/2 -translate-x-1/2 z-20 rounded-full px-4 py-1.5 text-sm font-semibold pointer-events-none flex items-center gap-1.5 max-w-[calc(100%-1.5rem)]"
-            style={{
-              background: theme.panelBg,
-              border: `1px solid ${theme.p2AccentBorder}`,
-              color: theme.p2Color,
-              backdropFilter: 'blur(6px)',
-            }}
-          >
-            <span className="zi-emoji-bob shrink-0" aria-hidden>{AI_LEVEL_META[state.aiLevel].emoji}</span>
-            {/* Show "<Bot name> is thinking…" so the bot reads as a
-                character. Uses the personality key off AI_LEVEL_META
-                so the name stays in lockstep with the offline modal. */}
-            <span className="truncate">
-              {t(`bot.${AI_LEVEL_META[state.aiLevel].personalityKey}.name`)}
-              {' '}
-              {t('ai.thinking')}
-            </span>
-          </div>
-        )}
       </div>
-
-      <GameHUD
-        state={displayState}
-        reviewing={reviewing}
-        historyIndex={state.viewingHistoryIndex}
-        historyLength={state.history.length}
-        onMainMenu={resetGame}
-        onRestartMatch={restartMatch}
-        onRotateTo={rotateAntTo}
-        onEndTurn={endTurn}
-        onSwitchToShieldedPiece={switchToShieldedPiece}
-        onSwitchToShieldingButterfly={switchToShieldingButterfly}
-        onHistoryBack={historyBack}
-        onHistoryForward={historyForward}
-        onHistoryToLive={historyToLive}
-        onHistoryJumpTo={historyJumpTo}
-      />
 
       {state.phase === 'won' && state.winner && !state.winScreenDismissed && (
         <WinScreen
@@ -272,25 +207,19 @@ export default function Home() {
           onMenu={resetGame}
           onDismiss={dismissWinScreen}
           turn={state.turn}
+          winnerName={state.winner === 2 ? botName : undefined}
         />
       )}
 
       {state.phase === 'won' && state.winner && state.winScreenDismissed && (
         <button
           onClick={showWinScreen}
-          className="fixed bottom-4 z-30 rounded-full px-4 py-2 font-bold text-sm shadow-lg transition-transform hover:scale-105"
-          style={{
-            [isRTL ? 'left' : 'right']: 16,
-            background: theme.p1AccentBg,
-            border: `1px solid ${theme.p1AccentBorder}`,
-            color: theme.p1Color,
-          } as React.CSSProperties}
+          className="fixed bottom-4 end-4 z-30 h-10 px-4 rounded-lg inline-flex items-center gap-2 text-sm font-medium transition-colors bg-zi-surface border border-zi-lineStrong text-zi-text hover:bg-zi-raised shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
         >
-          🏆 Player {state.winner} won — view result
+          <Trophy size={16} strokeWidth={1.75} className="text-zi-gold" aria-hidden />
+          {t('win.viewResult')}
         </button>
       )}
-
-      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
 
       <AchievementToast ids={newAchievements} onDone={() => setNewAchievements([])} />
     </main>

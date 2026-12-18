@@ -1,7 +1,7 @@
 'use client';
+import { MessageCircle } from 'lucide-react';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useUser } from '@/hooks/useUser';
-import { useSettings } from '@/hooks/useSettings';
 import { getSupabaseBrowser } from '@/lib/supabase/client';
 import {
   listMatchMessages,
@@ -37,7 +37,6 @@ function asPanelMessage(m: MatchMessage): ChatPanelMessage {
  *  expanding into the full ChatPanel. */
 export default function MatchChat({ gameId, topInset = 70, spectator }: Props) {
   const { user } = useUser();
-  const { theme, isRTL } = useSettings();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<MatchMessage[]>([]);
   const [unread, setUnread] = useState(0);
@@ -145,25 +144,13 @@ export default function MatchChat({ gameId, topInset = 70, spectator }: Props) {
           is open to keep the input from stacking under it. */}
       <button
         onClick={() => setOpen(o => !o)}
-        className="fixed bottom-4 z-30 rounded-full w-14 h-14 flex items-center justify-center text-2xl shadow-lg transition-transform hover:scale-110"
-        style={{
-          [isRTL ? 'left' : 'right']: 16,
-          background: theme.panelBg,
-          border: `2px solid ${theme.p1AccentBorder}`,
-          color: theme.p1Color,
-          opacity: open ? 0.4 : 1,
-        } as React.CSSProperties}
+        className="zi-focus fixed bottom-4 end-4 z-30 rounded-full w-14 h-14 flex items-center justify-center transition-colors bg-zi-surface border border-zi-lineStrong text-zi-text hover:bg-zi-raised shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
+        style={{ opacity: open ? 0.4 : 1 }}
         aria-label="Toggle chat"
       >
-        💬
+        <MessageCircle size={22} strokeWidth={1.75} aria-hidden />
         {unread > 0 && !open && (
-          <span
-            className="absolute -top-1 rounded-full text-xs font-bold text-white px-1.5 py-0.5 min-w-[20px] text-center"
-            style={{
-              [isRTL ? 'left' : 'right']: -4,
-              background: '#ef4444',
-            } as React.CSSProperties}
-          >
+          <span className="absolute top-1 end-1 rounded-full font-mono text-[11px] font-medium h-5 min-w-[20px] px-1 inline-flex items-center justify-center bg-zi-gold text-zi-ink">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -172,8 +159,8 @@ export default function MatchChat({ gameId, topInset = 70, spectator }: Props) {
       <ChatPanel
         open={open}
         onClose={() => setOpen(false)}
-        title="💬 Match chat"
-        emptyText="Be the first to say hi 👋"
+        title="Match chat"
+        emptyText="No messages yet"
         messages={visibleMessages.map(asPanelMessage)}
         meId={user.id}
         onSend={handleSend}

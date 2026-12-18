@@ -1,7 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useSettings } from '@/hooks/useSettings';
+import { AchievementIcon } from './Icons';
 import { ACHIEVEMENTS, type Achievement } from '@/game/achievements';
 
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
@@ -15,7 +15,6 @@ export function achievementsById(ids: string[]): Achievement[] {
  *  after a few seconds. Centred via a flex wrapper (not a transform) so
  *  framer-motion's y animation can't fight the horizontal centring. */
 export default function AchievementToast({ ids, onDone }: { ids: string[]; onDone: () => void }) {
-  const { theme } = useSettings();
   const items = achievementsById(ids);
 
   useEffect(() => {
@@ -29,32 +28,27 @@ export default function AchievementToast({ ids, onDone }: { ids: string[]; onDon
       {items.length > 0 && (
         <div className="fixed bottom-6 inset-x-0 z-40 flex justify-center px-3 pointer-events-none">
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 24 }}
-            transition={{ duration: 0.3 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             onClick={onDone}
-            className="pointer-events-auto cursor-pointer rounded-2xl p-3 shadow-2xl"
-            style={{
-              background: theme.panelBg,
-              border: `1px solid ${theme.p1Color}`,
-              color: theme.textPrimary,
-              maxWidth: 'min(100vw - 24px, 22rem)',
-              boxShadow: `0 14px 38px ${theme.p1Color}40`,
-            }}
+            className="pointer-events-auto cursor-pointer rounded-xl p-4 bg-zi-surface border border-zi-lineStrong text-zi-text shadow-[0_16px_40px_rgba(0,0,0,0.5)]"
+            style={{ maxWidth: 'min(100vw - 24px, 22rem)' }}
             role="status"
           >
-            <div className="text-xs font-bold mb-1.5 flex items-center gap-1.5" style={{ color: theme.p1Color }}>
-              <span aria-hidden>🏆</span>
-              {items.length === 1 ? 'Achievement unlocked!' : `${items.length} achievements unlocked!`}
+            <div className="text-xs text-zi-text3 mb-3">
+              {items.length === 1 ? 'Achievement unlocked' : `${items.length} achievements unlocked`}
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-3">
               {items.map((a) => (
-                <div key={a.id} className="flex items-center gap-2">
-                  <span className="text-xl shrink-0" aria-hidden>{a.emoji}</span>
+                <div key={a.id} className="flex items-center gap-3">
+                  <span className="w-9 h-9 rounded-lg bg-zi-raised inline-flex items-center justify-center shrink-0 text-zi-gold">
+                    <AchievementIcon icon={a.icon} size={18} />
+                  </span>
                   <div className="min-w-0">
-                    <div className="text-sm font-bold truncate">{a.title}</div>
-                    <div className="text-xs opacity-70 truncate">{a.description}</div>
+                    <div className="text-sm font-medium truncate">{a.title}</div>
+                    <div className="text-xs text-zi-text2 truncate">{a.description}</div>
                   </div>
                 </div>
               ))}

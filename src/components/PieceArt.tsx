@@ -1,0 +1,279 @@
+// Piece emblems. One drawing language for all six animals: bold geometric
+// glyphs on a 24-unit grid, filled in a single ink, with "cutouts" painted
+// in the token colour so the same glyph works on a bone token, a red token
+// or a plain UI row. Shapes are kept chunky so they still read on a 22px
+// phone cell.
+//
+// <PieceGlyph>  the animal alone (UI lists, HUD, cards)
+// <PieceToken>  the animal on its hexagonal board token
+
+import type { CSSProperties, ReactNode } from 'react';
+import type { PieceType } from '@/game/types';
+
+type GlyphProps = { ink: string; cut: string };
+
+function Lion({ ink, cut }: GlyphProps) {
+  // Heraldic lion mask: a ten-point sunburst mane around a shield face.
+  const pts: string[] = [];
+  for (let i = 0; i < 20; i++) {
+    const r = i % 2 === 0 ? 11.2 : 8.4;
+    const a = (Math.PI * 2 * i) / 20 - Math.PI / 2;
+    pts.push(`${(12 + r * Math.cos(a)).toFixed(2)},${(12.2 + r * Math.sin(a)).toFixed(2)}`);
+  }
+  return (
+    <>
+      <polygon points={pts.join(' ')} fill={ink} strokeLinejoin="round" stroke={ink} strokeWidth={0.6} />
+      <path d="M12 5.6C15.5 5.6 17.3 8.1 17.3 11.2C17.3 14.6 15 17.5 12 19.1C9 17.5 6.7 14.6 6.7 11.2C6.7 8.1 8.5 5.6 12 5.6Z" fill={cut} />
+      <path d="M8.3 10L11.2 10.9L8.7 12.1Z" fill={ink} />
+      <path d="M15.7 10L12.8 10.9L15.3 12.1Z" fill={ink} />
+      <path d="M10.1 13.4H13.9L12 15.6Z" fill={ink} />
+      <path d="M12 15.4V16.4M12 16.4C11.2 17.3 10.3 17.3 9.7 16.7M12 16.4C12.8 17.3 13.7 17.3 14.3 16.7" stroke={ink} strokeWidth={1} strokeLinecap="round" fill="none" />
+    </>
+  );
+}
+
+function Elephant({ ink, cut }: GlyphProps) {
+  return (
+    <>
+      <ellipse cx={5.4} cy={10.8} rx={4.3} ry={5.4} fill={ink} />
+      <ellipse cx={18.6} cy={10.8} rx={4.3} ry={5.4} fill={ink} />
+      <ellipse cx={12} cy={9.8} rx={5.3} ry={5.8} fill={ink} stroke={cut} strokeWidth={1.3} />
+      <path d="M10.3 13.2C10.2 16.4 10.5 18.6 11.3 20C11.9 21 13.5 21.2 14.2 20.2L14.5 19.5C13.5 19.4 13.2 18.5 13.3 17.4C13.4 15.7 13.8 14.5 13.8 13.2Z" fill={ink} stroke={cut} strokeWidth={1.1} strokeLinejoin="round" />
+      <path d="M9.3 14.4C8.4 15.9 8.6 17.4 9.7 18.1M14.9 14.4C15.7 15.6 15.8 16.9 15.2 17.8" stroke={cut} strokeWidth={1.3} strokeLinecap="round" fill="none" />
+      <circle cx={9.6} cy={10.1} r={0.95} fill={cut} />
+      <circle cx={14.4} cy={10.1} r={0.95} fill={cut} />
+    </>
+  );
+}
+
+function Monkey({ ink, cut }: GlyphProps) {
+  return (
+    <>
+      <circle cx={4.3} cy={12} r={3} fill={ink} />
+      <circle cx={19.7} cy={12} r={3} fill={ink} />
+      <circle cx={4.3} cy={12} r={1.4} fill={cut} />
+      <circle cx={19.7} cy={12} r={1.4} fill={cut} />
+      <circle cx={12} cy={12} r={7.8} fill={ink} stroke={cut} strokeWidth={1.2} />
+      <path d="M9.6 4.6C10.8 3.2 13 3 14.6 4C13.4 4.1 12.6 4.6 12.2 5.3Z" fill={ink} />
+      <circle cx={9.6} cy={10.9} r={3} fill={cut} />
+      <circle cx={14.4} cy={10.9} r={3} fill={cut} />
+      <ellipse cx={12} cy={15.5} rx={4.5} ry={3.4} fill={cut} />
+      <circle cx={9.8} cy={11.1} r={1.1} fill={ink} />
+      <circle cx={14.2} cy={11.1} r={1.1} fill={ink} />
+      <circle cx={11.2} cy={14.5} r={0.5} fill={ink} />
+      <circle cx={12.8} cy={14.5} r={0.5} fill={ink} />
+      <path d="M10.2 16.5Q12 17.7 13.8 16.5" stroke={ink} strokeWidth={0.95} strokeLinecap="round" fill="none" />
+    </>
+  );
+}
+
+function Bat({ ink, cut }: GlyphProps) {
+  return (
+    <>
+      <path
+        d="M12 8.6L13.1 6L13.9 8.7C16 7.8 19.2 7.1 23 5.6C21.7 8.6 21.3 11.2 21.8 14.3C20.2 13.1 18.5 13.2 17.3 14.5C16.3 13.5 14.7 13.7 13.7 15.9L12 18.8L10.3 15.9C9.3 13.7 7.7 13.5 6.7 14.5C5.5 13.2 3.8 13.1 2.2 14.3C2.7 11.2 2.3 8.6 1 5.6C4.8 7.1 8 7.8 10.1 8.7L10.9 6Z"
+        fill={ink}
+        strokeLinejoin="round"
+        stroke={ink}
+        strokeWidth={0.5}
+      />
+      <circle cx={11.1} cy={9.9} r={0.6} fill={cut} />
+      <circle cx={12.9} cy={9.9} r={0.6} fill={cut} />
+    </>
+  );
+}
+
+function Butterfly({ ink, cut }: GlyphProps) {
+  return (
+    <>
+      <path d="M13.3 10.8C14 6.5 16.8 3.7 20.3 3.9C22.5 4.1 22.6 7 21.2 9.2C19.8 11.3 16.6 12.2 13.3 11.9Z" fill={ink} />
+      <path d="M10.7 10.8C10 6.5 7.2 3.7 3.7 3.9C1.5 4.1 1.4 7 2.8 9.2C4.2 11.3 7.4 12.2 10.7 11.9Z" fill={ink} />
+      <path d="M13.3 12.8C16.4 12.6 19.2 13.8 19.6 16.4C19.9 18.7 17.8 20.3 15.8 19.1C14.2 18.1 13.4 15.7 13.3 12.8Z" fill={ink} />
+      <path d="M10.7 12.8C7.6 12.6 4.8 13.8 4.4 16.4C4.1 18.7 6.2 20.3 8.2 19.1C9.8 18.1 10.6 15.7 10.7 12.8Z" fill={ink} />
+      <rect x={11.2} y={7.6} width={1.6} height={11.8} rx={0.8} fill={ink} />
+      <circle cx={12} cy={6.7} r={1.15} fill={ink} />
+      <path d="M11.6 6C11 4.4 10 3.4 8.7 3M12.4 6C13 4.4 14 3.4 15.3 3" stroke={ink} strokeWidth={0.85} strokeLinecap="round" fill="none" />
+      <circle cx={18.3} cy={7.3} r={1.15} fill={cut} />
+      <circle cx={5.7} cy={7.3} r={1.15} fill={cut} />
+    </>
+  );
+}
+
+function Ant({ ink }: GlyphProps) {
+  // Top view, head up. Rotated on the board to match the ant's orientation.
+  return (
+    <>
+      <path
+        d="M10.4 9.4L7.3 7.5L6.2 5M10.2 10.9L6.6 11L4.9 9.6M10.4 12.1L7.4 14.5L6.4 17.2M13.6 9.4L16.7 7.5L17.8 5M13.8 10.9L17.4 11L19.1 9.6M13.6 12.1L16.6 14.5L17.6 17.2M11 3.7L9.7 1.9L8.2 1.7M13 3.7L14.3 1.9L15.8 1.7"
+        stroke={ink}
+        strokeWidth={1.15}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <ellipse cx={12} cy={5.3} rx={2.5} ry={2.2} fill={ink} />
+      <ellipse cx={12} cy={10.6} rx={2} ry={2.5} fill={ink} />
+      <circle cx={12} cy={13.7} r={0.95} fill={ink} />
+      <ellipse cx={12} cy={18} rx={3.4} ry={4.1} fill={ink} />
+    </>
+  );
+}
+
+const GLYPHS: Record<PieceType, (p: GlyphProps) => ReactNode> = {
+  lion: Lion,
+  elephant: Elephant,
+  monkey: Monkey,
+  bat: Bat,
+  butterfly: Butterfly,
+  ant: Ant,
+};
+
+/** The animal alone, for UI. `cut` is the colour behind it (eyes, gaps). */
+export function PieceGlyph({
+  type, size = 20, ink = 'currentColor', cut = 'var(--zi-surface)', rotate = 0, className, style, title,
+}: {
+  type: PieceType;
+  size?: number | string;
+  ink?: string;
+  cut?: string;
+  rotate?: number;
+  className?: string;
+  style?: CSSProperties;
+  title?: string;
+}) {
+  const G = GLYPHS[type];
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      className={className}
+      style={style}
+      role={title ? 'img' : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+    >
+      <g transform={rotate ? `rotate(${rotate} 12 12)` : undefined}>
+        <G ink={ink} cut={cut} />
+      </g>
+    </svg>
+  );
+}
+
+// Pointy-top hexagon centred on (12, 12).
+function hexPath(r: number): string {
+  const pts: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 3) * i - Math.PI / 2;
+    pts.push(`${(12 + r * Math.cos(a)).toFixed(3)},${(12 + r * Math.sin(a)).toFixed(3)}`);
+  }
+  return `M${pts.join('L')}Z`;
+}
+/** Centre-to-cell-edge distance in token units (the cell edge sits 13 units
+ *  from the centre), longer on diagonals so the bar reaches the corner. */
+function connectorLength(angleDeg: number): number {
+  const diagonal = Math.abs(Math.round(angleDeg) % 90) === 45;
+  return diagonal ? 18.9 : 13.4;
+}
+
+const HEX_OUTER = hexPath(11.6);
+const HEX_INNER = hexPath(10.6);
+const HEX_RING = hexPath(12.7);
+
+/** The animal on its hexagonal token. `fill` is the owner's colour, `ink`
+ *  the glyph colour that reads on it. The token is drawn in a 24-unit box,
+ *  scaled to `size` px. */
+export function PieceToken({
+  type, size, fill, ink, selected = false, ring = '#e2b553', dimmed = false, glyphRotate = 0, glyphScale = 0.76,
+  connectors,
+}: {
+  type: PieceType;
+  size: number;
+  fill: string;
+  ink: string;
+  selected?: boolean;
+  ring?: string;
+  dimmed?: boolean;
+  glyphRotate?: number;
+  glyphScale?: number;
+  /** Ant only: angles (deg, 0 = right) of bars joining the centre token to
+   *  its wing cells. */
+  connectors?: number[];
+}) {
+  const G = GLYPHS[type];
+  const top = `color-mix(in srgb, white 14%, ${fill})`;
+  const bottom = `color-mix(in srgb, black 16%, ${fill})`;
+  const edge = `color-mix(in srgb, black 42%, ${fill})`;
+  const gid = `zi-tok-${fill.replace(/[^a-z0-9]/gi, '')}`;
+  const off = 12 - 12 * glyphScale;
+  return (
+    <svg
+      viewBox="-1 -1 26 26"
+      width={size}
+      height={size}
+      aria-hidden
+      style={{
+        overflow: 'visible',
+        filter: dimmed ? 'saturate(0.35) brightness(0.8)' : undefined,
+        display: 'block',
+      }}
+    >
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={top} />
+          <stop offset="1" stopColor={bottom} />
+        </linearGradient>
+      </defs>
+      {connectors?.map(a => (
+        <rect
+          key={a}
+          x={12}
+          y={9.6}
+          width={connectorLength(a)}
+          height={4.8}
+          rx={1.2}
+          fill={fill}
+          stroke={edge}
+          strokeWidth={0.6}
+          transform={`rotate(${a} 12 12)`}
+        />
+      ))}
+      {selected && <path d={HEX_RING} fill="none" stroke={ring} strokeWidth={1.6} strokeLinejoin="round" />}
+      {/* Contact shadow: a darker hex offset down, reads as weight on the board. */}
+      <path d={HEX_OUTER} fill="rgba(0,0,0,0.45)" transform="translate(0 1.1)" />
+      <path d={HEX_OUTER} fill={fill} style={{ fill: `url(#${gid})` }} stroke={edge} strokeWidth={0.7} strokeLinejoin="round" />
+      {size >= 36 && <path d={HEX_INNER} fill="none" stroke={edge} strokeOpacity={0.4} strokeWidth={0.5} strokeLinejoin="round" />}
+      <g transform={`translate(${off} ${off}) scale(${glyphScale})${glyphRotate ? ` rotate(${glyphRotate} 12 12)` : ''}`}>
+        <G ink={ink} cut={fill} />
+      </g>
+    </svg>
+  );
+}
+
+/** The body segment drawn on each of an ant's two wing cells: a smaller
+ *  token with chevrons pointing away from the centre, so the three cells
+ *  read as one long creature. `angle` points from the wing toward the
+ *  centre cell, in degrees (0 = toward the right). */
+export function AntSegment({
+  size, fill, ink, angle, dimmed = false,
+}: { size: number; fill: string; ink: string; angle: number; dimmed?: boolean }) {
+  const edge = `color-mix(in srgb, black 42%, ${fill})`;
+  return (
+    <svg
+      viewBox="-1 -1 26 26"
+      width={size}
+      height={size}
+      aria-hidden
+      style={{ overflow: 'visible', display: 'block', filter: dimmed ? 'saturate(0.35) brightness(0.8)' : undefined }}
+    >
+      <g transform={`rotate(${angle} 12 12)`}>
+        {/* Connector toward the centre cell, under the segment. */}
+        <rect x={12} y={9.6} width={connectorLength(angle)} height={4.8} rx={1.2} fill={fill} stroke={edge} strokeWidth={0.6} />
+        <path d={hexPath(9.4)} fill="rgba(0,0,0,0.4)" transform="translate(0 1)" />
+        <path d={hexPath(9.4)} fill={fill} stroke={edge} strokeWidth={0.7} strokeLinejoin="round" />
+        {/* Body bands across the axis, like the ringed abdomen of the ant. */}
+        <path d="M8.6 7.6V16.4M12 6.6V17.4M15.4 7.6V16.4" stroke={ink} strokeWidth={1.7} strokeLinecap="round" fill="none" />
+      </g>
+    </svg>
+  );
+}

@@ -1,13 +1,12 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { useUser } from '@/hooks/useUser';
 import { useSettings } from '@/hooks/useSettings';
-import LoadingEmojis from '@/components/LoadingEmojis';
-import AuthBadge from '@/components/AuthBadge';
-import NotificationBell from '@/components/NotificationBell';
-import SettingsButton from '@/components/SettingsButton';
+import LoadingGlyphs from '@/components/LoadingGlyphs';
+import TopBar from '@/components/TopBar';
+import { DifficultyPips } from '@/components/Icons';
+import { ArrowLeft, CircleCheck, Flag, Circle, ChevronRight, TriangleAlert } from 'lucide-react';
 
 interface ArchivePuzzle {
   id: string;
@@ -23,7 +22,7 @@ interface ArchivePuzzle {
 
 export default function PuzzleArchivePage() {
   const { user, loading: userLoading } = useUser();
-  const { theme, isRTL, t, localeId } = useSettings();
+  const { isRTL, t, localeId } = useSettings();
   const [puzzles, setPuzzles] = useState<ArchivePuzzle[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
@@ -52,7 +51,7 @@ export default function PuzzleArchivePage() {
         setHasMore(data.hasMore);
         setOffset(data.nextOffset);
       })
-      .catch(e => { if (mounted) setError(e instanceof Error ? e.message : 'Could not load the archive.'); });
+      .catch(e => { if (mounted) setError(e instanceof Error ? e.message : 'Could not load the archive'); });
     return () => { mounted = false; };
   }, [user, userLoading, fetchPage]);
 
@@ -64,7 +63,7 @@ export default function PuzzleArchivePage() {
       setHasMore(data.hasMore);
       setOffset(data.nextOffset);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load more.');
+      setError(e instanceof Error ? e.message : 'Could not load more');
     } finally {
       setLoadingMore(false);
     }
@@ -72,137 +71,97 @@ export default function PuzzleArchivePage() {
 
   const statusMeta = (status: ArchivePuzzle['status']) => {
     switch (status) {
-      case 'solved': return { emoji: '✅', label: t('puzzle.archive.solved'), color: theme.p1Color, border: theme.p1AccentBorder, bg: theme.p1AccentBg };
-      case 'gave-up': return { emoji: '🏳️', label: t('puzzle.archive.gaveUp'), color: theme.p2Color, border: theme.p2AccentBorder, bg: theme.p2AccentBg };
-      default: return { emoji: '·', label: t('puzzle.archive.unsolved'), color: theme.textMuted, border: theme.panelBorder, bg: theme.panelBg };
+      case 'solved': return { Icon: CircleCheck, label: t('puzzle.archive.solved'), cls: 'text-zi-gold' };
+      case 'gave-up': return { Icon: Flag, label: t('puzzle.archive.gaveUp'), cls: 'text-zi-text2' };
+      default: return { Icon: Circle, label: t('puzzle.archive.unsolved'), cls: 'text-zi-text3' };
     }
   };
 
   return (
-    <main
-      dir={isRTL ? 'rtl' : 'ltr'}
-      className="min-h-screen px-4 py-10 sm:py-14"
-      style={{ background: theme.bgGradient, color: theme.textPrimary }}
-    >
-      <div
-        className="fixed top-3 z-30 flex items-center gap-2"
-        style={{ [isRTL ? 'left' : 'right']: 12 } as React.CSSProperties}
-      >
-        <SettingsButton variant="inline" />
-        <NotificationBell />
-        <AuthBadge side={isRTL ? 'left' : 'right'} />
-      </div>
+    <main dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-zi-bg text-zi-text">
+      <TopBar
+        context={
+          <Link href="/puzzle" className="zi-focus inline-flex items-center gap-1 rounded-md hover:text-zi-text transition-colors">
+            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
+            {t('app.dailyPuzzle')}
+          </Link>
+        }
+      />
 
-      <div className="max-w-2xl mx-auto">
-        <Link href="/puzzle" className="text-sm opacity-70 hover:opacity-100">
-          ← {t('puzzle.title')}
-        </Link>
-
-        <h1 className="text-3xl sm:text-4xl font-extrabold mt-3 mb-1" style={{ color: theme.p1Color }}>
-          🗂️ {t('puzzle.archive.title')}
-        </h1>
-        <p className="text-sm opacity-70 mb-6">{t('puzzle.archive.subtitle')}</p>
+      <div className="max-w-2xl mx-auto px-4 pt-8 pb-16 zi-fade-in">
+        <h1 className="font-display text-3xl sm:text-4xl">{t('puzzle.archive.title')}</h1>
+        <p className="text-sm text-zi-text2 mt-2 mb-8">{t('puzzle.archive.subtitle')}</p>
 
         {error && (
-          <div
-            className="text-sm rounded-md px-3 py-2 mb-4"
-            style={{ background: 'rgba(220,38,38,0.15)', border: '1px solid rgba(220,38,38,0.4)', color: '#fecaca' }}
-          >
+          <div className="flex items-start gap-2 text-sm rounded-lg px-3 py-2 mb-4 bg-zi-raised text-zi-negative">
+            <TriangleAlert size={16} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0" />
             {error}
           </div>
         )}
 
         {!userLoading && !user ? (
-          <div className="rounded-2xl p-6 text-center" style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}>
-            <p style={{ marginBottom: 12 }}>{t('puzzle.signInToPlay')}</p>
+          <div className="rounded-xl p-6 flex flex-col items-center gap-4 text-center bg-zi-surface border border-zi-line">
+            <p className="text-sm text-zi-text2">{t('puzzle.signInToPlay')}</p>
             <Link
               href="/login"
-              style={{
-                display: 'inline-block', padding: '8px 18px', borderRadius: 12,
-                background: theme.p1AccentBg, border: `1px solid ${theme.p1AccentBorder}`,
-                color: theme.p1Color, fontWeight: 700,
-              }}
+              className="zi-focus h-10 px-4 inline-flex items-center rounded-lg text-sm font-medium bg-zi-bone text-zi-ink hover:bg-zi-text transition-colors"
             >
               {t('puzzle.signIn')}
             </Link>
           </div>
         ) : puzzles === null ? (
-          <div className="flex items-center justify-center py-16"><LoadingEmojis size={28} /></div>
+          <div className="flex items-center justify-center py-16"><LoadingGlyphs size={24} /></div>
         ) : puzzles.length === 0 ? (
-          <div className="text-sm opacity-60 py-12 text-center">{t('puzzle.archive.empty')}</div>
+          <div className="text-sm text-zi-text3 py-12 text-center">{t('puzzle.archive.empty')}</div>
         ) : (
           <>
-            <div className="flex flex-col gap-2">
-              {puzzles.map((p, i) => {
+            <ol className="rounded-xl bg-zi-surface border border-zi-line divide-y divide-zi-line overflow-hidden">
+              {puzzles.map(p => {
                 const meta = statusMeta(p.status);
                 const title = localeId === 'ar' && p.title_ar ? p.title_ar : (p.title_en ?? '');
                 const isToday = p.puzzle_date === today;
-                const card = (
-                  <div
-                    className="rounded-xl p-3 flex items-center gap-3 h-full"
-                    style={{
-                      background: p.status === 'solved' ? theme.p1AccentBg : theme.panelBg,
-                      border: `1px solid ${p.status === 'solved' ? theme.p1Color : theme.panelBorder}`,
-                      opacity: p.available ? 1 : 0.55,
-                    }}
-                  >
-                    <div
-                      className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-lg"
-                      style={{ background: meta.bg, border: `1px solid ${meta.border}`, color: meta.color }}
-                      aria-label={meta.label}
-                      title={meta.label}
-                    >
-                      {meta.emoji}
-                    </div>
+                const row = (
+                  <>
+                    <meta.Icon size={18} strokeWidth={1.75} aria-label={meta.label} className={`shrink-0 ${meta.cls}`} />
                     <div className="flex-1 min-w-0">
-                      <div className="font-bold truncate flex items-center gap-2">
-                        <span className="truncate">{title || `${'★'.repeat(p.difficulty)}`}</span>
-                        {isToday && (
-                          <span
-                            className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0"
-                            style={{ background: theme.p1AccentBg, border: `1px solid ${theme.p1AccentBorder}`, color: theme.p1Color }}
-                          >
-                            {t('puzzle.archive.today')}
-                          </span>
-                        )}
+                      <div className="text-sm font-medium truncate flex items-center gap-2">
+                        <span className="truncate">{title || p.puzzle_date}</span>
+                        {isToday && <span className="text-xs text-zi-gold shrink-0">{t('puzzle.archive.today')}</span>}
                       </div>
-                      <div className="text-xs opacity-70 truncate">
-                        {p.puzzle_date} · {'★'.repeat(p.difficulty)}{p.theme ? ` · ${p.theme}` : ''}
+                      <div className="text-xs text-zi-text3 truncate flex items-center gap-2 font-mono tabular-nums">
+                        <span>{p.puzzle_date}</span>
+                        <DifficultyPips n={p.difficulty} />
+                        {p.theme && <span className="font-ui truncate">{p.theme}</span>}
                       </div>
                     </div>
-                    <div className="text-xs shrink-0" style={{ color: meta.color }}>
+                    <span className={`text-xs shrink-0 ${p.available ? meta.cls : 'text-zi-text3'}`}>
                       {p.available ? meta.label : t('puzzle.archive.unavailable')}
-                    </div>
-                  </div>
+                    </span>
+                    {p.available && <ChevronRight size={16} strokeWidth={1.75} aria-hidden className="text-zi-text3 shrink-0 rtl:-scale-x-100" />}
+                  </>
                 );
                 return (
-                  <motion.div
-                    key={p.id}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: Math.min(i * 0.02, 0.3) }}
-                  >
+                  <li key={p.id}>
                     {p.available ? (
-                      <Link href={`/puzzle/${p.id}`} className="block transition-transform hover:scale-[1.01]">
-                        {card}
+                      <Link href={`/puzzle/${p.id}`} className="zi-focus h-16 px-4 flex items-center gap-3 hover:bg-zi-raised transition-colors">
+                        {row}
                       </Link>
                     ) : (
-                      <div className="cursor-not-allowed">{card}</div>
+                      <div className="h-16 px-4 flex items-center gap-3 opacity-50 cursor-not-allowed">{row}</div>
                     )}
-                  </motion.div>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
 
             {hasMore && (
-              <div className="flex justify-center mt-5">
+              <div className="flex justify-center mt-6">
                 <button
                   onClick={onLoadMore}
                   disabled={loadingMore}
-                  className="rounded-full px-5 py-2 text-sm font-bold transition-transform hover:scale-105 disabled:opacity-50"
-                  style={{ background: theme.panelBg, border: `1px solid ${theme.p1AccentBorder}`, color: theme.p1Color }}
+                  className="zi-focus h-10 px-4 inline-flex items-center gap-2 rounded-lg text-sm font-medium bg-zi-raised hover:bg-zi-raised2 disabled:opacity-50 transition-colors"
                 >
-                  {loadingMore ? '…' : t('puzzle.archive.loadMore')}
+                  {loadingMore ? <LoadingGlyphs size={12} gap={2} /> : t('puzzle.archive.loadMore')}
                 </button>
               </div>
             )}

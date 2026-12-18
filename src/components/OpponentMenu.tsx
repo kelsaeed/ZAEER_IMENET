@@ -13,7 +13,8 @@ import {
   type FriendBadgeStatus, type HeadToHead,
 } from '@/lib/supabase/social';
 import Avatar from './Avatar';
-import LoadingEmojis from './LoadingEmojis';
+import LoadingGlyphs from './LoadingGlyphs';
+import { Bell, BellOff, Ban, CircleCheck, UserPlus, UserMinus, UserRound, Inbox, ArrowUpRight, X, ShieldCheck, type LucideIcon } from 'lucide-react';
 
 /**
  * In-match opponent menu. Two display modes:
@@ -69,7 +70,7 @@ export default function OpponentMenu({
   opponentId, opponentUsername, opponentName, opponentAvatarUrl, anchor, gameId,
 }: Props) {
   const { user } = useUser();
-  const { theme, isRTL, t } = useSettings();
+  const { isRTL, t } = useSettings();
   const [mode, setMode] = useState<'compact' | 'full'>(initialMode);
   const [friend, setFriend] = useState<{ status: FriendBadgeStatus; friendshipId: number | null }>(
     { status: 'none', friendshipId: null }
@@ -206,24 +207,20 @@ export default function OpponentMenu({
     onClick, busyKey, label, icon, danger,
   }: {
     onClick: () => void; busyKey: 'friend' | 'block' | 'mute';
-    label: string; icon: string; danger?: boolean;
+    label: string; icon: LucideIcon; danger?: boolean;
   }) {
     const isBusy = busy === busyKey;
+    const Icon = icon;
     return (
       <button
         type="button"
         onClick={onClick}
         disabled={!!busy}
-        className="w-full inline-flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50"
-        style={{
-          background: theme.panelBg,
-          border: `1px solid ${danger ? 'rgba(239,68,68,0.35)' : theme.panelBorder}`,
-          color: danger ? '#fca5a5' : theme.textPrimary,
-        }}
+        className={`zi-focus w-full h-10 inline-flex items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors disabled:opacity-50 bg-zi-raised hover:bg-zi-raised2 ${danger ? 'text-zi-negative' : 'text-zi-text'}`}
       >
-        <span aria-hidden className="text-lg leading-none">{icon}</span>
+        <Icon size={16} strokeWidth={1.75} aria-hidden className={danger ? '' : 'text-zi-text2'} />
         <span className="flex-1 text-start">{label}</span>
-        {isBusy && <LoadingEmojis size={12} gap={2} />}
+        {isBusy && <LoadingGlyphs size={12} gap={2} />}
       </button>
     );
   }
@@ -234,7 +231,7 @@ export default function OpponentMenu({
     : friend.status === 'pending-in'  ? t('social.acceptOnFriendsTab')
     : t('social.addFriend');
   const friendIcon =
-    friend.status === 'friends' || friend.status === 'pending-out' ? '👋' : '🤝';
+    friend.status === 'friends' || friend.status === 'pending-out' ? UserMinus : UserPlus;
   const blockLabel = blocked ? t('social.unblock') : t('social.block');
   const muteLabel  = muted   ? t('social.unmute')  : t('social.mute');
 
@@ -269,8 +266,7 @@ export default function OpponentMenu({
             onClick={onClose}
             className="fixed inset-0 z-40"
             style={{
-              background: mode === 'full' ? 'rgba(0,0,0,0.7)' : 'transparent',
-              backdropFilter: mode === 'full' ? 'blur(6px)' : 'none',
+              background: mode === 'full' ? 'rgba(10,9,8,0.7)' : 'transparent',
             }}
           />
 
@@ -282,24 +278,17 @@ export default function OpponentMenu({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.96 }}
               transition={{ duration: 0.15, ease: 'easeOut' }}
-              className="fixed z-50 rounded-xl shadow-xl overflow-hidden"
-              style={{
-                left: popX,
-                top: popY,
-                width: COMPACT_W,
-                background: theme.panelBg,
-                border: `1px solid ${theme.panelBorder}`,
-                color: theme.textPrimary,
-              }}
+              className="fixed z-50 rounded-xl overflow-hidden bg-zi-surface border border-zi-lineStrong text-zi-text shadow-[0_16px_40px_rgba(0,0,0,0.5)]"
+              style={{ left: popX, top: popY, width: COMPACT_W }}
             >
-              <div className="flex items-center gap-2 px-3 py-2.5 border-b" style={{ borderColor: theme.panelBorder }}>
+              <div className="flex items-center gap-3 px-3 py-3 border-b border-zi-line">
                 <Avatar url={opponentAvatarUrl} name={opponentName} size={32} accent="p2" />
                 <div className="min-w-0 flex-1">
-                  <div className="font-bold truncate text-sm" style={{ color: theme.p2Color }}>
+                  <div className="font-medium truncate text-sm">
                     {opponentName}
                   </div>
                   {opponentUsername && (
-                    <div className="text-[11px] opacity-60 truncate">@{opponentUsername}</div>
+                    <div className="text-xs text-zi-text3 truncate">@{opponentUsername}</div>
                   )}
                 </div>
               </div>
@@ -307,27 +296,22 @@ export default function OpponentMenu({
                 {friend.status === 'pending-in' ? (
                   // Incoming request — kept as a non-button hint, the user
                   // accepts it from the friends tab on the lobby page.
-                  <div className="text-xs text-center py-1.5 opacity-70">{friendLabel}</div>
+                  <div className="text-xs text-center py-2 text-zi-text2">{friendLabel}</div>
                 ) : (
                   <ActionButton onClick={handleFriend} busyKey="friend" label={friendLabel} icon={friendIcon} />
                 )}
-                <ActionButton onClick={handleMute} busyKey="mute" label={muteLabel} icon={muted ? '🔔' : '🔕'} />
-                <ActionButton onClick={handleBlock} busyKey="block" label={blockLabel} icon={blocked ? '✅' : '🚫'} danger={!blocked} />
+                <ActionButton onClick={handleMute} busyKey="mute" label={muteLabel} icon={muted ? Bell : BellOff} />
+                <ActionButton onClick={handleBlock} busyKey="block" label={blockLabel} icon={blocked ? CircleCheck : Ban} danger={!blocked} />
                 <button
                   type="button"
                   onClick={() => setMode('full')}
-                  className="w-full inline-flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-transform hover:scale-[1.01]"
-                  style={{
-                    background: theme.p2AccentBg,
-                    border: `1px solid ${theme.p2AccentBorder}`,
-                    color: theme.p2Color,
-                  }}
+                  className="zi-focus w-full h-10 inline-flex items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors bg-zi-bone text-zi-ink hover:bg-zi-text"
                 >
-                  <span aria-hidden className="text-lg leading-none">👤</span>
+                  <UserRound size={16} strokeWidth={1.75} aria-hidden />
                   <span className="flex-1 text-start">{t('social.viewProfile')}</span>
                 </button>
                 {msg && (
-                  <div className="text-[11px] text-center opacity-80 mt-1">{msg}</div>
+                  <div className="text-xs text-center text-zi-text2 mt-1">{msg}</div>
                 )}
               </div>
             </motion.div>
@@ -348,28 +332,16 @@ export default function OpponentMenu({
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-md rounded-2xl shadow-2xl overflow-hidden"
-                style={{
-                  background: theme.panelBg,
-                  border: `1px solid ${theme.panelBorder}`,
-                  color: theme.textPrimary,
-                  maxHeight: 'calc(100dvh - 32px)',
-                  overflowY: 'auto',
-                }}
+                className="w-full max-w-md rounded-2xl overflow-hidden bg-zi-surface border border-zi-lineStrong text-zi-text shadow-[0_24px_64px_rgba(0,0,0,0.6)]"
+                style={{ maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto' }}
               >
                 {/* Header — banner + close button */}
-                <div className="relative px-5 pt-5 pb-3" style={{ background: `linear-gradient(135deg, ${theme.p2AccentBg}, transparent)` }}>
+                <div className="relative px-6 pt-6 pb-4">
                   <button
                     onClick={onClose}
                     aria-label={t('settings.close')}
-                    className="absolute top-2 rounded-full w-8 h-8 inline-flex items-center justify-center text-sm font-bold transition-colors hover:scale-110"
-                    style={{
-                      [isRTL ? 'left' : 'right']: 8,
-                      background: theme.panelBg,
-                      border: `1px solid ${theme.panelBorder}`,
-                      color: theme.textPrimary,
-                    } as React.CSSProperties}
-                  >✕</button>
+                    className="zi-icon-btn zi-focus absolute top-3 end-3 text-zi-text2"
+                  ><X size={16} strokeWidth={1.75} aria-hidden /></button>
                   <div className="flex items-start gap-4">
                     <Avatar
                       url={profileSrc?.avatar_url ?? opponentAvatarUrl}
@@ -379,72 +351,71 @@ export default function OpponentMenu({
                       ring
                     />
                     <div className="min-w-0 flex-1">
-                      <h2 className="text-xl font-extrabold truncate" style={{ color: theme.p2Color }}>
+                      <h2 className="text-xl font-medium truncate">
                         {profileSrc?.display_name ?? opponentName}
                       </h2>
                       {(profileSrc?.username ?? opponentUsername) && (
-                        <div className="text-sm opacity-70 truncate">
+                        <div className="text-sm text-zi-text3 truncate">
                           @{profileSrc?.username ?? opponentUsername}
                         </div>
                       )}
                       {profileSrc?.is_admin && (
-                        <div className="text-xs mt-1" style={{ color: theme.p1Color }}>★ {t('auth.admin')}</div>
+                        <div className="text-xs mt-1 text-zi-gold"><span className="inline-flex items-center gap-1"><ShieldCheck size={14} strokeWidth={1.75} aria-hidden />{t('auth.admin')}</span></div>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="px-5 pb-5 space-y-4">
+                <div className="px-6 pb-6 space-y-4">
                   {profileLoading && !profileSrc ? (
                     <div className="py-6 flex items-center justify-center">
-                      <LoadingEmojis size={20} />
+                      <LoadingGlyphs size={20} />
                     </div>
                   ) : (
                     <>
                       {profileSrc?.bio && (
-                        <div className="text-sm opacity-90 whitespace-pre-line">{profileSrc.bio}</div>
+                        <div className="text-sm text-zi-text2 whitespace-pre-line">{profileSrc.bio}</div>
                       )}
 
                       {/* Profile-wide rating + W/L. Same layout as /u/[username]. */}
                       <div className="grid grid-cols-3 gap-2">
-                        <Stat label={t('social.rating')} value={profileSrc?.rating ?? 0} colour={theme.p1Color} bg={theme.panelBg} border={theme.panelBorder} />
-                        <Stat label={t('social.wins')}   value={profileSrc?.wins   ?? 0} colour={theme.p1Color} bg={theme.panelBg} border={theme.panelBorder} />
-                        <Stat label={t('social.losses')} value={profileSrc?.losses ?? 0} colour={theme.p2Color} bg={theme.panelBg} border={theme.panelBorder} />
+                        <Stat label={t('social.rating')} value={profileSrc?.rating ?? 0} />
+                        <Stat label={t('social.wins')}   value={profileSrc?.wins   ?? 0} />
+                        <Stat label={t('social.losses')} value={profileSrc?.losses ?? 0} />
                       </div>
 
                       {/* Head-to-head — the "history of win, lose between us two". */}
                       {h2h && (
                         <div
-                          className="rounded-xl p-4"
-                          style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
+                          className="rounded-xl p-4 bg-zi-raised"
                         >
-                          <div className="text-xs uppercase tracking-wider opacity-70 mb-2 text-center">
+                          <div className="text-xs text-zi-text3 mb-2">
                             {t('social.headToHead')}
                           </div>
                           {h2h.total === 0 ? (
-                            <div className="text-sm text-center opacity-70 py-2">{t('social.noHistory')}</div>
+                            <div className="text-sm text-zi-text2 py-2">{t('social.noHistory')}</div>
                           ) : (
                             <>
-                              <div className="flex items-center justify-between gap-2 text-sm font-bold">
-                                <span style={{ color: theme.p1Color }}>{format(t('social.youCount'), { n: h2h.myWins })}</span>
+                              <div className="flex items-center justify-between gap-2 text-sm font-medium tabular-nums">
+                                <span>{format(t('social.youCount'), { n: h2h.myWins })}</span>
                                 {h2h.draws > 0 && (
-                                  <span className="opacity-70 text-xs">
+                                  <span className="text-zi-text3 text-xs">
                                     {format(t('social.drawsCount'), { n: h2h.draws })}
                                   </span>
                                 )}
-                                <span style={{ color: theme.p2Color }}>{format(t('social.themCount'), { n: h2h.theirWins })}</span>
+                                <span className="text-zi-text2">{format(t('social.themCount'), { n: h2h.theirWins })}</span>
                               </div>
                               {/* Visual bar — width proportional to wins. */}
-                              <div className="mt-2 h-2 rounded-full overflow-hidden flex" style={{ background: 'rgba(255,255,255,0.07)' }}>
+                              <div className="mt-2 h-1.5 rounded-full overflow-hidden flex bg-zi-deep">
                                 {h2h.total > 0 && (
                                   <>
-                                    <div style={{ width: `${(h2h.myWins / h2h.total) * 100}%`, background: theme.p1Color }} />
-                                    <div style={{ width: `${(h2h.draws / h2h.total) * 100}%`, background: theme.textMuted, opacity: 0.4 }} />
-                                    <div style={{ width: `${(h2h.theirWins / h2h.total) * 100}%`, background: theme.p2Color }} />
+                                    <div style={{ width: `${(h2h.myWins / h2h.total) * 100}%`, background: 'var(--zi-gold)' }} />
+                                    <div style={{ width: `${(h2h.draws / h2h.total) * 100}%`, background: 'var(--zi-text-3)' }} />
+                                    <div style={{ width: `${(h2h.theirWins / h2h.total) * 100}%`, background: 'var(--zi-raised-2)' }} />
                                   </>
                                 )}
                               </div>
-                              <div className="text-[11px] opacity-60 text-center mt-2">
+                              <div className="text-xs text-zi-text3 font-mono tabular-nums mt-2">
                                 {format(t('social.totalMatches'), { n: h2h.total })}
                               </div>
                             </>
@@ -457,21 +428,16 @@ export default function OpponentMenu({
                         {friend.status === 'pending-in' ? (
                           <Link
                             href="/play"
-                            className="rounded-lg px-3 py-2.5 text-sm font-semibold inline-flex items-center gap-3"
-                            style={{
-                              background: theme.buttonRotateBg,
-                              border: `1px solid ${theme.buttonRotateBorder}`,
-                              color: theme.buttonRotateText,
-                            }}
+                            className="zi-focus h-10 rounded-lg px-3 text-sm font-medium inline-flex items-center gap-3 bg-zi-bone text-zi-ink hover:bg-zi-text transition-colors"
                           >
-                            <span aria-hidden className="text-lg leading-none">📥</span>
+                            <Inbox size={16} strokeWidth={1.75} aria-hidden />
                             <span>{t('social.acceptOnFriendsTab')}</span>
                           </Link>
                         ) : (
                           <ActionButton onClick={handleFriend} busyKey="friend" label={friendLabel} icon={friendIcon} />
                         )}
-                        <ActionButton onClick={handleMute}  busyKey="mute"  label={muteLabel}  icon={muted ? '🔔' : '🔕'} />
-                        <ActionButton onClick={handleBlock} busyKey="block" label={blockLabel} icon={blocked ? '✅' : '🚫'} danger={!blocked} />
+                        <ActionButton onClick={handleMute}  busyKey="mute"  label={muteLabel}  icon={muted ? Bell : BellOff} />
+                        <ActionButton onClick={handleBlock} busyKey="block" label={blockLabel} icon={blocked ? CircleCheck : Ban} danger={!blocked} />
                         {opponentUsername && (
                           <Link
                             href={
@@ -481,21 +447,16 @@ export default function OpponentMenu({
                             }
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="rounded-lg px-3 py-2.5 text-sm font-semibold inline-flex items-center gap-3 transition-transform hover:scale-[1.01]"
-                            style={{
-                              background: theme.panelBg,
-                              border: `1px solid ${theme.panelBorder}`,
-                              color: theme.textMuted,
-                            }}
+                            className="zi-focus h-10 rounded-lg px-3 text-sm font-medium inline-flex items-center gap-3 text-zi-text2 hover:bg-zi-raised transition-colors"
                           >
-                            <span aria-hidden className="text-lg leading-none">↗</span>
+                            <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
                             <span>{t('social.openFullPage')}</span>
                           </Link>
                         )}
                       </div>
 
                       {msg && (
-                        <div className="text-xs text-center opacity-80">{msg}</div>
+                        <div className="text-xs text-center text-zi-text2">{msg}</div>
                       )}
                     </>
                   )}
@@ -509,13 +470,11 @@ export default function OpponentMenu({
   );
 }
 
-function Stat({
-  label, value, colour, bg, border,
-}: { label: string; value: number; colour: string; bg: string; border: string }) {
+function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg p-2 text-center" style={{ background: bg, border: `1px solid ${border}` }}>
-      <div className="text-[10px] uppercase tracking-wider opacity-70">{label}</div>
-      <div className="text-lg font-extrabold" style={{ color: colour }}>{value}</div>
+    <div className="rounded-lg px-3 py-2 bg-zi-raised">
+      <div className="text-xs text-zi-text3">{label}</div>
+      <div className="text-lg font-medium font-mono tabular-nums">{value}</div>
     </div>
   );
 }

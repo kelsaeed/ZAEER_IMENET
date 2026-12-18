@@ -557,11 +557,13 @@ export function chooseAiMove(state: GameState, player: Player, level: AiLevel): 
  *  AI_LEVEL_META consumers in tests, etc.) — UI surfaces should
  *  prefer the personality `name`. */
 export const AI_LEVEL_META: Record<AiLevel, {
-  emoji: string;
+  /** The bot's emblem: the piece it is named after (AiLevel is a PieceType). */
+  piece: AiLevel;
+  difficulty: 'easy' | 'medium' | 'hard';
   label: string;
   personalityKey: 'butterflyDrift' | 'monkeyTrickster' | 'lionElder';
 }> = {
-  butterfly: { emoji: '🦋', label: 'Easy',   personalityKey: 'butterflyDrift'  },
-  monkey:    { emoji: '🐒', label: 'Medium', personalityKey: 'monkeyTrickster' },
-  lion:      { emoji: '🦁', label: 'Hard',   personalityKey: 'lionElder'       },
+  butterfly: { piece: 'butterfly', difficulty: 'easy',   label: 'Easy',   personalityKey: 'butterflyDrift'  },
+  monkey:    { piece: 'monkey',    difficulty: 'medium', label: 'Medium', personalityKey: 'monkeyTrickster' },
+  lion:      { piece: 'lion',      difficulty: 'hard',   label: 'Hard',   personalityKey: 'lionElder'       },
 };

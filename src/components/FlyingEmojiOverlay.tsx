@@ -1,5 +1,6 @@
 'use client';
 import type { FlyingEmoji } from '@/hooks/useMatchReactions';
+import { ReactionIcon } from './Icons';
 
 interface Props {
   flying: FlyingEmoji[];
@@ -7,7 +8,7 @@ interface Props {
 }
 
 /** Full-viewport, pointer-events: none overlay that animates each
- *  reaction emoji upward and fades it out.
+ *  reaction icon upward and fades it out.
  *
  *  Implementation note: this is intentionally CSS-keyframe driven, not
  *  framer-motion. The previous framer-motion version restarted every
@@ -35,7 +36,9 @@ export default function FlyingEmojiOverlay({ flying, onComplete }: Props) {
           style={{ left: `${f.startXFrac * 100}%` }}
           onAnimationEnd={() => onComplete(f.id)}
         >
-          {f.emoji}
+          <span className="w-11 h-11 rounded-full inline-flex items-center justify-center bg-zi-surface border border-zi-lineStrong text-zi-gold shadow-[0_8px_20px_rgba(0,0,0,0.45)]">
+            <ReactionIcon id={f.emoji} size={22} />
+          </span>
         </span>
       ))}
     </div>

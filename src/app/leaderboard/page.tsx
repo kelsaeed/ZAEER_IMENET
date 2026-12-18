@@ -1,19 +1,20 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { useUser } from '@/hooks/useUser';
 import { useSettings } from '@/hooks/useSettings';
 import { listFriendsLeaderboard, type LeaderboardRow } from '@/lib/supabase/leaderboard';
-import LoadingEmojis from '@/components/LoadingEmojis';
+import LoadingGlyphs from '@/components/LoadingGlyphs';
 import Avatar from '@/components/Avatar';
-import AuthBadge from '@/components/AuthBadge';
-import NotificationBell from '@/components/NotificationBell';
-import SettingsButton from '@/components/SettingsButton';
+import TopBar from '@/components/TopBar';
+import { TriangleAlert, Users } from 'lucide-react';
+
+const PRIMARY =
+  'zi-focus h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium bg-zi-bone text-zi-ink hover:bg-zi-text transition-colors';
 
 export default function LeaderboardPage() {
   const { user, loading: userLoading } = useUser();
-  const { theme, isRTL, t } = useSettings();
+  const { isRTL, t } = useSettings();
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,135 +24,88 @@ export default function LeaderboardPage() {
     let mounted = true;
     listFriendsLeaderboard(user.id)
       .then((r) => { if (mounted) setRows(r); })
-      .catch((e) => { if (mounted) setError(e instanceof Error ? e.message : 'Could not load the leaderboard.'); });
+      .catch((e) => { if (mounted) setError(e instanceof Error ? e.message : 'Could not load the leaderboard'); });
     return () => { mounted = false; };
   }, [user, userLoading]);
 
-  // Everyone in the board except me — i.e. how many friends actually show up.
+  // Everyone in the board except me, i.e. how many friends actually show up.
   const friendCount = (rows ?? []).filter((r) => r.id !== user?.id).length;
 
   return (
-    <main
-      dir={isRTL ? 'rtl' : 'ltr'}
-      className="min-h-screen px-4 py-10 sm:py-14"
-      style={{ background: theme.bgGradient, color: theme.textPrimary }}
-    >
-      <div
-        className="fixed top-3 z-30 flex items-center gap-2"
-        style={{ [isRTL ? 'left' : 'right']: 12 } as React.CSSProperties}
-      >
-        <SettingsButton variant="inline" />
-        <NotificationBell />
-        <AuthBadge side={isRTL ? 'left' : 'right'} />
-      </div>
+    <main dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-zi-bg text-zi-text">
+      <TopBar />
 
-      <div className="max-w-2xl mx-auto">
-        <Link href="/" className="text-sm opacity-70 hover:opacity-100">
-          ← {t('auth.backHome')}
-        </Link>
-
-        <h1 className="text-3xl sm:text-4xl font-extrabold mt-3 mb-1" style={{ color: theme.p1Color }}>
-          🏆 Leaderboard
-        </h1>
-        <p className="text-sm opacity-70 mb-6">You and your friends, ranked by rating.</p>
+      <div className="max-w-2xl mx-auto px-4 pt-8 pb-16 zi-fade-in">
+        <h1 className="font-display text-3xl sm:text-4xl">{t('app.leaderboard')}</h1>
+        <p className="text-sm text-zi-text2 mt-2 mb-8">You and your friends, ranked by rating</p>
 
         {error && (
-          <div
-            className="text-sm rounded-md px-3 py-2 mb-4"
-            style={{ background: 'rgba(220,38,38,0.15)', border: '1px solid rgba(220,38,38,0.4)', color: '#fecaca' }}
-          >
+          <div className="flex items-start gap-2 text-sm rounded-lg px-3 py-2 mb-4 bg-zi-raised text-zi-negative">
+            <TriangleAlert size={16} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0" />
             {error}
           </div>
         )}
 
         {!userLoading && !user ? (
-          <div className="rounded-2xl p-6 text-center" style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}>
-            <p style={{ marginBottom: 12 }}>Sign in to see how you rank against your friends.</p>
-            <Link
-              href="/login"
-              style={{
-                display: 'inline-block', padding: '8px 18px', borderRadius: 12,
-                background: theme.p1AccentBg, border: `1px solid ${theme.p1AccentBorder}`,
-                color: theme.p1Color, fontWeight: 700,
-              }}
-            >
-              Sign in
-            </Link>
-          </div>
+          <EmptyCard
+            body="Sign in to see how you rank against your friends"
+            href="/login"
+            cta={t('auth.signIn')}
+          />
         ) : rows === null ? (
-          <div className="flex items-center justify-center py-16"><LoadingEmojis size={28} /></div>
+          <div className="flex items-center justify-center py-16"><LoadingGlyphs size={24} /></div>
         ) : (
           <>
-            <div className="flex flex-col gap-2">
+            <ol className="rounded-xl bg-zi-surface border border-zi-line overflow-hidden divide-y divide-zi-line">
               {rows.map((r, i) => {
                 const isMe = user?.id === r.id;
                 const rank = i + 1;
-                const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
                 return (
-                  <motion.div
-                    key={r.id}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: Math.min(i * 0.02, 0.3) }}
-                  >
+                  <li key={r.id}>
                     <Link
                       href={`/u/${r.username}`}
-                      className="rounded-xl p-3 flex items-center gap-3 transition-transform hover:scale-[1.01]"
-                      style={{
-                        background: isMe ? theme.p1AccentBg : theme.panelBg,
-                        border: `1px solid ${isMe ? theme.p1Color : theme.panelBorder}`,
-                      }}
+                      className={`zi-focus h-16 px-4 flex items-center gap-3 transition-colors ${isMe ? 'bg-zi-raised' : 'hover:bg-zi-raised'}`}
                     >
-                      <div className="w-9 text-center text-lg font-extrabold shrink-0" style={{ color: theme.p1Color }}>
-                        {medal ?? <span className="text-sm opacity-80">#{rank}</span>}
-                      </div>
-                      <Avatar url={r.avatar_url} name={r.display_name} size={40} />
+                      <span
+                        className={`w-6 text-sm font-mono tabular-nums shrink-0 ${rank <= 3 ? 'text-zi-gold' : 'text-zi-text3'}`}
+                      >
+                        {rank}
+                      </span>
+                      <Avatar url={r.avatar_url} name={r.display_name} size={36} />
                       <div className="flex-1 min-w-0">
-                        <div className="font-bold truncate flex items-center gap-2">
+                        <div className="text-sm font-medium truncate flex items-center gap-2">
                           <span className="truncate">{r.display_name}</span>
-                          {isMe && (
-                            <span
-                              className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0"
-                              style={{ background: theme.p1AccentBg, border: `1px solid ${theme.p1AccentBorder}`, color: theme.p1Color }}
-                            >
-                              YOU
-                            </span>
-                          )}
+                          {isMe && <span className="text-xs text-zi-gold shrink-0">You</span>}
                         </div>
-                        <div className="text-xs opacity-70 truncate">
-                          @{r.username} · {r.wins}W / {r.losses}L{r.draws ? ` / ${r.draws}D` : ''}
+                        <div className="text-xs text-zi-text3 truncate tabular-nums">
+                          @{r.username} · {r.wins}W {r.losses}L{r.draws ? ` ${r.draws}D` : ''}
                         </div>
                       </div>
-                      <div className="font-extrabold shrink-0" style={{ color: theme.p1Color }}>★ {r.rating}</div>
+                      <span className="text-base font-mono tabular-nums shrink-0">{r.rating}</span>
                     </Link>
-                  </motion.div>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
 
             {friendCount === 0 && (
-              <div
-                className="rounded-2xl p-5 mt-4 text-center text-sm"
-                style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-              >
-                <p style={{ marginBottom: 12, opacity: 0.85 }}>
-                  Add friends to see them on your leaderboard.
-                </p>
-                <Link
-                  href="/play"
-                  style={{
-                    display: 'inline-block', padding: '8px 18px', borderRadius: 12,
-                    background: theme.p1AccentBg, border: `1px solid ${theme.p1AccentBorder}`,
-                    color: theme.p1Color, fontWeight: 700,
-                  }}
-                >
-                  Find friends
-                </Link>
+              <div className="mt-4">
+                <EmptyCard body="Add friends to see them on your leaderboard" href="/play" cta="Find friends" />
               </div>
             )}
           </>
         )}
       </div>
     </main>
+  );
+}
+
+function EmptyCard({ body, href, cta }: { body: string; href: string; cta: string }) {
+  return (
+    <div className="rounded-xl p-6 flex flex-col items-center gap-4 text-center bg-zi-surface border border-zi-line">
+      <Users size={20} strokeWidth={1.75} aria-hidden className="text-zi-text3" />
+      <p className="text-sm text-zi-text2">{body}</p>
+      <Link href={href} className={PRIMARY}>{cta}</Link>
+    </div>
   );
 }

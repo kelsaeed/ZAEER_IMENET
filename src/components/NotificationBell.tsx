@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowUpRight, Bell, Inbox, Puzzle, X } from 'lucide-react';
 import { useUser } from '@/hooks/useUser';
 import { useSettings } from '@/hooks/useSettings';
 import { useNotifications, UnreadDmThread } from '@/hooks/useNotifications';
 import { format } from '@/game/locales';
 import { acceptFriendRequest, removeFriendship, FriendProfile } from '@/lib/supabase/friends';
-import LoadingEmojis from './LoadingEmojis';
+import LoadingGlyphs from './LoadingGlyphs';
 import Avatar from './Avatar';
 import FriendDm from './FriendDm';
 
@@ -88,30 +89,15 @@ export default function NotificationBell() {
         <button
           onClick={() => setOpen(o => !o)}
           aria-label="Notifications"
-          className="rounded-full h-10 w-10 inline-flex items-center justify-center text-lg relative transition-transform hover:scale-105"
-          style={{
-            background: theme.panelBg,
-            border: `1px solid ${unseenCount > 0 ? theme.p1Color : theme.panelBorder}`,
-            color: theme.textPrimary,
-          }}
+          className="zi-icon-btn relative"
         >
-          <span className={unseenCount > 0 ? 'animate-bell' : ''} aria-hidden>
-            🔔
-          </span>
+          <Bell size={18} strokeWidth={1.75} aria-hidden />
           {unseenCount > 0 && (
-            <motion.span
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="absolute -top-1 -right-1 rounded-full text-[10px] font-extrabold px-1.5 py-0.5 min-w-[18px] text-center select-none"
-              style={{
-                background: '#ef4444',
-                color: '#fff',
-                boxShadow: '0 0 10px rgba(239,68,68,0.6)',
-                lineHeight: 1,
-              }}
+            <span
+              className="absolute top-1 end-1 rounded-full font-mono text-[10px] font-medium px-1 min-w-[16px] h-4 inline-flex items-center justify-center select-none bg-zi-gold text-zi-ink"
             >
               {unseenCount > 99 ? '99+' : unseenCount}
-            </motion.span>
+            </span>
           )}
         </button>
 
@@ -122,7 +108,7 @@ export default function NotificationBell() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18 }}
-              className="absolute right-0 mt-2 rounded-2xl overflow-hidden z-40"
+              className="absolute end-0 mt-2 rounded-xl overflow-hidden z-40"
               style={{
                 width: 340,
                 maxWidth: 'calc(100vw - 24px)',
@@ -136,15 +122,10 @@ export default function NotificationBell() {
                 className="px-4 py-3 flex items-center justify-between border-b"
                 style={{ borderColor: theme.panelBorder }}
               >
-                <span className="font-bold">🔔 Notifications</span>
+                <span className="font-medium">Notifications</span>
                 {totalUnread > 0 && (
                   <span
-                    className="text-xs font-bold px-2 py-0.5 rounded-full"
-                    style={{
-                      background: theme.p1AccentBg,
-                      border: `1px solid ${theme.p1AccentBorder}`,
-                      color: theme.p1Color,
-                    }}
+                    className="font-mono text-xs text-zi-text3"
                   >
                     {totalUnread} new
                   </span>
@@ -154,13 +135,13 @@ export default function NotificationBell() {
               <div className="max-h-[60vh] overflow-y-auto">
                 {loading ? (
                   <div className="flex items-center justify-center py-10">
-                    <LoadingEmojis size={22} gap={4} />
+                    <LoadingGlyphs size={22} gap={4} />
                   </div>
                 ) : totalUnread === 0 ? (
                   <div className="text-center py-10 px-4">
-                    <div className="text-4xl mb-2">✨</div>
-                    <div className="font-semibold">All caught up!</div>
-                    <div className="text-xs opacity-60 mt-1">No new notifications.</div>
+                    <Inbox size={20} strokeWidth={1.5} className="mx-auto mb-3 text-zi-text3" aria-hidden />
+                    <div className="font-medium">Nothing new</div>
+                    <div className="text-xs text-zi-text3 mt-1">Moves, friend requests and messages show up here</div>
                   </div>
                 ) : (
                   <>
@@ -178,40 +159,34 @@ export default function NotificationBell() {
                       return (
                         <div>
                           <div
-                            className="px-4 py-2 text-xs font-bold uppercase tracking-wider opacity-70"
+                            className="px-4 py-2 text-xs text-zi-text3"
                             style={{ borderBottom: `1px solid ${theme.panelBorder}` }}
                           >
-                            🧩 {t('puzzle.newPuzzleHeader')}
+                            {t('puzzle.newPuzzleHeader')}
                           </div>
                           <Link
                             href="/puzzle"
                             onClick={() => setOpen(false)}
-                            className="px-4 py-3 flex items-center gap-3 w-full transition-colors hover:bg-white/5"
+                            className="px-4 py-3 flex items-center gap-3 w-full transition-colors hover:bg-zi-raised"
                             style={{ borderBottom: `1px solid ${theme.panelBorder}` }}
                           >
                             <div
                               className="shrink-0 rounded-full inline-flex items-center justify-center"
                               style={{
                                 width: 36, height: 36,
-                                background: theme.p1AccentBg,
-                                border: `1px solid ${theme.p1AccentBorder}`,
-                                fontSize: 18,
+                                background: 'var(--zi-raised)',
+                                color: 'var(--zi-gold)',
                               }}
                               aria-hidden
                             >
-                              🧩
+                              <Puzzle size={18} strokeWidth={1.75} />
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
                                 <span className="font-bold text-sm truncate">
                                   {title}
                                 </span>
-                                <span
-                                  className="text-[10px] font-extrabold rounded-full px-1.5 py-0.5 shrink-0"
-                                  style={{ background: theme.p1Color, color: theme.buttonRotateText }}
-                                >
-                                  NEW
-                                </span>
+                                <span className="text-xs text-zi-gold shrink-0">New</span>
                               </div>
                               <div className="text-xs opacity-70 truncate">
                                 {np.puzzleDate
@@ -222,7 +197,7 @@ export default function NotificationBell() {
                                   : t('puzzle.newPuzzleSubtitle')}
                               </div>
                             </div>
-                            <span aria-hidden style={{ color: theme.p1Color }}>↗</span>
+                            <ArrowUpRight size={16} strokeWidth={1.75} className="text-zi-text3 shrink-0 rtl:-scale-x-100" aria-hidden />
                           </Link>
                         </div>
                       );
@@ -231,10 +206,10 @@ export default function NotificationBell() {
                     {yourTurnGames.length > 0 && (
                       <div>
                         <div
-                          className="px-4 py-2 text-xs font-bold uppercase tracking-wider opacity-70"
+                          className="px-4 py-2 text-xs text-zi-text3"
                           style={{ borderBottom: `1px solid ${theme.panelBorder}` }}
                         >
-                          🎯 Your move · {yourTurnGames.length}
+                          Your move · {yourTurnGames.length}
                         </div>
                         {yourTurnGames.map(yt => (
                           <button
@@ -243,7 +218,7 @@ export default function NotificationBell() {
                               setOpen(false);
                               router.push(`/play/${yt.gameId}`);
                             }}
-                            className="px-4 py-3 flex items-center gap-3 w-full text-left transition-colors hover:bg-white/5"
+                            className="px-4 py-3 flex items-center gap-3 w-full text-start transition-colors hover:bg-zi-raised"
                             style={{ borderBottom: `1px solid ${theme.panelBorder}` }}
                           >
                             <Avatar
@@ -257,18 +232,13 @@ export default function NotificationBell() {
                                 <span className="font-bold text-sm truncate">
                                   vs {yt.actor?.display_name ?? 'Opponent'}
                                 </span>
-                                <span
-                                  className="text-[10px] font-extrabold rounded-full px-1.5 py-0.5 shrink-0"
-                                  style={{ background: theme.p1Color, color: theme.buttonRotateText }}
-                                >
-                                  YOUR TURN
-                                </span>
+                                <span className="text-xs text-zi-gold shrink-0">Your turn</span>
                               </div>
                               <div className="text-xs opacity-70 truncate">
                                 @{yt.actor?.username ?? '?'} moved {relTime(yt.createdAt)} ago
                               </div>
                             </div>
-                            <span aria-hidden style={{ color: theme.p1Color }}>↗</span>
+                            <ArrowUpRight size={16} strokeWidth={1.75} className="text-zi-text3 shrink-0 rtl:-scale-x-100" aria-hidden />
                           </button>
                         ))}
                       </div>
@@ -277,10 +247,10 @@ export default function NotificationBell() {
                     {friendRequests.length > 0 && (
                       <div>
                         <div
-                          className="px-4 py-2 text-xs font-bold uppercase tracking-wider opacity-70"
+                          className="px-4 py-2 text-xs text-zi-text3"
                           style={{ borderBottom: `1px solid ${theme.panelBorder}` }}
                         >
-                          📥 Friend requests · {friendRequests.length}
+                          Friend requests · {friendRequests.length}
                         </div>
                         {friendRequests.map(f => (
                           <div
@@ -318,21 +288,16 @@ export default function NotificationBell() {
                               }}
                             >
                               {busy === `accept-${f.friendshipId}`
-                                ? <LoadingEmojis size={10} gap={2} />
+                                ? <LoadingGlyphs size={10} gap={2} />
                                 : 'Accept'}
                             </button>
                             <button
                               onClick={() => handleDecline(f)}
                               disabled={busy !== null}
                               aria-label="Decline"
-                              className="rounded-lg w-8 h-8 inline-flex items-center justify-center text-base opacity-70 hover:opacity-100 disabled:opacity-30"
-                              style={{
-                                background: theme.buttonBg,
-                                border: `1px solid ${theme.buttonBorder}`,
-                                color: theme.textPrimary,
-                              }}
+                              className="rounded-lg w-8 h-8 inline-flex items-center justify-center text-zi-text2 hover:bg-zi-raised hover:text-zi-text disabled:opacity-30 transition-colors"
                             >
-                              ✕
+                              <X size={16} strokeWidth={1.75} aria-hidden />
                             </button>
                           </div>
                         ))}
@@ -342,10 +307,10 @@ export default function NotificationBell() {
                     {unreadDms.length > 0 && (
                       <div>
                         <div
-                          className="px-4 py-2 text-xs font-bold uppercase tracking-wider opacity-70"
+                          className="px-4 py-2 text-xs text-zi-text3"
                           style={{ borderBottom: `1px solid ${theme.panelBorder}` }}
                         >
-                          💬 Unread messages · {unreadDms.reduce((s, d) => s + d.unreadCount, 0)}
+                          Unread messages · {unreadDms.reduce((s, d) => s + d.unreadCount, 0)}
                         </div>
                         {unreadDms.map(dm => (
                           <button
@@ -354,7 +319,7 @@ export default function NotificationBell() {
                               setOpen(false);
                               setDmTarget(dm.friend);
                             }}
-                            className="px-4 py-3 flex items-center gap-3 w-full text-left transition-colors hover:bg-white/5"
+                            className="px-4 py-3 flex items-center gap-3 w-full text-start transition-colors hover:bg-zi-raised"
                             style={{ borderBottom: `1px solid ${theme.panelBorder}` }}
                           >
                             <Avatar
@@ -369,8 +334,7 @@ export default function NotificationBell() {
                                   {dm.friend.display_name}
                                 </span>
                                 <span
-                                  className="text-[10px] font-extrabold rounded-full px-1.5 py-0.5 min-w-[16px] text-center shrink-0"
-                                  style={{ background: '#ef4444', color: '#fff' }}
+                                  className="font-mono text-[11px] text-zi-gold shrink-0"
                                 >
                                   {dm.unreadCount}
                                 </span>
@@ -397,7 +361,7 @@ export default function NotificationBell() {
                   className="text-xs opacity-70 hover:opacity-100"
                   style={{ color: theme.p1Color }}
                 >
-                  Open lobby →
+                  Open lobby
                 </Link>
                 <Link
                   href="/profile"

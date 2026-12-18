@@ -5,16 +5,17 @@
 export interface RankTier {
   /** Minimum rating required to hold this tier. */
   min: number;
-  emoji: string;
+  /** Drawn by <RankIcon> in components/Icons. */
+  icon: 'sprout' | 'shield' | 'swords' | 'lion' | 'crown';
   label: string;
 }
 
 export const RANK_TIERS: readonly RankTier[] = [
-  { min: 0, emoji: '🌱', label: 'Newcomer' },
-  { min: 1050, emoji: '🛡️', label: 'Defender' },
-  { min: 1200, emoji: '⚔️', label: 'Warrior' },
-  { min: 1400, emoji: '🦁', label: 'Lion Tamer' },
-  { min: 1600, emoji: '👑', label: 'Throne Holder' },
+  { min: 0, icon: 'sprout', label: 'Newcomer' },
+  { min: 1050, icon: 'shield', label: 'Defender' },
+  { min: 1200, icon: 'swords', label: 'Warrior' },
+  { min: 1400, icon: 'lion', label: 'Lion Tamer' },
+  { min: 1600, icon: 'crown', label: 'Throne Holder' },
 ];
 
 export interface RankInfo {

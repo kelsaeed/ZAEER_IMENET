@@ -93,7 +93,7 @@ export default function AdminPuzzlesPage() {
                 <td style={{ padding: 8 }}>{r.difficulty}</td>
                 <td style={{ padding: 8 }}>{r.theme ?? '—'}</td>
                 <td style={{ padding: 8 }}>{r.title_en ?? '—'}</td>
-                <td style={{ padding: 8 }}>{r.validated_at ? '✓' : '—'}</td>
+                <td style={{ padding: 8 }}>{r.validated_at ? 'Yes' : 'No'}</td>
                 <td style={{ padding: 8 }}>
                   <Link href={`/admin/puzzles/${r.id}`} style={{ color: '#2563eb' }}>Edit</Link>
                 </td>

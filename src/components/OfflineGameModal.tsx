@@ -5,6 +5,8 @@ import { useSettings } from '@/hooks/useSettings';
 import { AI_LEVEL_META } from '@/game/ai';
 import type { AiLevel, TimeControl } from '@/game/types';
 import TimerSettings from './TimerSettings';
+import { ChevronRight, Users, X } from 'lucide-react';
+import { PieceGlyph } from './PieceArt';
 
 interface Props {
   open: boolean;
@@ -32,7 +34,7 @@ const DEFAULT_CHOICE: OfflineChoice = {
  *  last choice is persisted so a player who re-opens the modal lands on
  *  whatever they picked last. */
 export default function OfflineGameModal({ open, onClose, onStart }: Props) {
-  const { theme, t, isRTL } = useSettings();
+  const { t, isRTL } = useSettings();
   const [choice, setChoice] = useState<OfflineChoice>(DEFAULT_CHOICE);
 
   // Hydrate the saved choice on first mount so the toggle/preset land
@@ -77,30 +79,22 @@ export default function OfflineGameModal({ open, onClose, onStart }: Props) {
     onStart(mode === 'local' ? null : mode, choice.timeControl);
   };
 
-  // Local pass-and-play first, then the three named bot personalities.
-  // For AI rows we resolve the personality key off AI_LEVEL_META so the
-  // names/taglines (Petra / Loki / Atlas) can be edited per locale
-  // without touching this file.
+  // Local pass-and-play first, then the three bots, each shown with the
+  // piece it is named after and one to three pips for difficulty.
   type ModeOption = {
     value: OfflineChoice['mode'];
-    emoji: string;
-    labelKey: string;
-    /** Difficulty word for the small chip on bot cards. */
-    difficultyKey?: string;
-    /** Locale prefix for `bot.<key>.name` + `bot.<key>.tagline`. */
+    pips: number;
     personalityKey?: 'butterflyDrift' | 'monkeyTrickster' | 'lionElder';
+    difficultyKey?: string;
   };
   const MODE_BUTTONS: ModeOption[] = [
-    { value: 'local',     emoji: '👥',                              labelKey: 'mode.local'    },
-    { value: 'butterfly', emoji: AI_LEVEL_META.butterfly.emoji, labelKey: 'mode.aiEasy',
-      difficultyKey: 'mode.difficulty.easy',
-      personalityKey: AI_LEVEL_META.butterfly.personalityKey },
-    { value: 'monkey',    emoji: AI_LEVEL_META.monkey.emoji,    labelKey: 'mode.aiMedium',
-      difficultyKey: 'mode.difficulty.medium',
-      personalityKey: AI_LEVEL_META.monkey.personalityKey },
-    { value: 'lion',      emoji: AI_LEVEL_META.lion.emoji,      labelKey: 'mode.aiHard',
-      difficultyKey: 'mode.difficulty.hard',
-      personalityKey: AI_LEVEL_META.lion.personalityKey },
+    { value: 'local', pips: 0 },
+    ...(['butterfly', 'monkey', 'lion'] as const).map((lvl, i) => ({
+      value: lvl,
+      pips: i + 1,
+      personalityKey: AI_LEVEL_META[lvl].personalityKey,
+      difficultyKey: `mode.difficulty.${AI_LEVEL_META[lvl].difficulty}`,
+    })),
   ];
 
   return (
@@ -112,95 +106,78 @@ export default function OfflineGameModal({ open, onClose, onStart }: Props) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
           className="fixed inset-0 z-40 flex items-center justify-center px-4"
-          style={{ background: 'rgba(0,0,0,0.55)' }}
+          style={{ background: 'rgba(10,9,8,0.7)' }}
           onClick={onClose}
         >
           <motion.div
             dir={isRTL ? 'rtl' : 'ltr'}
-            initial={{ scale: 0.96, opacity: 0, y: 8 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.96, opacity: 0, y: 8 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="zi-offline-title"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             onClick={e => e.stopPropagation()}
-            className="rounded-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]"
-            style={{
-              background: theme.bgGradient,
-              border: `1px solid ${theme.panelBorder}`,
-              color: theme.textPrimary,
-              boxShadow: '0 20px 60px rgba(0,0,0,0.55)',
-            }}
+            className="w-full max-w-md rounded-2xl overflow-hidden flex flex-col max-h-[90vh] bg-zi-surface border border-zi-lineStrong text-zi-text shadow-[0_24px_64px_rgba(0,0,0,0.6)]"
           >
-            <div className="px-5 py-4 flex items-center justify-between border-b" style={{ borderColor: theme.panelBorder }}>
-              <div>
-                <div className="text-lg font-extrabold" style={{ color: theme.p1Color }}>⚔️ {t('offline.title')}</div>
-                <div className="text-xs opacity-65 mt-0.5">{t('offline.subtitle')}</div>
+            <div className="flex items-start justify-between gap-3 ps-5 pe-2 pt-4 pb-3">
+              <div className="pt-1">
+                <h2 id="zi-offline-title" className="text-lg font-medium leading-6">{t('offline.title')}</h2>
+                <p className="text-sm text-zi-text2 mt-1">{t('offline.subtitle')}</p>
               </div>
-              <button
-                onClick={onClose}
-                aria-label="Close"
-                className="rounded-full w-8 h-8 inline-flex items-center justify-center text-base opacity-70 hover:opacity-100"
-                style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}`, color: theme.textPrimary }}
-              >
-                ✕
+              <button onClick={onClose} aria-label="Close" className="zi-icon-btn">
+                <X size={18} strokeWidth={1.75} />
               </button>
             </div>
 
-            <div className="px-5 py-4 overflow-y-auto flex flex-col gap-4">
+            <div className="px-5 pb-5 overflow-y-auto flex flex-col gap-4">
               <TimerSettings
                 value={choice.timeControl}
                 onChange={tc => setChoice(c => ({ ...c, timeControl: tc }))}
               />
-
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
                 {MODE_BUTTONS.map(opt => {
                   const isBot = opt.personalityKey != null;
-                  const name = isBot
-                    ? t(`bot.${opt.personalityKey}.name`)
-                    : t(opt.labelKey);
-                  const tagline = isBot
-                    ? t(`bot.${opt.personalityKey}.tagline`)
-                    : null;
-                  const difficulty = opt.difficultyKey ? t(opt.difficultyKey) : null;
+                  const name = isBot ? t(`bot.${opt.personalityKey}.name`) : t('mode.local');
+                  const sub = isBot ? t(`bot.${opt.personalityKey}.tagline`) : t('mode.localSub');
                   return (
-                    <motion.button
+                    <button
                       key={opt.value}
-                      whileHover={{ scale: 1.01 }}
-                      whileTap={{ scale: 0.98 }}
                       onClick={() => launch(opt.value)}
-                      className="rounded-xl p-3 text-start transition-all flex items-center gap-3 w-full"
-                      style={{
-                        background: theme.panelBg,
-                        border: `1px solid ${theme.panelBorder}`,
-                        color: theme.textPrimary,
-                      }}
+                                            className="zi-focus group w-full flex items-center gap-3 p-3 rounded-xl text-start transition-colors hover:bg-zi-raised"
                     >
-                      <span className="text-3xl shrink-0 leading-none" aria-hidden>{opt.emoji}</span>
+                      <span className="w-10 h-10 rounded-lg bg-zi-raised group-hover:bg-zi-raised2 transition-colors inline-flex items-center justify-center shrink-0 text-zi-text">
+                        {isBot
+                          ? <PieceGlyph type={opt.value as AiLevel} size={24} cut="var(--zi-raised)" />
+                          : <Users size={20} strokeWidth={1.75} />}
+                      </span>
                       <span className="flex flex-col min-w-0 flex-1">
-                        <span className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-bold truncate">{name}</span>
-                          {difficulty && (
-                            <span
-                              className="text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5"
-                              style={{
-                                background: theme.buttonRotateBg,
-                                border: `1px solid ${theme.buttonRotateBorder}`,
-                                color: theme.buttonRotateText,
-                              }}
-                            >
-                              {difficulty}
+                        <span className="flex items-center gap-2">
+                          <span className="text-sm font-medium truncate">{name}</span>
+                          {opt.difficultyKey && (
+                            <span className="inline-flex items-center gap-1.5 text-xs text-zi-text3">
+                              <span className="inline-flex gap-0.5" aria-hidden>
+                                {[1, 2, 3].map(n => (
+                                  <span
+                                    key={n}
+                                    className="w-1 h-1 rounded-full"
+                                    style={{ background: n <= opt.pips ? 'var(--zi-gold)' : 'var(--zi-raised-2)' }}
+                                  />
+                                ))}
+                              </span>
+                              {t(opt.difficultyKey)}
                             </span>
                           )}
                         </span>
-                        {tagline && (
-                          <span className="text-xs opacity-70 leading-snug mt-0.5">
-                            {tagline}
-                          </span>
-                        )}
+                        <span className="text-xs text-zi-text2 leading-5 mt-0.5">{sub}</span>
                       </span>
-                    </motion.button>
+                      <ChevronRight size={16} strokeWidth={1.75} className="shrink-0 text-zi-text3 rtl:-scale-x-100" aria-hidden />
+                    </button>
                   );
                 })}
               </div>
+
             </div>
           </motion.div>
         </motion.div>

@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useMemo, useState, useCallback, ReactNode, createElement } from 'react';
-import { THEMES, DEFAULT_THEME_ID, Theme, CustomThemeColors, DEFAULT_CUSTOM_COLORS, buildCustomTheme } from '@/game/themes';
+import { THEMES, DEFAULT_THEME_ID, Theme, CustomThemeColors, DEFAULT_CUSTOM_COLORS, buildCustomTheme, chromeFor } from '@/game/themes';
 import { LOCALES, DEFAULT_LOCALE_ID, Locale, builtInLocale, builtInLocaleIds } from '@/game/locales';
 import { getSupabaseBrowser } from '@/lib/supabase/client';
 import {
@@ -24,6 +24,10 @@ const LOCALE_KEY = 'zaeer-imenet-locale';
 const SFX_KEY = 'zaeer-imenet-sfx';
 const MUSIC_KEY = 'zaeer-imenet-music';
 const HAPTICS_KEY = 'zaeer-imenet-haptics';
+// Smart touch (snap a near-miss tap to the intended cell) defaults on.
+const SMART_TOUCH_KEY = 'zaeer-imenet-smart-touch';
+// Tabletop view: the board tilts back like a real table. Defaults on.
+const BOARD_TILT_KEY = 'zaeer-imenet-board-tilt';
 
 type Overrides = Record<string, Record<string, string>>; // localeId → key → value
 
@@ -74,6 +78,10 @@ interface SettingsValue {
   setMusicEnabled: (next: boolean) => void;
   hapticsEnabled: boolean;
   setHapticsEnabled: (next: boolean) => void;
+  smartTouch: boolean;
+  setSmartTouch: (next: boolean) => void;
+  boardTilt: boolean;
+  setBoardTilt: (next: boolean) => void;
 }
 
 const Ctx = createContext<SettingsValue | null>(null);
@@ -115,6 +123,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(true);
   const [musicEnabled, setMusicEnabledState] = useState<boolean>(false);
   const [hapticsEnabled, setHapticsEnabledState] = useState<boolean>(true);
+  const [smartTouch, setSmartTouchState] = useState<boolean>(true);
+  const [boardTilt, setBoardTiltState] = useState<boolean>(true);
   const [hydrated, setHydrated] = useState(false);
 
   // Hydrate personal prefs from localStorage on mount. The profile-side
@@ -134,6 +144,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     if (musicRaw !== null) setMusicEnabledState(musicRaw === '1');
     const hapRaw = localStorage.getItem(HAPTICS_KEY);
     if (hapRaw !== null) setHapticsEnabledState(hapRaw !== '0');
+    const stRaw = localStorage.getItem(SMART_TOUCH_KEY);
+    if (stRaw !== null) setSmartTouchState(stRaw !== '0');
+    const btRaw = localStorage.getItem(BOARD_TILT_KEY);
+    if (btRaw !== null) setBoardTiltState(btRaw !== '0');
     setHydrated(true);
   }, []);
 
@@ -145,6 +159,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (hydrated) localStorage.setItem(SFX_KEY, soundEnabled ? '1' : '0'); }, [soundEnabled, hydrated]);
   useEffect(() => { if (hydrated) localStorage.setItem(MUSIC_KEY, musicEnabled ? '1' : '0'); }, [musicEnabled, hydrated]);
   useEffect(() => { if (hydrated) localStorage.setItem(HAPTICS_KEY, hapticsEnabled ? '1' : '0'); }, [hapticsEnabled, hydrated]);
+  useEffect(() => { if (hydrated) localStorage.setItem(SMART_TOUCH_KEY, smartTouch ? '1' : '0'); }, [smartTouch, hydrated]);
+  useEffect(() => { if (hydrated) localStorage.setItem(BOARD_TILT_KEY, boardTilt ? '1' : '0'); }, [boardTilt, hydrated]);
 
   // ── Hydrate shared content from the database ────────────────────────────
   // Custom locales and translation overrides are admin-edited and visible
@@ -291,17 +307,21 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   // preview never leaks into storage.
   const activeThemeId = previewThemeId ?? themeId;
 
-  const customTheme = useMemo(() => buildCustomTheme(customColors), [customColors]);
+  const customTheme = useMemo(() => chromeFor(buildCustomTheme(customColors)), [customColors]);
 
+  // Every theme is a board-and-piece skin over one shared interface
+  // chrome (see chromeFor in themes.ts), applied once here so every
+  // consumer of `theme` gets the same quiet panels, buttons and text.
   const theme = useMemo(() => {
     if (activeThemeId === 'custom') return customTheme;
-    return themesList.find(t => t.id === activeThemeId) ?? THEMES[0];
+    return chromeFor(themesList.find(t => t.id === activeThemeId) ?? THEMES[0]);
   }, [activeThemeId, customTheme, themesList]);
 
   const resolveThemeById = useCallback((id: string | null | undefined): Theme | null => {
     if (!id) return null;
     if (id === 'custom') return customTheme;
-    return themesList.find(t => t.id === id) ?? null;
+    const found = themesList.find(t => t.id === id);
+    return found ? chromeFor(found) : null;
   }, [themesList, customTheme]);
 
   const getDecorKind = useCallback((id: string): string => {
@@ -396,6 +416,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const setSoundEnabled = useCallback((next: boolean) => setSoundEnabledState(next), []);
   const setMusicEnabled = useCallback((next: boolean) => setMusicEnabledState(next), []);
   const setHapticsEnabled = useCallback((next: boolean) => setHapticsEnabledState(next), []);
+  const setSmartTouch = useCallback((next: boolean) => setSmartTouchState(next), []);
+  const setBoardTilt = useCallback((next: boolean) => setBoardTiltState(next), []);
 
   // Memoize the context value. Without this, every render of SettingsProvider
   // produces a fresh `value` object reference, which forces every consumer of
@@ -433,6 +455,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setMusicEnabled,
       hapticsEnabled,
       setHapticsEnabled,
+      smartTouch,
+      setSmartTouch,
+      boardTilt,
+      setBoardTilt,
     }),
     [
       theme, themeId, themesList, activeThemeId, previewThemeId, setPreviewThemeId,
@@ -443,6 +469,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       soundEnabled, setSoundEnabled,
       musicEnabled, setMusicEnabled,
       hapticsEnabled, setHapticsEnabled,
+      smartTouch, setSmartTouch,
+      boardTilt, setBoardTilt,
     ],
   );
 

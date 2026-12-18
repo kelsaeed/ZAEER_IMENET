@@ -5,27 +5,32 @@ import type { GameState, Player, AiLevel } from './types';
 import { isThrone } from './constants';
 import { createInitialState } from './initialState';
 
+/** Icon keys resolved to drawings by <AchievementIcon> in components/Icons. */
+export type AchievementIconKey =
+  | 'medal' | 'butterfly' | 'monkey' | 'lion' | 'crown' | 'swords' | 'shield'
+  | 'zap' | 'puzzle' | 'target' | 'archive' | 'globe';
+
 export interface Achievement {
   id: string;
-  emoji: string;
+  icon: AchievementIconKey;
   title: string;
   description: string;
 }
 
 /** The full catalogue, in display order. */
 export const ACHIEVEMENTS: Achievement[] = [
-  { id: 'first-win', emoji: '🏅', title: 'First Blood', description: 'Win your first match against the AI.' },
-  { id: 'beat-easy', emoji: '🦋', title: 'Warmup', description: 'Beat the Easy bot.' },
-  { id: 'beat-medium', emoji: '🐒', title: 'Contender', description: 'Beat the Medium bot.' },
-  { id: 'beat-hard', emoji: '🦁', title: 'Giant Slayer', description: 'Beat the Hard bot.' },
-  { id: 'throne', emoji: '👑', title: 'Throne Claimer', description: 'Win by reaching the central throne.' },
-  { id: 'hunter', emoji: '💀', title: 'Lion Hunter', description: 'Win by eliminating both enemy Lions.' },
-  { id: 'flawless', emoji: '🛡️', title: 'Flawless', description: 'Win without losing a single piece.' },
-  { id: 'blitz', emoji: '⚡', title: 'Blitzkrieg', description: 'Win in 15 turns or fewer.' },
-  { id: 'first-puzzle', emoji: '🧩', title: 'Puzzler', description: 'Solve your first daily puzzle.' },
-  { id: 'clean-puzzle', emoji: '✨', title: 'Clean Solve', description: 'Solve a puzzle with no wrong moves.' },
-  { id: 'archive-solve', emoji: '🗂️', title: 'Time Traveler', description: 'Solve a puzzle from the archive.' },
-  { id: 'online-win', emoji: '🌐', title: 'Online Victory', description: 'Win a match against another player online.' },
+  { id: 'first-win', icon: 'medal', title: 'First Blood', description: 'Win your first match against the AI.' },
+  { id: 'beat-easy', icon: 'butterfly', title: 'Warmup', description: 'Beat the Easy bot.' },
+  { id: 'beat-medium', icon: 'monkey', title: 'Contender', description: 'Beat the Medium bot.' },
+  { id: 'beat-hard', icon: 'lion', title: 'Giant Slayer', description: 'Beat the Hard bot.' },
+  { id: 'throne', icon: 'crown', title: 'Throne Claimer', description: 'Win by reaching the central throne.' },
+  { id: 'hunter', icon: 'swords', title: 'Lion Hunter', description: 'Win by eliminating both enemy Lions.' },
+  { id: 'flawless', icon: 'shield', title: 'Flawless', description: 'Win without losing a single piece.' },
+  { id: 'blitz', icon: 'zap', title: 'Blitzkrieg', description: 'Win in 15 turns or fewer.' },
+  { id: 'first-puzzle', icon: 'puzzle', title: 'Puzzler', description: 'Solve your first daily puzzle.' },
+  { id: 'clean-puzzle', icon: 'target', title: 'Clean Solve', description: 'Solve a puzzle with no wrong moves.' },
+  { id: 'archive-solve', icon: 'archive', title: 'Time Traveler', description: 'Solve a puzzle from the archive.' },
+  { id: 'online-win', icon: 'globe', title: 'Online Victory', description: 'Win a match against another player online.' },
 ];
 
 const BEAT_AI: Record<AiLevel, string> = {

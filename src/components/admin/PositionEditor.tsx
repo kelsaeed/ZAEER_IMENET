@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { BOARD_SIZE, isThrone, isBarrier } from '@/game/constants';
 import type { PuzzleSnapshotV1 } from '@/game/puzzleTypes';
 import type { GamePiece, PieceType, Player, Orientation } from '@/game/types';
+import { PieceGlyph } from '@/components/PieceArt';
+import { RotateCw, Eraser } from 'lucide-react';
 
 // Visual click-to-place editor for a PuzzleSnapshot. Replaces the
 // JSON-paste textarea in PuzzleEditor so curators can author a
@@ -32,14 +34,6 @@ type Tool =
 
 const PIECE_TYPES: PieceType[] = ['lion', 'elephant', 'monkey', 'bat', 'butterfly', 'ant'];
 
-const EMOJI: Record<PieceType, string> = {
-  lion: '🦁',
-  elephant: '🐘',
-  monkey: '🐒',
-  bat: '🦇',
-  butterfly: '🦋',
-  ant: '🐜',
-};
 
 const ORIENTATION_CYCLE: Orientation[] = ['horizontal', 'vertical', 'diagonal', 'antidiagonal'];
 
@@ -184,14 +178,14 @@ export default function PositionEditor({ value, onChange }: Props) {
             onClick={() => setSide(1)}
             style={sideBtn(value.sideToMove === 1, '#fcd34d')}
           >
-            🦁 Player 1
+            Player 1
           </button>
           <button
             type="button"
             onClick={() => setSide(2)}
             style={sideBtn(value.sideToMove === 2, '#a78bfa')}
           >
-            🦁 Player 2
+            Player 2
           </button>
         </div>
         <span style={{ flex: 1 }} />
@@ -220,7 +214,7 @@ export default function PositionEditor({ value, onChange }: Props) {
                   title={`${pt} (player ${player})`}
                   style={paletteBtn(active, player === 1 ? '#fcd34d' : '#a78bfa')}
                 >
-                  {EMOJI[pt]}
+                  <PieceGlyph type={pt} size={20} />
                 </button>
               );
             })}
@@ -233,7 +227,7 @@ export default function PositionEditor({ value, onChange }: Props) {
           title="Click an ant to cycle its orientation"
           style={paletteBtn(tool.kind === 'rotate', '#10b981')}
         >
-          ↻
+          <RotateCw size={16} strokeWidth={1.75} aria-hidden />
         </button>
         <button
           type="button"
@@ -241,7 +235,7 @@ export default function PositionEditor({ value, onChange }: Props) {
           title="Click a piece to remove it"
           style={paletteBtn(tool.kind === 'erase', '#ef4444')}
         >
-          🧹
+          <Eraser size={16} strokeWidth={1.75} aria-hidden />
         </button>
       </div>
 
@@ -299,7 +293,7 @@ export default function PositionEditor({ value, onChange }: Props) {
                       : undefined,
                   }}
                 >
-                  {piece ? EMOJI[piece.type] : ''}
+                  {piece ? <PieceGlyph type={piece.type} size="80%" ink={piece.player === 1 ? '#fde68a' : '#ddd6fe'} cut="rgba(0,0,0,0.6)" /> : ''}
                   {orientationGlyph && (
                     <span
                       style={{

@@ -1,20 +1,27 @@
 'use client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
+import { Check, Lock, Plus, RotateCcw, Store, X } from 'lucide-react';
 import { useSettings } from '@/hooks/useSettings';
 import { useUser } from '@/hooks/useUser';
 import { builtInLocale } from '@/game/locales';
+import { inkOn } from '@/game/themes';
+import type { Theme } from '@/game/themes';
+import Switch from './Switch';
+import { PieceToken } from './PieceArt';
 
 interface Props {
   onClose: () => void;
 }
 
-type Tab = 'theme' | 'language' | 'translations';
+type Tab = 'theme' | 'play' | 'language' | 'translations';
+
+const inputCls = 'zi-focus h-9 rounded-lg px-3 text-sm bg-zi-raised text-zi-text border border-zi-line placeholder:text-zi-text3';
 
 export default function SettingsPanel({ onClose }: Props) {
   const {
-    theme, themeId, themes, setThemeId,
+    themeId, themes, setThemeId,
     customColors, setCustomColor, resetCustomColors,
     locale, locales, setLocaleId, isRTL,
     t, addCustomLocale, removeCustomLocale, isBuiltIn,
@@ -22,32 +29,31 @@ export default function SettingsPanel({ onClose }: Props) {
     soundEnabled, setSoundEnabled,
     musicEnabled, setMusicEnabled,
     hapticsEnabled, setHapticsEnabled,
+    smartTouch, setSmartTouch,
+    boardTilt, setBoardTilt,
   } = useSettings();
-  // Admin gate for the "Add Language" form and "Edit translations" tab.
-  // These edit shared content stored in Supabase and broadcast to every
-  // player; non-admins only get to pick which language to use.
-  // ownedThemeIds drives the lock badges in the theme grid — signed-out
-  // users get an empty set and we treat that as "no gating" so the
-  // local-only theme experience still works without sign-in. Admins
-  // own everything implicitly (matches the server-side trigger), so
-  // we skip the gate for them too.
+  // Adding languages and editing translations write shared content to
+  // Supabase, so only admins see those. Signed-out players skip the theme
+  // lock (they can try every palette); admins own everything implicitly.
   const { profile, user, ownedThemeIds } = useUser();
   const isAdmin = !!profile?.is_admin;
   const gateThemes = !!user && !isAdmin;
 
   const [tab, setTab] = useState<Tab>('theme');
-
-  // If a non-admin has the panel open while the translations tab is
-  // selected (e.g. via stale state from before they signed out as admin),
-  // bounce them back to the theme tab.
   useEffect(() => {
     if (!isAdmin && tab === 'translations') setTab('theme');
   }, [isAdmin, tab]);
 
-  // Custom-language form
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  // Custom-language form. Flags are no longer shown anywhere, but the
+  // locale record still carries the field, so new locales store ''.
   const [newId, setNewId] = useState('');
   const [newName, setNewName] = useState('');
-  const [newFlag, setNewFlag] = useState('🏳️');
   const [newBase, setNewBase] = useState('en');
   const [newDir, setNewDir] = useState<'ltr' | 'rtl'>('ltr');
 
@@ -56,7 +62,7 @@ export default function SettingsPanel({ onClose }: Props) {
   const [search, setSearch] = useState('');
   const editLocale = locales.find(l => l.id === editLocaleId) ?? locale;
 
-  // Keys come from English (canonical source), fall back to whatever the locale has.
+  // Keys come from English (canonical source), plus whatever the locale has.
   const allKeys = useMemo(() => {
     const en = builtInLocale('en');
     const set = new Set<string>(en ? Object.keys(en.strings) : []);
@@ -73,231 +79,116 @@ export default function SettingsPanel({ onClose }: Props) {
     );
   }, [allKeys, search, editLocale]);
 
+  const tabs: [Tab, string][] = [
+    ['theme', t('settings.theme')],
+    ['play', t('settings.play')],
+    ['language', t('settings.language')],
+    ...(isAdmin ? [['translations', t('settings.editTranslations')] as [Tab, string]] : []),
+  ];
+
   return (
     <AnimatePresence>
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: 0.15 }}
         className="fixed inset-0 z-50 flex items-center justify-center p-3"
-        style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}
+        style={{ background: 'rgba(10,9,8,0.7)' }}
         onClick={onClose}
       >
         <motion.div
           dir={isRTL ? 'rtl' : 'ltr'}
-          initial={{ scale: 0.9, y: 20 }}
-          animate={{ scale: 1, y: 0 }}
-          exit={{ scale: 0.95, y: 10 }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="zi-settings-title"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 4 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           onClick={e => e.stopPropagation()}
-          className="rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
-          style={{
-            background: theme.bgGradient,
-            color: theme.textPrimary,
-            border: `1px solid ${theme.panelBorder}`,
-          }}
+          className="w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-zi-surface border border-zi-lineStrong text-zi-text shadow-[0_24px_64px_rgba(0,0,0,0.6)]"
         >
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b" style={{ borderColor: theme.panelBorder }}>
-            <h2 className="text-xl font-bold">⚙️ {t('settings.title')}</h2>
-            <button
-              onClick={onClose}
-              className="rounded-lg px-3 py-1 text-sm"
-              style={{ background: theme.buttonBg, border: `1px solid ${theme.buttonBorder}` }}
-            >
-              {t('settings.close')} ✕
+          <div className="flex items-center justify-between ps-5 pe-2 h-14 shrink-0">
+            <h2 id="zi-settings-title" className="text-lg font-medium">{t('settings.title')}</h2>
+            <button onClick={onClose} aria-label={t('settings.close')} className="zi-icon-btn">
+              <X size={18} strokeWidth={1.75} />
             </button>
           </div>
 
-          {/* Tabs */}
-          <div className="flex gap-1 p-2 border-b" style={{ borderColor: theme.panelBorder }}>
-            {(([
-              ['theme', t('settings.theme')],
-              ['language', t('settings.language')],
-              // Admin-only: the translation editor writes to a shared DB
-              // table that every player reads from. Hide it from regular
-              // players entirely so they don't see a tab they can't use.
-              ...(isAdmin ? [['translations', `🛡️ ${t('settings.editTranslations')}`]] : []),
-            ] as [Tab, string][])).map(([id, label]) => (
+          <div role="tablist" className="flex gap-1 px-5 border-b border-zi-line shrink-0 overflow-x-auto">
+            {tabs.map(([id, label]) => (
               <button
                 key={id}
+                role="tab"
+                aria-selected={tab === id}
                 onClick={() => setTab(id)}
-                className="px-3 py-1.5 rounded-lg text-sm font-semibold flex-1"
-                style={{
-                  background: tab === id ? theme.buttonRotateBg : theme.buttonBg,
-                  border: `1px solid ${tab === id ? theme.buttonRotateBorder : theme.buttonBorder}`,
-                  color: tab === id ? theme.buttonRotateText : theme.textPrimary,
-                }}
+                className={`zi-focus relative h-10 px-3 text-sm whitespace-nowrap transition-colors ${
+                  tab === id ? 'text-zi-text' : 'text-zi-text2 hover:text-zi-text'
+                }`}
               >
                 {label}
+                {tab === id && <span aria-hidden className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-zi-gold" />}
               </button>
             ))}
           </div>
 
-          {/* Body */}
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 overflow-y-auto p-5">
             {tab === 'theme' && (
-              <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex flex-col gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {themes.map(th => {
-                    // Locked when the user is signed in but doesn't own
-                    // the theme. Signed-out users skip the gate entirely
-                    // (gateThemes=false) so first-touch users can still
-                    // try every palette before deciding to claim.
                     const locked = gateThemes && !ownedThemeIds.has(th.id);
-                    const isActive = themeId === th.id;
-                    const cardBody = (
-                      <>
-                        <div className="font-bold mb-2 flex items-center justify-between gap-2">
-                          <span>{th.name}</span>
-                          {locked && <span aria-hidden>🔒</span>}
-                        </div>
-                        <div className="flex gap-1 mb-2">
-                          <span className="w-6 h-6 rounded" style={{ background: th.cellLight, border: `1px solid ${th.boardBorder}` }} />
-                          <span className="w-6 h-6 rounded" style={{ background: th.cellDark, border: `1px solid ${th.boardBorder}` }} />
-                          <span className="w-6 h-6 rounded" style={{ background: th.throneBg, border: `1px solid ${th.throneBorder}` }} />
-                          <span className="w-6 h-6 rounded" style={{ background: th.barrierBg, border: `1px solid ${th.barrierBorder}` }} />
-                        </div>
-                        <div className="flex gap-2 items-center">
-                          <span className="w-5 h-5 rounded-full" style={{ background: th.p1Color, border: `1px solid ${th.p1Border}` }} />
-                          <span className="w-5 h-5 rounded-full" style={{ background: th.p2Color, border: `1px solid ${th.p2Border}` }} />
-                          <span className="text-xs opacity-70">{isActive ? '✓' : ''}</span>
-                        </div>
-                      </>
-                    );
-                    const cardStyle = {
-                      background: th.bgGradient,
-                      border: `2px solid ${isActive ? th.selectedRing : 'transparent'}`,
-                      color: th.textPrimary,
-                      opacity: locked ? 0.7 : 1,
-                    };
-                    if (locked) {
-                      // Locked card → routes to the store. Closing the
-                      // panel first prevents the modal from sitting on
-                      // top of /store on tab-back navigation.
-                      return (
-                        <Link
-                          key={th.id}
-                          href="/store"
-                          onClick={onClose}
-                          className="rounded-xl p-3 text-start transition-transform hover:scale-[1.02]"
-                          style={cardStyle}
-                        >
-                          {cardBody}
-                        </Link>
-                      );
-                    }
-                    return (
-                      <button
-                        key={th.id}
-                        onClick={() => setThemeId(th.id)}
-                        className="rounded-xl p-3 text-start transition-transform hover:scale-[1.02]"
-                        style={cardStyle}
-                      >
-                        {cardBody}
-                      </button>
+                    const card = <ThemeCard theme={th} active={themeId === th.id} locked={locked} />;
+                    // A locked card routes to the store; closing first keeps
+                    // the modal from sitting over /store on back-navigation.
+                    return locked ? (
+                      <Link key={th.id} href="/store" onClick={onClose} className="zi-focus rounded-xl">{card}</Link>
+                    ) : (
+                      <button key={th.id} onClick={() => setThemeId(th.id)} className="zi-focus rounded-xl text-start">{card}</button>
                     );
                   })}
 
-                  {/* Custom theme tile — never locked. The 'custom'
-                      theme has no catalog row, the enforce_owned_theme
-                      trigger explicitly allows it, and the colors live
-                      entirely in localStorage. */}
-                  <button
-                    onClick={() => setThemeId('custom')}
-                    className="rounded-xl p-3 text-start transition-transform hover:scale-[1.02]"
-                    style={{
-                      background: `linear-gradient(135deg, ${customColors.p1} 0%, ${customColors.bg} 50%, ${customColors.p2} 100%)`,
-                      border: `2px solid ${themeId === 'custom' ? customColors.p1 : 'transparent'}`,
-                      color: '#ffffff',
-                    }}
-                  >
-                    <div className="font-bold mb-2">🎨 {t('settings.customTheme')}</div>
-                    <div className="flex gap-1 mb-2">
-                      <span className="w-6 h-6 rounded" style={{ background: customColors.cellLight, border: `1px solid rgba(255,255,255,0.2)` }} />
-                      <span className="w-6 h-6 rounded" style={{ background: customColors.cellDark, border: `1px solid rgba(255,255,255,0.2)` }} />
-                      <span className="w-6 h-6 rounded" style={{ background: customColors.throne, border: `1px solid rgba(255,255,255,0.2)` }} />
-                      <span className="w-6 h-6 rounded" style={{ background: customColors.bg, border: `1px solid rgba(255,255,255,0.2)` }} />
-                    </div>
-                    <div className="flex gap-2 items-center">
-                      <span className="w-5 h-5 rounded-full" style={{ background: customColors.p1, border: `1px solid rgba(255,255,255,0.4)` }} />
-                      <span className="w-5 h-5 rounded-full" style={{ background: customColors.p2, border: `1px solid rgba(255,255,255,0.4)` }} />
-                      <span className="text-xs opacity-70">{themeId === 'custom' ? '✓' : ''}</span>
-                    </div>
+                  {/* Custom theme: never locked, colours live in localStorage. */}
+                  <button onClick={() => setThemeId('custom')} className="zi-focus rounded-xl text-start">
+                    <ThemeCard
+                      name={t('settings.customTheme')}
+                      cells={[customColors.cellLight, customColors.cellDark, customColors.throne, customColors.bg]}
+                      p1={customColors.p1}
+                      p2={customColors.p2}
+                      active={themeId === 'custom'}
+                    />
                   </button>
                 </div>
 
-                {/* Always-visible link to the full theme store. The
-                    notice line only appears when at least one theme is
-                    locked, so signed-out users (who see no locks) get
-                    a clean grid with just the store link. */}
-                <div className="flex flex-col gap-2 -mt-1">
-                  {gateThemes && themes.some(th => !ownedThemeIds.has(th.id)) && (
-                    <div className="text-xs opacity-70" style={{ color: theme.textMuted }}>
-                      {t('settings.lockedNotice')}
-                    </div>
-                  )}
+                <div className="flex flex-wrap items-center gap-3">
                   <Link
                     href="/store"
                     onClick={onClose}
-                    className="self-start rounded-full px-3 py-1.5 text-sm font-bold"
-                    style={{
-                      background: theme.p1AccentBg,
-                      border: `1px solid ${theme.p1AccentBorder}`,
-                      color: theme.p1Color,
-                    }}
+                    className="zi-focus h-9 px-3 rounded-lg inline-flex items-center gap-2 text-sm font-medium transition-colors bg-zi-raised text-zi-text hover:bg-zi-raised2"
                   >
-                    🎨 {t('settings.openStore')}
+                    <Store size={16} strokeWidth={1.75} className="text-zi-text3" />
+                    {t('settings.openStore')}
                   </Link>
+                  {gateThemes && themes.some(th => !ownedThemeIds.has(th.id)) && (
+                    <span className="text-xs text-zi-text3">{t('settings.lockedNotice')}</span>
+                  )}
                 </div>
 
-                {/* Audio + haptics — three toggles, persisted in
-                    localStorage. Lives inside the theme tab so all the
-                    "feel" prefs (look + sound + buzz) are one click in. */}
-                <div
-                  className="rounded-xl p-3"
-                  style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-                >
-                  <div className="text-sm font-semibold mb-3 opacity-85">
-                    🔊 {t('settings.audio')}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <ToggleRow
-                      label={t('settings.soundEffects')}
-                      checked={soundEnabled}
-                      onChange={setSoundEnabled}
-                    />
-                    <ToggleRow
-                      label={t('settings.backgroundMusic')}
-                      hint={t('settings.musicHint')}
-                      checked={musicEnabled}
-                      onChange={setMusicEnabled}
-                    />
-                    <ToggleRow
-                      label={t('settings.haptics')}
-                      hint={t('settings.hapticsHint')}
-                      checked={hapticsEnabled}
-                      onChange={setHapticsEnabled}
-                    />
-                  </div>
-                </div>
-
-                {/* Color pickers — only when Custom is the active theme */}
                 {themeId === 'custom' && (
-                  <div
-                    className="rounded-xl p-3"
-                    style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="text-sm font-semibold opacity-85">🎨 {t('settings.customizeColors')}</div>
+                  <Group
+                    title={t('settings.customizeColors')}
+                    action={
                       <button
                         onClick={resetCustomColors}
-                        className="rounded-md px-2 py-1 text-xs"
-                        style={{ background: theme.buttonBg, border: `1px solid ${theme.buttonBorder}`, color: theme.textPrimary }}
+                        className="zi-focus h-8 px-2 rounded-lg inline-flex items-center gap-1.5 text-xs text-zi-text2 transition-colors hover:bg-zi-raised hover:text-zi-text"
                       >
-                        ↺ {t('settings.resetCustom')}
+                        <RotateCcw size={14} strokeWidth={1.75} />
+                        {t('settings.resetCustom')}
                       </button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    }
+                  >
+                    <div className="grid grid-cols-2 gap-2 p-3">
                       {([
                         ['bg', t('settings.customBg')],
                         ['cellLight', t('settings.customCellLight')],
@@ -306,182 +197,150 @@ export default function SettingsPanel({ onClose }: Props) {
                         ['p1', t('settings.customP1')],
                         ['p2', t('settings.customP2')],
                       ] as const).map(([key, label]) => (
-                        <label
-                          key={key}
-                          className="flex items-center gap-2 rounded-lg p-2"
-                          style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}` }}
-                        >
+                        <label key={key} className="flex items-center gap-3 rounded-lg p-2 bg-zi-raised">
                           <input
                             type="color"
                             value={customColors[key]}
                             onChange={e => setCustomColor(key, e.target.value)}
-                            className="rounded cursor-pointer"
-                            style={{ width: 36, height: 36, padding: 0, border: 'none', background: 'transparent' }}
+                            className="rounded-md cursor-pointer shrink-0"
+                            style={{ width: 32, height: 32, padding: 0, border: 'none', background: 'transparent' }}
                           />
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-semibold truncate" style={{ color: theme.inputText }}>{label}</div>
+                          <span className="flex-1 min-w-0">
+                            <span className="text-xs text-zi-text2 block truncate">{label}</span>
                             <input
                               type="text"
                               value={customColors[key]}
                               onChange={e => setCustomColor(key, e.target.value)}
-                              className="w-full text-xs rounded mt-1 px-1 py-0.5"
-                              style={{ background: 'transparent', border: 'none', color: theme.inputText, outline: 'none' }}
+                              className="w-full font-mono text-xs bg-transparent text-zi-text outline-none"
                             />
-                          </div>
+                          </span>
                         </label>
                       ))}
                     </div>
-                  </div>
+                  </Group>
                 )}
               </div>
             )}
 
+            {tab === 'play' && (
+              <div className="flex flex-col gap-5">
+                <Group title={t('settings.boardGroup')}>
+                  <ToggleRow label={t('settings.smartTouch')} hint={t('settings.smartTouchHint')} checked={smartTouch} onChange={setSmartTouch} />
+                  <ToggleRow label={t('settings.boardTilt')} hint={t('settings.boardTiltHint')} checked={boardTilt} onChange={setBoardTilt} />
+                </Group>
+                <Group title={t('settings.audio')}>
+                  <ToggleRow label={t('settings.soundEffects')} checked={soundEnabled} onChange={setSoundEnabled} />
+                  <ToggleRow label={t('settings.backgroundMusic')} hint={t('settings.musicHint')} checked={musicEnabled} onChange={setMusicEnabled} />
+                  <ToggleRow label={t('settings.haptics')} hint={t('settings.hapticsHint')} checked={hapticsEnabled} onChange={setHapticsEnabled} />
+                </Group>
+              </div>
+            )}
+
             {tab === 'language' && (
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-5">
                 <div>
-                  <div className="text-sm font-semibold mb-2 opacity-80">{t('settings.activeLanguage')}</div>
+                  <div className="text-xs text-zi-text3 mb-2">{t('settings.activeLanguage')}</div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {locales.map(l => (
-                      <button
-                        key={l.id}
-                        onClick={() => setLocaleId(l.id)}
-                        className="rounded-lg p-2 text-sm flex items-center gap-2"
-                        style={{
-                          background: locale.id === l.id ? theme.buttonRotateBg : theme.buttonBg,
-                          border: `1px solid ${locale.id === l.id ? theme.buttonRotateBorder : theme.buttonBorder}`,
-                          color: locale.id === l.id ? theme.buttonRotateText : theme.textPrimary,
-                        }}
-                      >
-                        <span className="text-xl">{l.flag}</span>
-                        <span className="font-semibold flex-1 text-start">{l.name}</span>
-                        {/* Only admins can delete custom locales — they're
-                            shared across the whole player base. */}
-                        {!isBuiltIn(l.id) && isAdmin && (
-                          <span
-                            role="button"
-                            onClick={(e) => { e.stopPropagation(); removeCustomLocale(l.id); }}
-                            className="text-xs opacity-60 hover:opacity-100"
-                            title={t('settings.remove')}
+                    {locales.map(l => {
+                      const active = locale.id === l.id;
+                      return (
+                        <div
+                          key={l.id}
+                          className={`relative flex items-center rounded-xl border transition-colors ${
+                            active ? 'bg-zi-raised border-zi-lineStrong' : 'border-zi-line hover:bg-zi-raised'
+                          }`}
+                        >
+                          <button
+                            onClick={() => setLocaleId(l.id)}
+                            aria-pressed={active}
+                            className="zi-focus flex-1 min-w-0 h-12 px-3 rounded-xl flex items-center gap-3 text-start"
                           >
-                            ✕
-                          </span>
-                        )}
-                      </button>
-                    ))}
+                            <span className="font-mono text-[11px] uppercase w-7 text-zi-text3 shrink-0">{l.id.slice(0, 3)}</span>
+                            <span className="text-sm flex-1 truncate">{l.name}</span>
+                            {active && <Check size={16} strokeWidth={1.75} className="text-zi-gold shrink-0" />}
+                          </button>
+                          {/* Custom locales are shared by every player, so
+                              only admins can delete them. */}
+                          {!isBuiltIn(l.id) && isAdmin && (
+                            <button
+                              onClick={() => removeCustomLocale(l.id)}
+                              aria-label={`${t('settings.remove')} ${l.name}`}
+                              title={t('settings.remove')}
+                              className="zi-icon-btn w-8 h-8 me-1"
+                            >
+                              <X size={14} strokeWidth={1.75} />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* "Add language" form — admin only. The new locale is
-                    written to the app_locales table and immediately visible
-                    to every player via Realtime. */}
                 {isAdmin && (
-                <div className="rounded-xl p-3" style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}>
-                  <div className="text-sm font-semibold mb-2 opacity-80">🛡️ {t('settings.addLanguage')}</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      placeholder={t('settings.langName')}
-                      value={newName}
-                      onChange={e => setNewName(e.target.value)}
-                      className="rounded-md px-2 py-1.5 text-sm col-span-2"
-                      style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}`, color: theme.inputText }}
-                    />
-                    <input
-                      placeholder={t('settings.langId')}
-                      value={newId}
-                      onChange={e => setNewId(e.target.value.replace(/\s+/g, '').toLowerCase())}
-                      className="rounded-md px-2 py-1.5 text-sm"
-                      style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}`, color: theme.inputText }}
-                    />
-                    <input
-                      placeholder={t('settings.langFlag')}
-                      value={newFlag}
-                      onChange={e => setNewFlag(e.target.value)}
-                      className="rounded-md px-2 py-1.5 text-sm"
-                      style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}`, color: theme.inputText }}
-                    />
-                    <select
-                      value={newBase}
-                      onChange={e => setNewBase(e.target.value)}
-                      className="rounded-md px-2 py-1.5 text-sm"
-                      style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}`, color: theme.inputText }}
-                    >
-                      <option value="en" style={{ background: theme.inputBg, color: theme.inputText }}>{t('settings.langBase')}: English</option>
-                      <option value="ar" style={{ background: theme.inputBg, color: theme.inputText }}>{t('settings.langBase')}: العربية</option>
-                    </select>
-                    <select
-                      value={newDir}
-                      onChange={e => setNewDir(e.target.value as 'ltr' | 'rtl')}
-                      className="rounded-md px-2 py-1.5 text-sm"
-                      style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}`, color: theme.inputText }}
-                    >
-                      <option value="ltr" style={{ background: theme.inputBg, color: theme.inputText }}>LTR</option>
-                      <option value="rtl" style={{ background: theme.inputBg, color: theme.inputText }}>RTL</option>
-                    </select>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (!newId || !newName) return;
-                      addCustomLocale(newId, newName, newFlag || '🏳️', newBase, newDir);
-                      setNewId(''); setNewName(''); setNewFlag('🏳️');
-                    }}
-                    className="mt-2 w-full rounded-md px-3 py-1.5 text-sm font-semibold"
-                    style={{ background: theme.buttonRotateBg, border: `1px solid ${theme.buttonRotateBorder}`, color: theme.buttonRotateText }}
-                  >
-                    + {t('settings.add')}
-                  </button>
-                </div>
+                  <Group title={t('settings.addLanguage')}>
+                    <div className="grid grid-cols-2 gap-2 p-3">
+                      <input placeholder={t('settings.langName')} value={newName} onChange={e => setNewName(e.target.value)} className={`${inputCls} col-span-2`} />
+                      <input placeholder={t('settings.langId')} value={newId} onChange={e => setNewId(e.target.value.replace(/\s+/g, '').toLowerCase())} className={inputCls} />
+                      <select value={newDir} onChange={e => setNewDir(e.target.value as 'ltr' | 'rtl')} className={inputCls} aria-label={t('settings.langDir')}>
+                        <option value="ltr">LTR</option>
+                        <option value="rtl">RTL</option>
+                      </select>
+                      <select value={newBase} onChange={e => setNewBase(e.target.value)} className={`${inputCls} col-span-2`}>
+                        <option value="en">{t('settings.langBase')}: English</option>
+                        <option value="ar">{t('settings.langBase')}: العربية</option>
+                      </select>
+                      <button
+                        onClick={() => {
+                          if (!newId || !newName) return;
+                          addCustomLocale(newId, newName, '', newBase, newDir);
+                          setNewId(''); setNewName('');
+                        }}
+                        className="zi-focus col-span-2 h-9 rounded-lg inline-flex items-center justify-center gap-2 text-sm font-medium transition-colors bg-zi-bone text-zi-ink hover:bg-zi-text"
+                      >
+                        <Plus size={16} strokeWidth={2} />
+                        {t('settings.add')}
+                      </button>
+                    </div>
+                  </Group>
                 )}
               </div>
             )}
 
             {tab === 'translations' && isAdmin && (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-3">
                 <div className="flex gap-2 items-center flex-wrap">
-                  <select
-                    value={editLocaleId}
-                    onChange={e => setEditLocaleId(e.target.value)}
-                    className="rounded-md px-2 py-1.5 text-sm"
-                    style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}`, color: theme.inputText }}
-                  >
+                  <select value={editLocaleId} onChange={e => setEditLocaleId(e.target.value)} className={inputCls}>
                     {locales.map(l => (
-                      <option key={l.id} value={l.id} style={{ background: theme.inputBg, color: theme.inputText }}>
-                        {l.flag} {l.name}
-                      </option>
+                      <option key={l.id} value={l.id}>{l.name} ({l.id})</option>
                     ))}
                   </select>
-                  <input
-                    placeholder={t('settings.searchKeys')}
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    className="flex-1 min-w-[150px] rounded-md px-2 py-1.5 text-sm"
-                    style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}`, color: theme.inputText }}
-                  />
+                  <input placeholder={t('settings.searchKeys')} value={search} onChange={e => setSearch(e.target.value)} className={`${inputCls} flex-1 min-w-[150px]`} />
                 </div>
                 {isBuiltIn(editLocaleId) && (
-                  <div className="text-xs opacity-60">{t('settings.builtInNotice')}</div>
+                  <div className="text-xs text-zi-text3">{t('settings.builtInNotice')}</div>
                 )}
-                <div className="flex flex-col gap-2 mt-1">
+                <div className="flex flex-col gap-2">
                   {filteredKeys.map(key => {
                     const en = builtInLocale('en')?.strings[key] ?? '';
-                    const current = t(key);
                     return (
-                      <div key={key} className="rounded-lg p-2" style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}>
-                        <div className="flex items-baseline justify-between gap-2 mb-1">
-                          <code className="text-xs opacity-70">{key}</code>
+                      <div key={key} className="rounded-xl p-3 bg-zi-bg border border-zi-line">
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <code className="font-mono text-xs text-zi-text2 truncate">{key}</code>
                           <button
                             onClick={() => resetTranslation(editLocaleId, key)}
-                            className="text-xs opacity-60 hover:opacity-100"
+                            className="zi-focus h-7 px-2 rounded-md inline-flex items-center gap-1 text-xs text-zi-text3 transition-colors hover:bg-zi-raised hover:text-zi-text"
                           >
-                            ↺ {t('settings.resetKey')}
+                            <RotateCcw size={12} strokeWidth={1.75} />
+                            {t('settings.resetKey')}
                           </button>
                         </div>
-                        <div className="text-xs opacity-50 mb-1">EN: {en}</div>
+                        <div className="text-xs text-zi-text3 mb-2">EN: {en}</div>
                         <input
                           type="text"
-                          value={current}
+                          value={t(key)}
                           onChange={e => setTranslation(editLocaleId, key, e.target.value)}
-                          className="w-full rounded-md px-2 py-1 text-sm"
-                          style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}`, color: theme.inputText }}
+                          className={`${inputCls} w-full`}
                           dir="auto"
                         />
                       </div>
@@ -497,60 +356,69 @@ export default function SettingsPanel({ onClose }: Props) {
   );
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────
+// ─── Pieces ──────────────────────────────────────────────────────────────
 
-interface ToggleRowProps {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onChange: (next: boolean) => void;
+/** A titled block of rows on a slightly deeper surface. */
+function Group({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section>
+      <div className="flex items-center justify-between mb-2 min-h-8">
+        <h3 className="text-xs text-zi-text3">{title}</h3>
+        {action}
+      </div>
+      <div className="rounded-xl bg-zi-bg border border-zi-line divide-y divide-zi-line overflow-hidden">{children}</div>
+    </section>
+  );
 }
 
-/** Plain on/off row for the audio settings group. Big tap target so it
- *  doesn't fight thumbs on phones, theme-aware so it adapts to whichever
- *  palette the user is on. */
-function ToggleRow({ label, hint, checked, onChange }: ToggleRowProps) {
-  const { theme } = useSettings();
+/** A theme as a little piece of its board: four cells, then both sides'
+ *  tokens. Pass a Theme, or the custom colours directly. */
+function ThemeCard({
+  theme, name, cells, p1, p2, active, locked = false,
+}: {
+  theme?: Theme;
+  name?: string;
+  cells?: [string, string, string, string];
+  p1?: string;
+  p2?: string;
+  active: boolean;
+  locked?: boolean;
+}) {
+  const sw = cells ?? [theme!.cellLight, theme!.cellDark, theme!.throneBg, theme!.barrierBg];
+  const c1 = p1 ?? theme!.p1Color;
+  const c2 = p2 ?? theme!.p2Color;
   return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className="rounded-lg p-2 flex items-center gap-3 text-start transition-transform active:scale-[0.99]"
-      style={{
-        background: theme.inputBg,
-        border: `1px solid ${theme.buttonBorder}`,
-        color: theme.textPrimary,
-      }}
-      aria-pressed={checked}
+    <span
+      className={`flex items-center gap-3 p-3 rounded-xl border transition-colors ${
+        active ? 'bg-zi-raised border-zi-gold' : 'bg-zi-bg border-zi-line hover:bg-zi-raised'
+      }`}
+      style={{ opacity: locked ? 0.7 : 1 }}
     >
-      <span
-        className="rounded-full inline-flex items-center"
-        style={{
-          width: 36,
-          height: 20,
-          padding: 2,
-          background: checked ? theme.buttonRotateBg : 'rgba(255,255,255,0.08)',
-          border: `1px solid ${checked ? theme.buttonRotateBorder : theme.buttonBorder}`,
-          justifyContent: checked ? 'flex-end' : 'flex-start',
-          transition: 'all 0.18s ease',
-        }}
-      >
-        <span
-          style={{
-            width: 14,
-            height: 14,
-            borderRadius: '50%',
-            background: checked ? theme.buttonRotateText : 'rgba(255,255,255,0.7)',
-            transition: 'background 0.18s ease',
-          }}
-        />
+      <span className="grid grid-cols-2 w-9 h-9 rounded-md overflow-hidden shrink-0" aria-hidden>
+        {sw.map((c, i) => <span key={i} style={{ background: c }} />)}
       </span>
+      <span className="flex-1 min-w-0 text-sm font-medium truncate">{name ?? theme!.name}</span>
+      <span className="flex items-center -space-x-1 shrink-0 rtl:space-x-reverse" aria-hidden>
+        <PieceToken type="lion" size={22} fill={c1} ink={inkOn(c1)} />
+        <PieceToken type="lion" size={22} fill={c2} ink={inkOn(c2)} />
+      </span>
+      {locked
+        ? <Lock size={14} strokeWidth={1.75} className="text-zi-text3 shrink-0" aria-label="Locked" />
+        : active && <Check size={16} strokeWidth={1.75} className="text-zi-gold shrink-0" />}
+    </span>
+  );
+}
+
+function ToggleRow({
+  label, hint, checked, onChange,
+}: { label: string; hint?: string; checked: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-4 px-4 py-3 cursor-pointer">
       <span className="flex-1 min-w-0">
-        <span className="text-sm font-semibold block">{label}</span>
-        {hint && (
-          <span className="text-xs opacity-60 block mt-0.5">{hint}</span>
-        )}
+        <span className="text-sm text-zi-text block">{label}</span>
+        {hint && <span className="text-xs leading-5 text-zi-text3 block mt-0.5">{hint}</span>}
       </span>
-    </button>
+      <Switch checked={checked} onChange={onChange} label={label} />
+    </label>
   );
 }

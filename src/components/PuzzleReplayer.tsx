@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useSettings } from '@/hooks/useSettings';
+import { ChevronsLeft, ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
 import { puzzleSnapshotToState, type PuzzleSnapshot, type PuzzleMove } from '@/game/puzzleTypes';
 import { simulatePuzzleMove } from '@/game/puzzleValidator';
 import type { GameState } from '@/game/types';
@@ -38,7 +39,7 @@ interface Props {
 export default function PuzzleReplayer({
   snapshot, line, cellSize, intervalMs = 900, autoPlay = true,
 }: Props) {
-  const { theme, t } = useSettings();
+  const { t } = useSettings();
   void t; // reserved for localized button labels if we add them
 
   // Pre-compute every snapshot. Defensive: if a ply doesn't simulate
@@ -99,29 +100,23 @@ export default function PuzzleReplayer({
     <div className="flex flex-col items-center gap-2">
       <GameBoard state={visible} cellSize={cellSize} onCellClick={() => { /* read-only */ }} />
       <div
-        className="flex items-center gap-2 px-3 py-2 rounded-full"
-        style={{
-          background: theme.panelBg,
-          border: `1px solid ${theme.panelBorder}`,
-          color: theme.textPrimary,
-          fontSize: 13,
-        }}
+        className="flex items-center gap-1 p-1 rounded-xl bg-zi-surface border border-zi-line text-zi-text text-sm"
       >
         <button
           aria-label="Reset"
           onClick={() => { setStep(0); setPlaying(false); }}
           disabled={step === 0 && !playing}
-          style={btn(theme)}
+          className={BTN}
         >
-          ⏮
+          <ChevronsLeft size={16} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
         </button>
         <button
           aria-label="Previous"
           onClick={() => { setStep(s => Math.max(0, s - 1)); setPlaying(false); }}
           disabled={step === 0}
-          style={btn(theme)}
+          className={BTN}
         >
-          ◀
+          <ChevronLeft size={16} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
         </button>
         <button
           aria-label={playing ? 'Pause' : 'Play'}
@@ -129,19 +124,19 @@ export default function PuzzleReplayer({
             if (step >= lastStep) setStep(0);
             setPlaying(p => !p);
           }}
-          style={btnAccent(theme)}
+          className="zi-focus w-9 h-9 rounded-lg inline-flex items-center justify-center bg-zi-bone text-zi-ink hover:bg-zi-text transition-colors"
         >
-          {playing ? '⏸' : '▶'}
+          {playing ? <Pause size={16} strokeWidth={1.75} aria-hidden /> : <Play size={16} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />}
         </button>
         <button
           aria-label="Next"
           onClick={() => { setStep(s => Math.min(lastStep, s + 1)); setPlaying(false); }}
           disabled={step >= lastStep}
-          style={btn(theme)}
+          className={BTN}
         >
-          ▶|
+          <ChevronRight size={16} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
         </button>
-        <span style={{ marginInlineStart: 6, color: theme.textMuted, fontVariantNumeric: 'tabular-nums' }}>
+        <span className="px-2 font-mono text-xs text-zi-text3 tabular-nums">
           {step}/{lastStep}
         </span>
       </div>
@@ -149,26 +144,4 @@ export default function PuzzleReplayer({
   );
 }
 
-function btn(theme: ReturnType<typeof useSettings>['theme']): React.CSSProperties {
-  return {
-    padding: '4px 10px',
-    borderRadius: 999,
-    background: 'transparent',
-    border: `1px solid ${theme.panelBorder}`,
-    color: theme.textPrimary,
-    cursor: 'pointer',
-    minWidth: 32,
-  };
-}
-function btnAccent(theme: ReturnType<typeof useSettings>['theme']): React.CSSProperties {
-  return {
-    padding: '4px 12px',
-    borderRadius: 999,
-    background: theme.p1AccentBg,
-    border: `1px solid ${theme.p1AccentBorder}`,
-    color: theme.p1Color,
-    cursor: 'pointer',
-    fontWeight: 700,
-    minWidth: 36,
-  };
-}
+const BTN = 'zi-focus w-9 h-9 rounded-lg inline-flex items-center justify-center text-zi-text2 hover:bg-zi-raised hover:text-zi-text disabled:opacity-40 disabled:hover:bg-transparent transition-colors';

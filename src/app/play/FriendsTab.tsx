@@ -1,9 +1,7 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { useUser } from '@/hooks/useUser';
-import { useSettings } from '@/hooks/useSettings';
 import { getSupabaseBrowser } from '@/lib/supabase/client';
 import {
   listFriendships,
@@ -13,9 +11,10 @@ import {
   searchProfiles,
   FriendProfile,
 } from '@/lib/supabase/friends';
-import LoadingEmojis from '@/components/LoadingEmojis';
+import LoadingGlyphs from '@/components/LoadingGlyphs';
 import Avatar from '@/components/Avatar';
 import FriendDm from '@/components/FriendDm';
+import { Search, MessageCircle, Swords, UserPlus } from 'lucide-react';
 
 interface SearchResult {
   id: string;
@@ -26,9 +25,8 @@ interface SearchResult {
 }
 
 export function FriendsTab({
-  theme, user, setError, onChallenge,
+  user, setError, onChallenge,
 }: {
-  theme: ReturnType<typeof useSettings>['theme'];
   user: ReturnType<typeof useUser>['user'];
   setError: (e: string | null) => void;
   /** Pop the lobby's create modal so the user can pick mode + timer for
@@ -51,7 +49,7 @@ export function FriendsTab({
       const list = await listFriendships(user.id);
       setFriends(list);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Could not load friends.');
+      setError(e instanceof Error ? e.message : 'Could not load friends');
     } finally {
       setLoading(false);
     }
@@ -101,7 +99,7 @@ export function FriendsTab({
       setSearchResults([]);
       await refresh();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Could not send request.');
+      setError(e instanceof Error ? e.message : 'Could not send request');
     } finally {
       setActionBusy(null);
     }
@@ -113,7 +111,7 @@ export function FriendsTab({
       await acceptFriendRequest(f.friendshipId);
       await refresh();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Could not accept.');
+      setError(e instanceof Error ? e.message : 'Could not accept');
     } finally {
       setActionBusy(null);
     }
@@ -126,7 +124,7 @@ export function FriendsTab({
       await removeFriendship(f.friendshipId);
       await refresh();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Could not remove.');
+      setError(e instanceof Error ? e.message : 'Could not remove');
     } finally {
       setActionBusy(null);
     }
@@ -151,80 +149,63 @@ export function FriendsTab({
 
   return (
     <div>
-      {/* Add friend — fuzzy search */}
-      <div
-        className="rounded-xl p-4 mb-4"
-        style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-      >
-        <div className="text-sm font-bold mb-2">🔎 Find friends</div>
+      {/* Add friend: fuzzy search */}
+      <div className="relative mb-6">
+        <Search size={16} strokeWidth={1.75} aria-hidden className="absolute top-1/2 -translate-y-1/2 start-3 text-zi-text3 pointer-events-none" />
         <input
-          type="text"
+          type="search"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
-          placeholder="Search by username or display name…"
-          className="w-full rounded-md px-3 py-2 text-sm"
-          style={{
-            background: theme.inputBg,
-            color: theme.inputText,
-            border: `1px solid ${theme.buttonBorder}`,
-          }}
+          placeholder="Find friends by name"
+          aria-label="Find friends"
+          className="w-full h-11 rounded-lg ps-10 pe-3 text-sm bg-zi-surface border border-zi-line text-zi-text placeholder:text-zi-text3 focus:outline-none focus:border-zi-gold"
         />
-        {searching && (
-          <div className="flex items-center justify-center mt-3"><LoadingEmojis size={14} gap={2} /></div>
-        )}
-        {!searching && searchQuery.trim().length >= 2 && visibleResults.length === 0 && (
-          <div className="text-xs opacity-60 mt-3 text-center">No matching users.</div>
-        )}
-        {visibleResults.length > 0 && (
-          <div className="flex flex-col gap-1.5 mt-3">
-            {visibleResults.map(r => (
-              <motion.div
-                key={r.id}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-2 rounded-lg p-2"
-                style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}` }}
-              >
-                <Avatar url={r.avatar_url} name={r.display_name} size={32} accent="p2" />
-                <div className="flex-1 min-w-0">
-                  <div className="font-bold text-sm truncate">{r.display_name}</div>
-                  <div className="text-xs opacity-70 truncate">@{r.username} · ★ {r.rating}</div>
-                </div>
-                <Link
-                  href={`/u/${r.username}?from=friends`}
-                  className="text-xs opacity-70 hover:opacity-100 px-2"
-                >
-                  View
-                </Link>
-                <button
-                  onClick={() => handleAddFromSearch(r)}
-                  disabled={actionBusy === `add-${r.id}`}
-                  className="rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 inline-flex items-center justify-center min-w-[72px]"
-                  style={{
-                    background: theme.buttonRotateBg,
-                    border: `1px solid ${theme.buttonRotateBorder}`,
-                    color: theme.buttonRotateText,
-                  }}
-                >
-                  {actionBusy === `add-${r.id}` ? <LoadingEmojis size={12} gap={2} /> : '+ Add'}
-                </button>
-              </motion.div>
-            ))}
-          </div>
-        )}
       </div>
+      {(searching || searchQuery.trim().length >= 2) && (
+        <div className="-mt-4 mb-6">
+          {searching ? (
+            <div className="flex items-center justify-center py-4"><LoadingGlyphs size={14} gap={2} /></div>
+          ) : visibleResults.length === 0 ? (
+            <div className="text-sm text-zi-text3 py-4 text-center">No matching players</div>
+          ) : (
+            <div className="rounded-xl bg-zi-surface border border-zi-line divide-y divide-zi-line overflow-hidden">
+              {visibleResults.map(r => (
+                <div key={r.id} className="h-16 px-4 flex items-center gap-3">
+                  <Avatar url={r.avatar_url} name={r.display_name} size={36} accent="p2" />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium truncate">{r.display_name}</div>
+                    <div className="text-xs text-zi-text3 truncate tabular-nums">@{r.username} · {r.rating}</div>
+                  </div>
+                  <Link
+                    href={`/u/${r.username}?from=friends`}
+                    className="zi-focus h-9 px-3 inline-flex items-center rounded-lg text-sm text-zi-text2 hover:bg-zi-raised hover:text-zi-text transition-colors"
+                  >
+                    View
+                  </Link>
+                  <button
+                    onClick={() => handleAddFromSearch(r)}
+                    disabled={actionBusy === `add-${r.id}`}
+                    className={`${BTN_SOLID} min-w-[80px]`}
+                  >
+                    {actionBusy === `add-${r.id}` ? <LoadingGlyphs size={12} gap={2} /> : <><UserPlus size={14} strokeWidth={1.75} aria-hidden />Add</>}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-10"><LoadingEmojis size={26} /></div>
+        <div className="flex items-center justify-center py-10"><LoadingGlyphs size={22} /></div>
       ) : (
         <>
           {incoming.length > 0 && (
-            <Section title={`📥 Incoming requests (${incoming.length})`}>
+            <Section title="Requests" count={incoming.length}>
               {incoming.map(f => (
                 <FriendRow
                   key={f.friendshipId}
                   friend={f}
-                  theme={theme}
                   busy={actionBusy}
                   primary={{ label: 'Accept', onClick: () => handleAccept(f), busyKey: `accept-${f.friendshipId}` }}
                   secondary={{ label: 'Decline', onClick: () => handleRemove(f), busyKey: `remove-${f.friendshipId}` }}
@@ -234,12 +215,11 @@ export function FriendsTab({
           )}
 
           {outgoing.length > 0 && (
-            <Section title={`📤 Sent (${outgoing.length})`}>
+            <Section title="Sent" count={outgoing.length}>
               {outgoing.map(f => (
                 <FriendRow
                   key={f.friendshipId}
                   friend={f}
-                  theme={theme}
                   busy={actionBusy}
                   badge="Pending"
                   secondary={{ label: 'Cancel', onClick: () => handleRemove(f), busyKey: `remove-${f.friendshipId}` }}
@@ -248,20 +228,19 @@ export function FriendsTab({
             </Section>
           )}
 
-          <Section title={`🤝 Friends (${accepted.length})`}>
+          <Section title="Friends" count={accepted.length}>
             {accepted.length === 0 ? (
-              <div className="text-sm opacity-60 py-3 text-center">
-                No friends yet. Search above to find someone!
+              <div className="text-sm text-zi-text3 py-6 px-4 text-center">
+                No friends yet. Search above to find someone you know.
               </div>
             ) : (
               accepted.map(f => (
                 <FriendRow
                   key={f.friendshipId}
                   friend={f}
-                  theme={theme}
                   busy={actionBusy}
-                  iconAction={{ label: '💬', onClick: () => setDmFriend(f), title: 'Chat' }}
-                  primary={{ label: '⚔️ Challenge', onClick: () => handleChallenge(f), busyKey: `challenge-${f.friendshipId}` }}
+                  chat={() => setDmFriend(f)}
+                  primary={{ label: 'Challenge', icon: true, onClick: () => handleChallenge(f), busyKey: `challenge-${f.friendshipId}` }}
                   secondary={{ label: 'Remove', onClick: () => handleRemove(f), busyKey: `remove-${f.friendshipId}` }}
                 />
               ))
@@ -283,83 +262,71 @@ export function FriendsTab({
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+const BTN_SOLID =
+  'zi-focus h-9 rounded-lg px-3 text-sm font-medium bg-zi-raised hover:bg-zi-raised2 disabled:opacity-50 inline-flex items-center justify-center gap-2 transition-colors';
+const BTN_QUIET =
+  'zi-focus h-9 rounded-lg px-3 text-sm text-zi-text2 hover:bg-zi-raised hover:text-zi-text disabled:opacity-40 inline-flex items-center justify-center transition-colors';
+
+function Section({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
   return (
-    <div className="mb-5">
-      <div className="text-sm font-semibold mb-2 opacity-85">{title}</div>
-      <div className="flex flex-col gap-2">{children}</div>
-    </div>
+    <section className="mb-6">
+      <h2 className="text-sm text-zi-text2 mb-2 flex items-center gap-2">
+        <span className="font-medium">{title}</span>
+        <span className="font-mono text-xs text-zi-text3 tabular-nums">{count}</span>
+      </h2>
+      <div className="rounded-xl bg-zi-surface border border-zi-line divide-y divide-zi-line overflow-hidden">
+        {children}
+      </div>
+    </section>
   );
 }
 
 function FriendRow({
-  friend, theme, busy, primary, secondary, badge, iconAction,
+  friend, busy, primary, secondary, badge, chat,
 }: {
   friend: FriendProfile;
-  theme: ReturnType<typeof useSettings>['theme'];
   busy: string | null;
-  primary?: { label: string; onClick: () => void; busyKey: string };
+  primary?: { label: string; icon?: boolean; onClick: () => void; busyKey: string };
   secondary?: { label: string; onClick: () => void; busyKey: string };
   badge?: string;
-  iconAction?: { label: string; onClick: () => void; title?: string };
+  chat?: () => void;
 }) {
   return (
-    <div
-      className="rounded-xl p-3 flex items-center gap-2"
-      style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-    >
-      <Link href={`/u/${friend.username}?from=friends`} className="shrink-0">
-        <Avatar url={friend.avatar_url} name={friend.display_name} size={42} />
+    <div className="min-h-16 py-3 px-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <Link href={`/u/${friend.username}?from=friends`} className="zi-focus rounded-full shrink-0">
+        <Avatar url={friend.avatar_url} name={friend.display_name} size={36} />
       </Link>
-      <div className="flex-1 min-w-0">
-        <Link href={`/u/${friend.username}?from=friends`} className="font-bold truncate block hover:underline">
+      <div className="flex-1 min-w-[120px]">
+        <Link href={`/u/${friend.username}?from=friends`} className="text-sm font-medium truncate block hover:underline underline-offset-2">
           {friend.display_name}
         </Link>
-        <div className="text-xs opacity-70 truncate">@{friend.username} · ★ {friend.rating}</div>
+        <div className="text-xs text-zi-text3 truncate tabular-nums">@{friend.username} · {friend.rating}</div>
       </div>
-      {badge && <span className="text-xs opacity-70 px-2 py-1 rounded-full" style={{ background: theme.buttonBg }}>{badge}</span>}
-      {iconAction && (
-        <button
-          onClick={iconAction.onClick}
-          title={iconAction.title}
-          className="rounded-lg w-9 h-9 inline-flex items-center justify-center text-base hover:scale-110 transition-transform"
-          style={{
-            background: theme.buttonBg,
-            border: `1px solid ${theme.buttonBorder}`,
-            color: theme.textPrimary,
-          }}
-        >
-          {iconAction.label}
-        </button>
-      )}
-      {primary && (
-        <button
-          onClick={primary.onClick}
-          disabled={busy === primary.busyKey}
-          className="rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 inline-flex items-center justify-center min-w-[80px]"
-          style={{
-            background: theme.buttonRotateBg,
-            border: `1px solid ${theme.buttonRotateBorder}`,
-            color: theme.buttonRotateText,
-          }}
-        >
-          {busy === primary.busyKey ? <LoadingEmojis size={12} gap={2} /> : primary.label}
-        </button>
-      )}
-      {secondary && (
-        <button
-          onClick={secondary.onClick}
-          disabled={busy === secondary.busyKey}
-          className="rounded-lg px-3 py-1.5 text-xs font-semibold opacity-70 hover:opacity-100 disabled:opacity-30"
-          style={{
-            background: theme.buttonBg,
-            border: `1px solid ${theme.buttonBorder}`,
-            color: theme.textPrimary,
-          }}
-        >
-          {busy === secondary.busyKey ? <LoadingEmojis size={12} gap={2} /> : secondary.label}
-        </button>
-      )}
+      <div className="flex items-center gap-1 ms-auto">
+        {badge && <span className="text-xs text-zi-text3 px-2">{badge}</span>}
+        {chat && (
+          <button onClick={chat} aria-label="Chat" title="Chat" className="zi-icon-btn zi-focus text-zi-text2">
+            <MessageCircle size={16} strokeWidth={1.75} aria-hidden />
+          </button>
+        )}
+        {secondary && (
+          <button onClick={secondary.onClick} disabled={busy === secondary.busyKey} className={BTN_QUIET}>
+            {busy === secondary.busyKey ? <LoadingGlyphs size={12} gap={2} /> : secondary.label}
+          </button>
+        )}
+        {primary && (
+          <button onClick={primary.onClick} disabled={busy === primary.busyKey} className={`${BTN_SOLID} min-w-[88px]`}>
+            {busy === primary.busyKey ? (
+              <LoadingGlyphs size={12} gap={2} />
+            ) : (
+              <>
+                {primary.icon && <Swords size={14} strokeWidth={1.75} aria-hidden />}
+                {primary.label}
+              </>
+            )}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

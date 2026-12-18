@@ -1,46 +1,28 @@
 'use client';
-import { useSettings } from '@/hooks/useSettings';
-import { REACTION_EMOJIS } from '@/hooks/useMatchReactions';
+import { REACTION_BAR, ReactionIcon, reactionLabel } from './Icons';
 
 interface Props {
-  onReact: (emoji: string) => void;
-  /** Disabled while spectator / send-throttled / etc. */
+  /** Fires with the reaction's wire id (its original emoji). */
+  onReact: (id: string) => void;
+  /** Disabled while spectating, throttled, etc. */
   disabled?: boolean;
 }
 
-/** Grid of emoji buttons. Tap to fire a reaction at the opponent.
- *  Layout is fluid — auto-fits as many columns as the chat panel
- *  width allows so the bar stays compact on narrow phones and
- *  spreads out on wider screens. */
+/** Row of reaction buttons under the match chat. Wraps to fit the panel. */
 export default function EmojiReactionBar({ onReact, disabled }: Props) {
-  const { theme } = useSettings();
   return (
-    <div
-      className="px-2 py-2 border-t flex flex-wrap gap-1 justify-center"
-      style={{
-        borderColor: theme.panelBorder,
-        background: 'transparent',
-      }}
-    >
-      {REACTION_EMOJIS.map(emoji => (
+    <div className="px-2 py-2 border-t border-zi-line flex flex-wrap gap-1 justify-center">
+      {REACTION_BAR.map(id => (
         <button
-          key={emoji}
+          key={id}
           type="button"
-          onClick={() => onReact(emoji)}
+          onClick={() => onReact(id)}
           disabled={disabled}
-          aria-label={`React with ${emoji}`}
-          className="rounded-lg flex items-center justify-center transition-transform hover:scale-110 active:scale-95 disabled:opacity-40"
-          style={{
-            width: 36,
-            height: 36,
-            fontSize: 20,
-            background: theme.panelBg,
-            border: `1px solid ${theme.panelBorder}`,
-            cursor: disabled ? 'not-allowed' : 'pointer',
-            lineHeight: 1,
-          }}
+          aria-label={reactionLabel(id)}
+          title={reactionLabel(id)}
+          className="zi-focus w-9 h-9 rounded-lg inline-flex items-center justify-center text-zi-text2 transition-[background-color,color,transform] hover:bg-zi-raised hover:text-zi-text active:scale-95 disabled:opacity-40"
         >
-          {emoji}
+          <ReactionIcon id={id} size={18} />
         </button>
       ))}
     </div>

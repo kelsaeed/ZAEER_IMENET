@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSettings } from '@/hooks/useSettings';
+import { Plus, ShieldCheck, Sparkles, Eye, X, Ticket, PenLine, Trash2, Save } from 'lucide-react';
 import { useUser } from '@/hooks/useUser';
 import { THEMES, type Theme } from '@/game/themes';
 import {
@@ -71,7 +72,7 @@ export default function AdminThemesPage() {
               color: theme.textPrimary,
             }}
           >
-            {isRTL ? '→' : '←'} {t('admin.themes.backToStore')}
+            {t('admin.themes.backToStore')}
           </Link>
           <button
             onClick={() => setEditing('new')}
@@ -82,11 +83,11 @@ export default function AdminThemesPage() {
               color: theme.buttonRotateText,
             }}
           >
-            ＋ {t('admin.themes.newTheme')}
+            <span className="inline-flex items-center gap-1"><Plus size={14} strokeWidth={1.75} aria-hidden />{t('admin.themes.newTheme')}</span>
           </button>
         </div>
         <h1 className="text-3xl font-extrabold mb-1" style={{ color: theme.p1Color }}>
-          🛡️ {t('admin.themes.title')}
+          <span className="inline-flex items-center gap-2"><ShieldCheck size={24} strokeWidth={1.75} aria-hidden />{t('admin.themes.title')}</span>
         </h1>
         <p className="text-sm mb-6" style={{ color: theme.textMuted }}>
           {t('admin.themes.subtitle')}
@@ -196,8 +197,8 @@ function RowCard({ row, onEdit, onChanged, setMsg, setBusy }: RowCardProps) {
             )}
             {row.is_premium && (
               <span className="text-[10px] rounded-full px-2 py-0.5"
-                style={{ background: 'linear-gradient(135deg,#fbbf24,#a78bfa)', color: '#1a0d2e' }}>
-                ✦ premium
+                style={{ background: 'var(--zi-raised)', color: 'var(--zi-gold)' }}>
+                <span className="inline-flex items-center gap-1"><Sparkles size={10} strokeWidth={1.75} aria-hidden />premium</span>
               </span>
             )}
           </div>
@@ -209,8 +210,8 @@ function RowCard({ row, onEdit, onChanged, setMsg, setBusy }: RowCardProps) {
             {effective < row.price_cents && row.price_cents > 0 && (
               <> → <strong>${(effective / 100).toFixed(2)}</strong> ({row.discount_pct}% off)</>
             )}
-            {row.free_until && <> · 🎁 free until {new Date(row.free_until).toLocaleDateString()}</>}
-            {row.decor_kind !== 'none' && <> · ✨ {row.decor_kind}</>}
+            {row.free_until && <> · free until {new Date(row.free_until).toLocaleDateString()}</>}
+            {row.decor_kind !== 'none' && <> · decor: {row.decor_kind}</>}
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -223,7 +224,7 @@ function RowCard({ row, onEdit, onChanged, setMsg, setBusy }: RowCardProps) {
               color: isPreviewing ? theme.p2Color : theme.textPrimary,
             }}
           >
-            {isPreviewing ? `✕ ${t('store.previewStop')}` : `👁 ${t('store.previewCta')}`}
+            <span className="inline-flex items-center gap-1">{isPreviewing ? <X size={14} strokeWidth={1.75} aria-hidden /> : <Eye size={14} strokeWidth={1.75} aria-hidden />}{isPreviewing ? t('store.previewStop') : t('store.previewCta')}</span>
           </button>
           <button
             onClick={() => setCodesOpen(o => !o)}
@@ -234,7 +235,7 @@ function RowCard({ row, onEdit, onChanged, setMsg, setBusy }: RowCardProps) {
               color: theme.textPrimary,
             }}
           >
-            🎟️ {t('admin.themes.codes')}
+            <span className="inline-flex items-center gap-1"><Ticket size={14} strokeWidth={1.75} aria-hidden />{t('admin.themes.codes')}</span>
           </button>
           <button
             onClick={onEdit}
@@ -245,7 +246,7 @@ function RowCard({ row, onEdit, onChanged, setMsg, setBusy }: RowCardProps) {
               color: theme.buttonRotateText,
             }}
           >
-            ✎ {t('admin.themes.edit')}
+            <span className="inline-flex items-center gap-1"><PenLine size={14} strokeWidth={1.75} aria-hidden />{t('admin.themes.edit')}</span>
           </button>
           <button
             onClick={handleDelete}
@@ -256,7 +257,7 @@ function RowCard({ row, onEdit, onChanged, setMsg, setBusy }: RowCardProps) {
               color: theme.buttonEndTurnText,
             }}
           >
-            🗑 {t('admin.themes.delete')}
+            <span className="inline-flex items-center gap-1"><Trash2 size={14} strokeWidth={1.75} aria-hidden />{t('admin.themes.delete')}</span>
           </button>
         </div>
       </div>
@@ -321,7 +322,7 @@ function CodesPanel({ themeId, setMsg, setBusy }: CodesPanelProps) {
       style={{ borderColor: theme.panelBorder, background: theme.inputBg }}
     >
       <div className="text-xs font-bold mb-2" style={{ color: theme.textPrimary }}>
-        🎟️ {t('admin.themes.codesTitle')}
+        <span className="inline-flex items-center gap-1"><Ticket size={14} strokeWidth={1.75} aria-hidden />{t('admin.themes.codesTitle')}</span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">
         <input
@@ -355,7 +356,7 @@ function CodesPanel({ themeId, setMsg, setBusy }: CodesPanelProps) {
           color: theme.buttonRotateText,
         }}
       >
-        ＋ {t('admin.themes.generateCode')}
+        <span className="inline-flex items-center gap-1"><Plus size={14} strokeWidth={1.75} aria-hidden />{t('admin.themes.generateCode')}</span>
       </button>
       <div className="mt-3 flex flex-col gap-1.5 max-h-72 overflow-y-auto">
         {codes === null && <span className="text-xs opacity-60">{t('admin.themes.loading')}</span>}
@@ -383,7 +384,7 @@ function CodesPanel({ themeId, setMsg, setBusy }: CodesPanelProps) {
               className="opacity-70 hover:opacity-100"
               title={t('admin.themes.delete')}
             >
-              🗑
+              <Trash2 size={14} strokeWidth={1.75} aria-hidden />
             </button>
           </div>
         ))}
@@ -503,7 +504,7 @@ function ThemeEditor({ initial, existingIds, onCancel, onSaved, onError, setBusy
           </h2>
           <button onClick={onCancel} className="rounded-md px-2 py-1 text-xs"
             style={{ background: theme.buttonBg, border: `1px solid ${theme.buttonBorder}`, color: theme.textPrimary }}>
-            ✕
+            <X size={14} strokeWidth={1.75} aria-hidden />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
@@ -611,7 +612,7 @@ function ThemeEditor({ initial, existingIds, onCancel, onSaved, onError, setBusy
               border: `1px solid ${theme.buttonRotateBorder}`,
               color: theme.buttonRotateText,
             }}>
-            💾 {t('admin.themes.save')}
+            <span className="inline-flex items-center gap-1"><Save size={14} strokeWidth={1.75} aria-hidden />{t('admin.themes.save')}</span>
           </button>
         </div>
       </div>
