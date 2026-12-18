@@ -1,15 +1,9 @@
 # Background music
 
-Drop a single looping track in this folder named `bg.mp3` (or `bg.ogg`).
-The audio engine (`src/lib/audio.ts`) lazily loads it when the user
-enables Music in Settings; missing file is silent.
+`bg.mp3` is composed and rendered in code by `scripts/compose-music.py`:
+a 32-bar loop in D Hijaz at 84 bpm (oud, ney, frame drum, drone). Run the
+script again after changing the score; it writes this file.
 
-Recommendations:
-- 1–3 minute loop, seamless start↔end so the loop is invisible.
-- Keep it tasteful and quiet under the SFX — the user can drop volume
-  in Settings but most won't bother.
-- Format: stereo 128–192 kbps MP3 is a good balance of size and quality.
-
-Multiple-track support (e.g. menu vs. match music) can be layered on
-later — `audio.ts` is structured so adding a second slot is one entry
-in the file map.
+The audio engine (`src/lib/audio.ts`) plays it on a gapless Web Audio
+loop when the player turns Music on. If the loop length in the script
+changes, update `MUSIC_LOOP_SECONDS` in audio.ts to match.

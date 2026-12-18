@@ -16,9 +16,10 @@
 //      oscillators, envelopes and filters tuned to feel like a
 //      board-game sound rather than a synth blip.
 //
-// Same shape for music: a /public/music/bg.mp3 is preferred, otherwise
-// we synthesise a slow ambient pad that breathes via a low-frequency
-// oscillator on the master gain.
+// Same shape for music: /public/music/bg.mp3 (composed and rendered by
+// scripts/compose-music.py) is preferred, otherwise we synthesise a slow
+// ambient pad that breathes via a low-frequency oscillator on the master
+// gain.
 //
 // All web-audio creation is gated behind the first user interaction —
 // browsers refuse to start an AudioContext until then.
@@ -33,6 +34,10 @@ const SOUND_FILES: Record<string, string> = {
 };
 
 const MUSIC_FILE = '/music/bg.mp3';
+// Length of one pass of bg.mp3, from scripts/compose-music.py (32 bars at
+// 84 bpm). An <audio loop> leaves a small gap at the seam, so the track
+// plays from a decoded buffer looped at exactly this length.
+const MUSIC_LOOP_SECONDS = 4032000 / 44100;
 
 export type SoundKind = keyof typeof SOUND_FILES;
 
@@ -363,12 +368,63 @@ function stopSynthMusic(): void {
   synthMusic = null;
 }
 
-/** Start the music loop. MP3 is preferred; falls back to the
- *  synthesised pad on 404 / autoplay block. Browsers refuse to start
- *  any audio until the page has had a user gesture; we just retry on
- *  the next call (typically the music toggle in Settings, which is
- *  itself a gesture). */
-export function startMusic(): void {
+// Gapless loop: the decoded track on a looping buffer source.
+let musicBuffer: Promise<AudioBuffer | null> | null = null;
+let bufferMusic: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+let musicWanted = false;
+
+function loadMusicBuffer(ctx: AudioContext): Promise<AudioBuffer | null> {
+  if (!musicBuffer) {
+    musicBuffer = fetch(MUSIC_FILE)
+      .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then(data => ctx.decodeAudioData(data))
+      .catch(() => null);
+  }
+  return musicBuffer;
+}
+
+/** Where the music really starts: some decoders keep the encoder's
+ *  leading silence, so skip to the first audible sample. */
+function firstSound(buf: AudioBuffer): number {
+  const ch = buf.getChannelData(0);
+  const limit = Math.min(ch.length, 8192);
+  for (let i = 0; i < limit; i++) if (Math.abs(ch[i]) > 1e-4) return i / buf.sampleRate;
+  return 0;
+}
+
+async function startBufferMusic(ctx: AudioContext): Promise<boolean> {
+  const buf = await loadMusicBuffer(ctx);
+  if (!buf) return false;
+  if (!musicWanted || bufferMusic) return true;
+  const source = ctx.createBufferSource();
+  source.buffer = buf;
+  source.loop = true;
+  const start = firstSound(buf);
+  source.loopStart = start;
+  source.loopEnd = Math.min(buf.duration, start + MUSIC_LOOP_SECONDS);
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  gain.gain.linearRampToValueAtTime(musicVolume, ctx.currentTime + 1.5);
+  source.connect(gain).connect(ctx.destination);
+  source.start(0, start);
+  bufferMusic = { source, gain };
+  return true;
+}
+
+function stopBufferMusic(): void {
+  const ctx = getCtx();
+  const m = bufferMusic;
+  bufferMusic = null;
+  if (!m || !ctx) return;
+  try {
+    m.gain.gain.cancelScheduledValues(ctx.currentTime);
+    m.gain.gain.setValueAtTime(m.gain.gain.value, ctx.currentTime);
+    m.gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.4);
+    m.source.stop(ctx.currentTime + 0.45);
+  } catch { /* already stopped */ }
+}
+
+function startElementMusic(): void {
   if (mp3MusicBroken) {
     startSynthMusic();
     return;
@@ -390,7 +446,27 @@ export function startMusic(): void {
   }
 }
 
+/** Start the music loop: the track on a gapless Web Audio loop, else an
+ *  <audio> element, else the synthesised pad. Browsers refuse to start
+ *  any audio until the page has had a user gesture; we just retry on
+ *  the next call (typically the music toggle in Settings, which is
+ *  itself a gesture). */
+export function startMusic(): void {
+  musicWanted = true;
+  const ctx = getCtx();
+  if (!ctx) {
+    startElementMusic();
+    return;
+  }
+  if (ctx.state === 'suspended') void ctx.resume().catch(() => { /* needs a gesture */ });
+  void startBufferMusic(ctx).then(ok => {
+    if (!ok && musicWanted) startElementMusic();
+  });
+}
+
 export function stopMusic(): void {
+  musicWanted = false;
+  stopBufferMusic();
   if (musicEl) {
     try { musicEl.pause(); musicEl.currentTime = 0; } catch { /* silent */ }
   }
