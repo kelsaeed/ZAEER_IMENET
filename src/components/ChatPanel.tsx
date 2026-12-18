@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSettings } from '@/hooks/useSettings';
 import Avatar from './Avatar';
+import { Bell, BellOff, SendHorizontal, X } from 'lucide-react';
 import EmojiReactionBar from './EmojiReactionBar';
 
 export interface ChatPanelMessage {
@@ -40,7 +41,7 @@ interface Props {
    *  callback fires once per tap; throttling is the parent's job
    *  (see useMatchReactions). */
   onReact?: (emoji: string) => void;
-  /** When provided, render a 🔔 / 🔕 toggle in the panel header that
+  /** When provided, render a bell / muted-bell toggle in the panel header that
    *  flips this value via setMuted. Mute affects RECEIVING peer
    *  reactions on the parent — the toggle itself is purely a UI hook
    *  into the parent's state. */
@@ -53,7 +54,7 @@ export default function ChatPanel({
   width = 320, topInset = 12, readOnly = false, readOnlyHint,
   onReact, reactionsMuted, setReactionsMuted,
 }: Props) {
-  const { theme, t } = useSettings();
+  const { t } = useSettings();
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -89,37 +90,25 @@ export default function ChatPanel({
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 24 }}
           transition={{ duration: 0.2 }}
-          className="fixed z-40 rounded-2xl shadow-2xl flex flex-col"
+          className="fixed z-40 end-3 rounded-2xl flex flex-col bg-zi-surface border border-zi-lineStrong text-zi-text shadow-[0_24px_64px_rgba(0,0,0,0.55)]"
           style={{
             top: topInset,
-            right: 12,
             width,
             maxWidth: 'calc(100vw - 24px)',
             height: `min(580px, calc(100dvh - ${topInset + 24}px))`,
-            background: theme.bgGradient,
-            border: `1px solid ${theme.panelBorder}`,
-            backdropFilter: 'blur(8px)',
-            color: theme.textPrimary,
           }}
         >
-          <div
-            className="flex items-center justify-between px-3 py-2 border-b gap-2"
-            style={{ borderColor: theme.panelBorder }}
-          >
-            <span className="font-bold text-sm truncate flex-1">{title}</span>
-            <button
-              onClick={onClose}
-              className="opacity-70 hover:opacity-100 text-base px-2 -mx-1"
-              aria-label="Close chat"
-            >
-              ✕
+          <div className="flex items-center justify-between ps-4 pe-1 h-12 border-b border-zi-line gap-2 shrink-0">
+            <span className="font-medium text-sm truncate flex-1">{title}</span>
+            <button onClick={onClose} className="zi-icon-btn" aria-label="Close chat">
+              <X size={18} strokeWidth={1.75} />
             </button>
           </div>
 
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-3 flex flex-col gap-2">
             {messages.length === 0 ? (
-              <div className="text-center text-xs opacity-60 mt-8">
-                {emptyText ?? 'Say hi 👋'}
+              <div className="text-center text-xs text-zi-text3 mt-8">
+                {emptyText ?? 'No messages yet'}
               </div>
             ) : (
               messages.map(m => {
@@ -137,15 +126,14 @@ export default function ChatPanel({
                     <div
                       className="rounded-2xl px-3 py-1.5 text-sm max-w-[75%] break-words"
                       style={{
-                        background: mine ? theme.p1AccentBg : theme.panelBg,
-                        border: `1px solid ${mine ? theme.p1AccentBorder : theme.panelBorder}`,
-                        color: theme.textPrimary,
-                        borderBottomRightRadius: mine ? 4 : undefined,
-                        borderBottomLeftRadius: !mine ? 4 : undefined,
+                        background: mine ? 'var(--zi-raised-2)' : 'var(--zi-raised)',
+                        color: 'var(--zi-text)',
+                        borderEndEndRadius: mine ? 4 : undefined,
+                        borderEndStartRadius: !mine ? 4 : undefined,
                       }}
                     >
                       {!mine && (
-                        <div className="text-[10px] opacity-60 mb-0.5">
+                        <div className="text-[11px] text-zi-text3 mb-0.5">
                           {m.sender_name ?? 'Player'}
                         </div>
                       )}
@@ -158,14 +146,7 @@ export default function ChatPanel({
           </div>
 
           {err && (
-            <div
-              className="text-xs px-3 py-1.5 mx-2 mb-1 rounded"
-              style={{
-                background: 'rgba(220,38,38,0.15)',
-                border: '1px solid rgba(220,38,38,0.4)',
-                color: '#fecaca',
-              }}
-            >
+            <div className="text-xs px-3 py-2 mx-2 mb-1 rounded-lg bg-zi-raised text-zi-negative">
               {err}
             </div>
           )}
@@ -178,26 +159,18 @@ export default function ChatPanel({
           )}
 
           {readOnly ? (
-            <div
-              className="px-3 py-2 text-xs opacity-70 border-t text-center"
-              style={{ borderColor: theme.panelBorder }}
-            >
+            <div className="px-3 py-3 text-xs text-zi-text3 border-t border-zi-line text-center">
               {readOnlyHint ?? 'Read-only.'}
             </div>
           ) : (
-            <form onSubmit={submit} className="flex gap-2 p-2 border-t items-center" style={{ borderColor: theme.panelBorder }}>
+            <form onSubmit={submit} className="flex gap-1 p-2 border-t border-zi-line items-center">
               <input
                 type="text"
                 value={body}
                 onChange={e => setBody(e.target.value)}
                 placeholder="Message…"
                 maxLength={500}
-                className="flex-1 rounded-lg px-3 py-1.5 text-sm"
-                style={{
-                  background: theme.inputBg,
-                  color: theme.inputText,
-                  border: `1px solid ${theme.buttonBorder}`,
-                }}
+                className="zi-focus flex-1 min-w-0 h-10 rounded-lg px-3 text-sm bg-zi-raised text-zi-text placeholder:text-zi-text3"
               />
               {/* Mute toggle for inbound peer reactions. Sits next to
                   Send so it's always within thumb reach during play.
@@ -207,13 +180,7 @@ export default function ChatPanel({
                 <button
                   type="button"
                   onClick={() => setReactionsMuted(!reactionsMuted)}
-                  className="rounded-lg px-2 py-1.5 text-base"
-                  style={{
-                    background: theme.inputBg,
-                    border: `1px solid ${theme.buttonBorder}`,
-                    color: theme.textPrimary,
-                    opacity: reactionsMuted ? 0.6 : 1,
-                  }}
+                  className="zi-icon-btn"
                   aria-label={reactionsMuted
                     ? t('reactions.unmuteHint')
                     : t('reactions.muteHint')}
@@ -222,21 +189,16 @@ export default function ChatPanel({
                     : t('reactions.muteHint')}
                   aria-pressed={reactionsMuted}
                 >
-                  {reactionsMuted ? '🔕' : '🔔'}
+                  {reactionsMuted ? <BellOff size={18} strokeWidth={1.75} /> : <Bell size={18} strokeWidth={1.75} />}
                 </button>
               )}
               <button
                 type="submit"
                 disabled={!body.trim() || sending}
-                className="rounded-lg px-3 py-1.5 text-sm font-bold disabled:opacity-40"
-                style={{
-                  background: theme.buttonRotateBg,
-                  border: `1px solid ${theme.buttonRotateBorder}`,
-                  color: theme.buttonRotateText,
-                }}
+                className="zi-focus w-10 h-10 shrink-0 rounded-lg inline-flex items-center justify-center transition-colors bg-zi-bone text-zi-ink hover:bg-zi-text disabled:bg-zi-raised disabled:text-zi-text3"
                 aria-label="Send"
               >
-                ➤
+                <SendHorizontal size={18} strokeWidth={1.75} className="rtl:-scale-x-100" />
               </button>
             </form>
           )}

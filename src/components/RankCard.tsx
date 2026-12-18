@@ -1,69 +1,46 @@
 'use client';
-import { useSettings } from '@/hooks/useSettings';
 import { rankFor } from '@/game/ranks';
+import { RankIcon } from './Icons';
 
-/** Profile card: the player's rank tier + a progress bar toward the next tier.
- *  Turns the raw ELO number into a visible sense of progression. */
+/** Profile card: the player's rank tier and progress toward the next one. */
 export default function RankCard({
-  rating,
-  wins,
-  losses,
-  draws,
-}: {
-  rating: number;
-  wins: number;
-  losses: number;
-  draws: number;
-}) {
-  const { theme } = useSettings();
+  rating, wins, losses, draws,
+}: { rating: number; wins: number; losses: number; draws: number }) {
   const { tier, next, progress, toNext } = rankFor(rating);
   const total = wins + losses + draws;
   const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
 
   return (
-    <div
-      className="rounded-xl p-4 mb-5"
-      style={{
-        background: `linear-gradient(135deg, color-mix(in srgb, ${theme.p1Color} 12%, ${theme.panelBg}), ${theme.panelBg})`,
-        border: `1px solid ${theme.p1AccentBorder}`,
-      }}
-    >
-      <div className="flex items-center gap-3 mb-3">
-        <span className="text-3xl shrink-0" aria-hidden>{tier.emoji}</span>
+    <div className="rounded-xl p-5 mb-5 bg-zi-surface border border-zi-line">
+      <div className="flex items-center gap-3">
+        <span className="w-11 h-11 rounded-lg bg-zi-raised inline-flex items-center justify-center shrink-0 text-zi-gold">
+          <RankIcon icon={tier.icon} size={22} />
+        </span>
         <div className="min-w-0 flex-1">
-          <div className="font-extrabold text-lg truncate" style={{ color: theme.p1Color }}>{tier.label}</div>
-          <div className="text-xs opacity-75 truncate">
-            ★ {rating} · {total} game{total === 1 ? '' : 's'}{total > 0 ? ` · ${winRate}% win` : ''}
+          <div className="text-lg font-medium truncate">{tier.label}</div>
+          <div className="font-mono text-xs text-zi-text3 tabular-nums truncate">
+            {rating} rating · {total} {total === 1 ? 'game' : 'games'}{total > 0 ? ` · ${winRate}% won` : ''}
           </div>
         </div>
       </div>
 
       {next ? (
-        <>
-          <div className="flex items-center justify-between text-xs opacity-80 mb-1">
-            <span>{tier.emoji} {tier.label}</span>
-            <span className="font-semibold" style={{ color: theme.p1Color }}>
-              {toNext} pts to {next.emoji} {next.label}
+        <div className="mt-4">
+          <div className="flex items-center justify-between text-xs mb-2">
+            <span className="text-zi-text3">{tier.label}</span>
+            <span className="text-zi-text2 inline-flex items-center gap-1.5">
+              <span className="font-mono tabular-nums">{toNext}</span> to {next.label}
             </span>
           </div>
-          <div
-            className="h-2.5 rounded-full overflow-hidden"
-            style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}` }}
-          >
+          <div className="h-1.5 rounded-full overflow-hidden bg-zi-raised2">
             <div
-              className="h-full rounded-full"
-              style={{
-                width: `${Math.round(progress * 100)}%`,
-                background: `linear-gradient(90deg, ${theme.p1Color}, ${theme.selectedRing})`,
-                transition: 'width 0.8s ease-out',
-              }}
+              className="h-full rounded-full bg-zi-gold transition-transform duration-700 origin-left rtl:origin-right"
+              style={{ transform: `scaleX(${Math.max(0.02, progress)})`, transitionTimingFunction: 'var(--zi-ease)' }}
             />
           </div>
-        </>
-      ) : (
-        <div className="text-sm font-semibold" style={{ color: theme.p1Color }}>
-          👑 Top rank reached — defend the throne!
         </div>
+      ) : (
+        <div className="mt-4 text-sm text-zi-text2">Top rank reached</div>
       )}
     </div>
   );

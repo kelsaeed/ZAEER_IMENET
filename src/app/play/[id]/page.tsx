@@ -13,15 +13,20 @@ import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { useGameAudio } from '@/hooks/useGameAudio';
 import { PlayerThemesProvider } from '@/hooks/usePlayerThemes';
 import SplitBackground from '@/components/SplitBackground';
-import AuthBadge from '@/components/AuthBadge';
-import NotificationBell from '@/components/NotificationBell';
-import LoadingEmojis from '@/components/LoadingEmojis';
+import TopBar from '@/components/TopBar';
+import ReviewChip from '@/components/ReviewChip';
+import { PieceToken } from '@/components/PieceArt';
+import { inkOn } from '@/game/themes';
+import { usePlayerThemes } from '@/hooks/usePlayerThemes';
+import {
+  ArrowLeft, Check, Circle, CircleCheck, Copy, Eye, Home, RotateCcw, Trophy, X,
+} from 'lucide-react';
+import LoadingGlyphs from '@/components/LoadingGlyphs';
 import Avatar from '@/components/Avatar';
 import { markGameNotificationsRead } from '@/lib/supabase/notifications';
 import { earnedFromOnlineWin } from '@/game/achievements';
 import { unlock } from '@/lib/achievements';
 import type { Player } from '@/game/types';
-import type { Theme } from '@/game/themes';
 
 /** Smooth-scroll to the rotation/end-turn buttons in GameHUD. Mirrors
  *  the helper in app/page.tsx — the on-board <RotationHint/> arrow
@@ -41,7 +46,6 @@ function scrollToRotationSection() {
 const GameBoard = dynamic(() => import('@/components/GameBoard'), { ssr: false });
 const GameHUD = dynamic(() => import('@/components/GameHUD'), { ssr: false });
 const MatchChat = dynamic(() => import('@/components/MatchChat'), { ssr: false });
-const SettingsPanel = dynamic(() => import('@/components/SettingsPanel'), { ssr: false });
 const OpponentMenu = dynamic(() => import('@/components/OpponentMenu'), { ssr: false });
 const AchievementToast = dynamic(() => import('@/components/AchievementToast'), { ssr: false });
 
@@ -50,20 +54,19 @@ export default function OnlineGamePage() {
   const params = useParams<{ id: string }>();
   const gameId = params?.id ?? null;
   const { user, profile, loading: userLoading } = useUser();
-  const { theme, themeId, isRTL } = useSettings();
+  const { themeId, isRTL, t } = useSettings();
   // Responsive board sizing — same math as the local board, with a taller
   // mobile vertical reserve for the resign/chat float buttons near the bottom.
   // layout:true measures before paint to avoid the CLS reflow on mobile.
   const cellSize = useResponsiveCellSize((vw, vh) => {
     const sideBySide = vw >= 1024;
-    const padX = vw < 380 ? 6 : vw < 640 ? 12 : sideBySide ? 12 : 20;
-    const hudReserve = sideBySide
-      ? Math.max(11 * 16, Math.min(20 * 16, Math.floor(vw * 0.15)))
-      : 0;
-    const flexGap = sideBySide ? 12 : 0;
-    const widthBudget = vw - padX * 2 - hudReserve - flexGap;
+    const padX = vw < 380 ? 8 : vw < 640 ? 12 : sideBySide ? 24 : 20;
+    // .zi-hud is 18rem on lg+, plus the 24px gap to the board.
+    const hudReserve = sideBySide ? 18 * 16 + 24 : 0;
+    const widthBudget = vw - padX * 2 - hudReserve;
     const maxFromW = Math.floor(widthBudget / BOARD_SPAN_CELLS);
-    const padY = sideBySide ? 56 : 140;
+    // 56px top bar; phones also keep room for the chat button.
+    const padY = sideBySide ? 56 + 32 : 56 + 84;
     const maxFromH = Math.floor((vh - padY) / BOARD_SPAN_CELLS);
     const minCell = vw < 360 ? 14 : 16;
     const maxCell = sideBySide
@@ -71,7 +74,6 @@ export default function OnlineGamePage() {
       : 60;
     return Math.max(minCell, Math.min(maxCell, maxFromW, maxFromH));
   }, { initial: 42, layout: true });
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [winDismissed, setWinDismissed] = useState(false);
   // Achievements freshly unlocked this session (online win) — drives the toast.
   const [newAchievements, setNewAchievements] = useState<string[]>([]);
@@ -89,7 +91,6 @@ export default function OnlineGamePage() {
     state,
     myPlayerNumber,
     opponent,
-    isPlaying,
     isMyTurn,
     viewingHistoryIndex,
     clickCell,
@@ -176,11 +177,8 @@ export default function OnlineGamePage() {
   // Loading / error / not-a-player gates.
   if (userLoading || loading) {
     return (
-      <main
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: theme.bgGradient, color: theme.textPrimary }}
-      >
-        <LoadingEmojis size={28} />
+      <main className="min-h-screen flex items-center justify-center bg-zi-bg" style={{ minHeight: '100dvh' }}>
+        <LoadingGlyphs size={20} />
       </main>
     );
   }
@@ -193,27 +191,14 @@ export default function OnlineGamePage() {
   // the Realtime echo briefly returns a partial row.
   if (error && !game) {
     return (
-      <main
-        className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: theme.bgGradient, color: theme.textPrimary }}
-      >
-        <div className="max-w-sm text-center">
-          <div className="text-4xl mb-3">😕</div>
-          <div className="font-bold mb-1">Game not found</div>
-          <div className="text-sm opacity-70 mb-4">{error}</div>
-          <Link
-            href="/play"
-            className="rounded-lg px-4 py-2 inline-block font-semibold"
-            style={{
-              background: theme.buttonRotateBg,
-              border: `1px solid ${theme.buttonRotateBorder}`,
-              color: theme.buttonRotateText,
-            }}
-          >
-            ← Back to lobby
-          </Link>
-        </div>
-      </main>
+      <StateCard>
+        <h1 className="text-lg font-medium">Game not found</h1>
+        <p className="mt-2 text-sm text-zi-text2">{error}</p>
+        <Link href="/play" className="zi-focus mt-5 h-10 px-4 rounded-lg inline-flex items-center gap-2 text-sm font-medium transition-colors bg-zi-raised text-zi-text hover:bg-zi-raised2">
+          <ArrowLeft size={16} strokeWidth={1.75} className="rtl:-scale-x-100" />
+          Back to lobby
+        </Link>
+      </StateCard>
     );
   }
   if (!game || !state) {
@@ -221,11 +206,8 @@ export default function OnlineGamePage() {
     // (e.g. between a Realtime UPDATE event and our re-fetch). Show
     // the loading screen — never the "not found" error.
     return (
-      <main
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: theme.bgGradient, color: theme.textPrimary }}
-      >
-        <LoadingEmojis size={26} />
+      <main className="min-h-screen flex items-center justify-center bg-zi-bg" style={{ minHeight: '100dvh' }}>
+        <LoadingGlyphs size={20} />
       </main>
     );
   }
@@ -234,7 +216,6 @@ export default function OnlineGamePage() {
   if (game.status === 'waiting') {
     return (
       <WaitingRoom
-        theme={theme}
         isHost={game.player1_id === user.id}
         inviteCode={game.invite_code}
       />
@@ -246,166 +227,104 @@ export default function OnlineGamePage() {
 
   const won = game.status === 'finished' || game.status === 'abandoned';
   const winner = game.winner_id === game.player1_id ? 1 : game.winner_id === game.player2_id ? 2 : null;
+  const myName = profile?.display_name ?? 'You';
+  const opponentName = opponent?.display_name ?? 'Opponent';
+  const p1Name = myPlayerNumber === 1 ? myName : myPlayerNumber === 2 ? opponentName : undefined;
+  const p2Name = myPlayerNumber === 2 ? myName : myPlayerNumber === 1 ? opponentName : undefined;
 
-  // Player ribbon — rendered both inline (mobile) and inside the top bar
-  // (desktop). Computing the element once keeps the two render sites in
-  // sync without forcing a re-layout when the viewport crosses lg.
-  const ribbon = (
-    <PlayerRibbon
-      theme={theme}
-      reviewing={reviewing}
-      viewingHistoryIndex={viewingHistoryIndex}
-      historyLength={state.history.length}
-      isSpectator={isSpectator}
-      won={won}
-      isMyTurn={isMyTurn}
-      isPlaying={isPlaying}
-      currentPlayer={state.currentPlayer}
-      opponent={opponent}
-      myPlayerNumber={myPlayerNumber}
-      profile={profile}
-      game={game}
-      onOpenOpponentMenu={(x, y) => setOpponentMenu({ x, y, mode: 'compact' })}
-    />
+  const status = isSpectator && !won
+    ? 'Spectating'
+    : !won && !isMyTurn && !isSpectator
+      ? `Waiting for ${opponentName}`
+      : null;
+  const hasSeries = game.series_p1_wins + game.series_p2_wins > 0;
+
+  const context = (
+    <span className="inline-flex items-center gap-3 min-w-0">
+      {!isSpectator && opponent?.id ? (
+        <button
+          type="button"
+          onClick={e => setOpponentMenu({ x: e.clientX, y: e.clientY, mode: 'compact' })}
+          className="zi-focus inline-flex items-center gap-2 min-w-0 h-9 -my-1 px-2 -mx-2 rounded-lg text-zi-text transition-colors hover:bg-zi-raised"
+          title={opponentName}
+        >
+          <Avatar url={opponent.avatar_url ?? null} name={opponentName} size={22} accent={myPlayerNumber === 1 ? 'p2' : 'p1'} />
+          <span className="truncate max-w-[9rem]">vs {opponentName}</span>
+        </button>
+      ) : (
+        <span className="truncate">{p1Name && p2Name ? `${p1Name} vs ${p2Name}` : 'Match'}</span>
+      )}
+      {status && <span className="hidden sm:inline text-zi-text3 truncate">{status}</span>}
+      {hasSeries && (
+        <span className="font-mono text-xs text-zi-text3 tabular-nums shrink-0" title="Series score">
+          {game.series_p1_wins}–{game.series_p2_wins}
+        </span>
+      )}
+    </span>
   );
 
   return (
     <PlayerThemesProvider p1ThemeId={p1ThemeId} p2ThemeId={p2ThemeId}>
     <main
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="min-h-screen w-full max-w-full flex flex-col lg:flex-row items-center lg:items-start justify-center lg:justify-center gap-2 lg:gap-3 px-2 sm:px-3 lg:px-2 py-2 sm:py-3 lg:py-1 pt-16 lg:pt-12 overflow-x-hidden overflow-y-auto box-border"
-      style={{
-        minHeight: '100dvh',
-        color: theme.textPrimary,
-      }}
+      className="w-full max-w-full flex flex-col overflow-x-hidden box-border text-zi-text"
+      style={{ minHeight: '100dvh' }}
     >
-      {/* Page background — splits into the two chosen player themes
-          when both players have picked one, falls back to the viewer's
-          single gradient when only one is known. */}
       <SplitBackground />
-      {/* Top corner buttons (settings on one side, bell + auth on the
-          other). On lg+ the player ribbon sits centred between them on
-          the same fixed top row — so the board can sit higher and there's
-          no second header line eating vertical space. */}
-      <button
-        onClick={() => setSettingsOpen(true)}
-        aria-label="Open settings"
-        className="fixed top-3 z-30 rounded-full text-xl flex items-center justify-center transition-transform hover:scale-110"
-        style={{
-          [isRTL ? 'right' : 'left']: 12,
-          width: 40, height: 40,
-          background: theme.panelBg,
-          border: `1px solid ${theme.panelBorder}`,
-          color: theme.textPrimary,
-        } as React.CSSProperties}
-      >
-        ⚙️
-      </button>
-      <div className="hidden lg:flex fixed top-3 left-1/2 -translate-x-1/2 z-30">
-        {ribbon}
-      </div>
-      <div
-        className="fixed top-3 z-30 flex items-center gap-2"
-        style={{ [isRTL ? 'left' : 'right']: 12 } as React.CSSProperties}
-      >
-        <NotificationBell />
-        <AuthBadge side={isRTL ? 'left' : 'right'} />
-      </div>
+      <TopBar brandHref="/play" context={context} />
 
-      <div className="flex flex-col gap-2 sm:gap-3 items-center lg:shrink-0 lg:gap-0 relative">
-        {/* Mobile-only ribbon: in-flow above the board. On lg+ the same
-            ribbon lives in the top bar (rendered above) so the board can
-            occupy the full vertical space. */}
-        <div className="lg:hidden">{ribbon}</div>
-        {/* Reserve the board's eventual footprint up-front so the
-            dynamic GameBoard chunk can paint into a pre-sized box.
-            Sizing is driven by a viewport-based CSS class (zi-board-
-            reserve in globals.css) rather than inline JS state, so
-            the SSR-rendered HTML and the post-hydration version use
-            the same reservation. Inline JS sizing left a window
-            between SSR paint (cellSize=42 default) and the
-            useLayoutEffect's real cellSize where Lighthouse logged
-            a 0.13 CLS shift. */}
-        <div className="flex flex-col items-center zi-board-reserve">
-        <GameBoard
+      <div className="flex-1 w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 px-2 sm:px-3 lg:px-6 pt-1 lg:pt-2 pb-24 lg:pb-4">
+        <div className="relative flex flex-col items-center lg:shrink-0">
+          {/* Reserve the board's footprint up front (zi-board-reserve in
+              globals.css) so the dynamic GameBoard chunk paints into a
+              pre-sized box and the page does not shift. */}
+          <div className="flex flex-col items-center zi-board-reserve">
+            <GameBoard
+              state={displayState!}
+              cellSize={cellSize}
+              // Player 2 sees the board turned so their pieces sit at the
+              // bottom, like sitting at their own side of a real table.
+              flip={myPlayerNumber === 2}
+              onCellClick={isSpectator ? () => {} : clickCell}
+              rotationHintAt={
+                state.canRotate && state.phase === 'playing' && isMyTurn && state.selectedPieceId
+                  ? (() => {
+                      const ant = state.pieces.find(
+                        p => p.id === state.selectedPieceId && p.type === 'ant',
+                      );
+                      return ant ? { row: ant.row, col: ant.col } : null;
+                    })()
+                  : null
+              }
+              onRotationHintClick={scrollToRotationSection}
+            />
+          </div>
+          {reviewing && <ReviewChip turn={viewingHistoryIndex! + 1} total={state.history.length} />}
+        </div>
+
+        <GameHUD
           state={displayState!}
-          cellSize={cellSize}
-          // Flip the board for player 2 so their own pieces sit at the
-          // bottom — each player views the match from their own side, like
-          // a physical board. Spectators keep player 1's orientation.
-          flip={myPlayerNumber === 2}
-          onCellClick={isSpectator ? () => {} : clickCell}
-          rotationHintAt={
-            state.canRotate && state.phase === 'playing' && isMyTurn && state.selectedPieceId
-              ? (() => {
-                  const ant = state.pieces.find(
-                    p => p.id === state.selectedPieceId && p.type === 'ant',
-                  );
-                  return ant ? { row: ant.row, col: ant.col } : null;
-                })()
-              : null
-          }
-          onRotationHintClick={scrollToRotationSection}
+          reviewing={reviewing}
+          historyIndex={viewingHistoryIndex}
+          historyLength={state.history.length}
+          viewerPlayer={myPlayerNumber}
+          p1Name={p1Name}
+          p2Name={p2Name}
+          onMainMenu={() => router.push('/play')}
+          onRestartMatch={resign}
+          exitLabel={t('hud.lobby')}
+          restartKind={isSpectator || won ? 'none' : 'resign'}
+          onRotateTo={rotateAntTo}
+          onEndTurn={endTurn}
+          onSwitchToShieldedPiece={switchToShieldedPiece}
+          onSwitchToShieldingButterfly={switchToShieldingButterfly}
+          onHistoryBack={historyBack}
+          onHistoryForward={historyForward}
+          onHistoryToLive={historyToLive}
+          onHistoryJumpTo={historyJumpTo}
         />
-        </div>
       </div>
 
-      <GameHUD
-        state={displayState!}
-        reviewing={reviewing}
-        historyIndex={viewingHistoryIndex}
-        historyLength={state.history.length}
-        // Name the turn banner: "Your Turn" for the local player, the
-        // opponent's name on their turn — clearer than "Player 1/2".
-        // Spectators (myPlayerNumber === null) get no names → generic label.
-        viewerPlayer={myPlayerNumber}
-        p1Name={myPlayerNumber === 1 ? (profile?.display_name ?? 'You') : myPlayerNumber === 2 ? (opponent?.display_name ?? undefined) : undefined}
-        p2Name={myPlayerNumber === 2 ? (profile?.display_name ?? 'You') : myPlayerNumber === 1 ? (opponent?.display_name ?? undefined) : undefined}
-        onMainMenu={() => router.push('/play')}
-        onRestartMatch={resign}
-        onRotateTo={rotateAntTo}
-        onEndTurn={endTurn}
-        onSwitchToShieldedPiece={switchToShieldedPiece}
-        onSwitchToShieldingButterfly={switchToShieldingButterfly}
-        onHistoryBack={historyBack}
-        onHistoryForward={historyForward}
-        onHistoryToLive={historyToLive}
-        onHistoryJumpTo={historyJumpTo}
-      />
-
-      {/* Resign button — bottom of HUD on mobile, floating on desktop */}
-      {!isSpectator && !won && (
-        <button
-          onClick={resign}
-          className="fixed bottom-4 z-20 rounded-full px-4 py-2 text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity"
-          style={{
-            [isRTL ? 'right' : 'left']: 12,
-            background: theme.buttonEndTurnBg,
-            border: `1px solid ${theme.buttonEndTurnBorder}`,
-            color: theme.buttonEndTurnText,
-          } as React.CSSProperties}
-        >
-          🏳️ Resign
-        </button>
-      )}
-
-      {/* Series score chip */}
-      {(game.series_p1_wins + game.series_p2_wins > 0) && (
-        <div
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 rounded-full px-4 py-1.5 text-sm font-bold flex items-center gap-2"
-          style={{
-            background: theme.panelBg,
-            border: `1px solid ${theme.panelBorder}`,
-            color: theme.textPrimary,
-          }}
-        >
-          <span style={{ color: theme.p1Color }}>{game.series_p1_wins}</span>
-          <span className="opacity-50 text-xs">— series —</span>
-          <span style={{ color: theme.p2Color }}>{game.series_p2_wins}</span>
-        </div>
-      )}
-
-      {/* Win modal with rematch (winner sees Victory, loser sees Defeat) */}
       {won && winner !== null && !winDismissed && (
         <RematchModal
           winner={winner}
@@ -416,29 +335,22 @@ export default function OnlineGamePage() {
           onReady={toggleReady}
           onLeave={() => router.push('/play')}
           onDismiss={() => setWinDismissed(true)}
-          theme={theme}
-          opponentName={opponent?.display_name ?? 'Opponent'}
+          opponentName={opponentName}
+          winnerName={winner === 1 ? p1Name : p2Name}
         />
       )}
       {won && winner !== null && winDismissed && (
         <button
           onClick={() => setWinDismissed(false)}
-          className="fixed bottom-24 z-30 rounded-full px-4 py-2 font-bold text-sm shadow-lg"
-          style={{
-            [isRTL ? 'left' : 'right']: 16,
-            background: theme.p1AccentBg,
-            border: `1px solid ${theme.p1AccentBorder}`,
-            color: theme.p1Color,
-          } as React.CSSProperties}
+          className="fixed bottom-24 end-4 z-30 h-10 px-4 rounded-lg inline-flex items-center gap-2 text-sm font-medium transition-colors bg-zi-surface border border-zi-lineStrong text-zi-text hover:bg-zi-raised shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
         >
-          🏆 Result
+          <Trophy size={16} strokeWidth={1.75} className="text-zi-gold" aria-hidden />
+          {t('win.viewResult')}
         </button>
       )}
 
-      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
-
-      {/* Opponent menu — small popover on opponent-chip tap, expandable to
-          a full-screen profile modal with head-to-head record. */}
+      {/* Opponent menu: a small popover from the top bar, expandable to a
+          full profile with the head-to-head record. */}
       <OpponentMenu
         open={!!opponentMenu && !!opponent?.id}
         initialMode={opponentMenu?.mode ?? 'compact'}
@@ -446,12 +358,11 @@ export default function OnlineGamePage() {
         onClose={() => setOpponentMenu(null)}
         opponentId={opponent?.id ?? null}
         opponentUsername={opponent?.username ?? null}
-        opponentName={opponent?.display_name ?? 'Opponent'}
+        opponentName={opponentName}
         opponentAvatarUrl={opponent?.avatar_url ?? null}
         gameId={gameId}
       />
 
-      {/* In-match chat (floating button + slide-in drawer) */}
       {gameId && <MatchChat gameId={gameId} spectator={isSpectator} />}
 
       <AchievementToast ids={newAchievements} onDone={() => setNewAchievements([])} />
@@ -460,245 +371,58 @@ export default function OnlineGamePage() {
   );
 }
 
-/** Pre-match lobby shown while player 1 waits for an opponent to join.
- *  Owns its own copy-feedback state since nothing else needs it. */
-function WaitingRoom({
-  theme,
-  isHost,
-  inviteCode,
-}: {
-  theme: Theme;
-  isHost: boolean;
-  inviteCode: string | null;
-}) {
-  const [inviteCopied, setInviteCopied] = useState(false);
+/** Centred stone card used by the loading, error and waiting states. */
+function StateCard({ children }: { children: React.ReactNode }) {
   return (
-    <main
-      className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: theme.bgGradient, color: theme.textPrimary }}
-    >
+    <main className="min-h-screen flex items-center justify-center px-4 bg-zi-bg text-zi-text" style={{ minHeight: '100dvh' }}>
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="max-w-md w-full rounded-2xl p-6 text-center"
-        style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        className="max-w-sm w-full rounded-2xl p-6 text-center bg-zi-surface border border-zi-line"
       >
-        <div className="text-3xl mb-2">⏳</div>
-        <h1 className="text-xl font-extrabold mb-1" style={{ color: theme.p1Color }}>
-          Waiting for opponent…
-        </h1>
-        <div className="mt-3 mb-5">
-          <LoadingEmojis size={28} />
-        </div>
-        {isHost && inviteCode && (
-          <>
-            <div className="text-sm opacity-80 mb-2">Share this code with a friend:</div>
-            <div
-              className="font-mono font-extrabold text-3xl tracking-widest mb-4"
-              style={{ color: theme.p1Color, letterSpacing: '0.4em' }}
-            >
-              {inviteCode}
-            </div>
-            <motion.button
-              onClick={() => {
-                navigator.clipboard?.writeText(inviteCode);
-                setInviteCopied(true);
-                setTimeout(() => setInviteCopied(false), 1800);
-              }}
-              whileTap={{ scale: 0.94 }}
-              animate={inviteCopied ? { scale: [1, 1.06, 1] } : { scale: 1 }}
-              transition={{ duration: 0.4 }}
-              className="rounded-lg px-4 py-2 text-sm font-bold mb-4 inline-flex items-center gap-1.5"
-              style={{
-                background: inviteCopied ? theme.p1Color : theme.buttonRotateBg,
-                border: `1px solid ${inviteCopied ? theme.p1Color : theme.buttonRotateBorder}`,
-                color: inviteCopied ? '#000' : theme.buttonRotateText,
-                transition: 'background 200ms, color 200ms, border-color 200ms',
-              }}
-            >
-              {inviteCopied ? <>✓ Copied!</> : <>📋 Copy code</>}
-            </motion.button>
-          </>
-        )}
-        <div className="flex gap-2 justify-center mt-2">
-          <Link
-            href="/play"
-            className="rounded-lg px-3 py-1.5 text-sm font-semibold"
-            style={{
-              background: theme.buttonBg,
-              border: `1px solid ${theme.buttonBorder}`,
-              color: theme.textPrimary,
-            }}
-          >
-            ← Lobby
-          </Link>
-        </div>
+        {children}
       </motion.div>
     </main>
   );
 }
 
-/** The two-player ribbon (both chips + status pill) shown above the
- *  board. Rendered at two responsive sites from one element — see the
- *  `ribbon` variable in OnlineGamePage. */
-function PlayerRibbon({
-  theme,
-  reviewing,
-  viewingHistoryIndex,
-  historyLength,
-  isSpectator,
-  won,
-  isMyTurn,
-  isPlaying,
-  currentPlayer,
-  opponent,
-  myPlayerNumber,
-  profile,
-  game,
-  onOpenOpponentMenu,
-}: {
-  theme: Theme;
-  reviewing: boolean;
-  viewingHistoryIndex: number | null;
-  historyLength: number;
-  isSpectator: boolean;
-  won: boolean;
-  isMyTurn: boolean;
-  isPlaying: boolean;
-  currentPlayer: Player;
-  opponent: ReturnType<typeof useOnlineGame>['opponent'];
-  myPlayerNumber: ReturnType<typeof useOnlineGame>['myPlayerNumber'];
-  profile: ReturnType<typeof useUser>['profile'];
-  game: NonNullable<ReturnType<typeof useOnlineGame>['game']>;
-  onOpenOpponentMenu: (x: number, y: number) => void;
-}) {
-  const statusInfo: { icon: string; text: string; tone: 'muted' | 'accent' } | null =
-    reviewing
-      ? { icon: '⏪', text: `Reviewing ${viewingHistoryIndex! + 1}/${historyLength}`, tone: 'accent' }
-      : isSpectator && !won
-      ? { icon: '👀', text: 'Spectating', tone: 'accent' }
-      : !isMyTurn && !won && !isSpectator
-      ? { icon: '⏳', text: `Waiting for ${opponent?.display_name ?? 'opponent'}…`, tone: 'muted' }
-      : null;
+/** Pre-match lobby shown while player 1 waits for an opponent to join. */
+function WaitingRoom({ isHost, inviteCode }: { isHost: boolean; inviteCode: string | null }) {
+  const [inviteCopied, setInviteCopied] = useState(false);
   return (
-    <div
-      className="flex items-center gap-1 sm:gap-2 px-2 py-1 rounded-full text-xs sm:text-sm shadow-sm"
-      style={{
-        background: theme.panelBg,
-        border: `1px solid ${theme.panelBorder}`,
-        color: theme.textPrimary,
-        maxWidth: 'calc(100vw - 24px)',
-      }}
-    >
-      <PlayerChip
-        name={myPlayerNumber === 1 ? (profile?.display_name ?? 'You') : (game.player1_id ? (opponent?.display_name ?? 'P1') : '…')}
-        avatarUrl={myPlayerNumber === 1 ? (profile?.avatar_url ?? null) : (opponent?.avatar_url ?? null)}
-        color={theme.p1Color}
-        isYou={myPlayerNumber === 1}
-        isTurn={currentPlayer === 1 && isPlaying}
-        accent="p1"
-        // Player 1's chip is clickable when it's the OPPONENT (i.e. I'm
-        // sitting as player 2 in this match). Spectators don't have an
-        // opponent context, so we don't surface the menu for them.
-        onOpenMenu={
-          myPlayerNumber === 2 && opponent?.id
-            ? (e) => onOpenOpponentMenu(e.clientX, e.clientY)
-            : undefined
-        }
-      />
-      <span className="opacity-40 text-[10px] sm:text-xs px-0.5">vs</span>
-      <PlayerChip
-        name={myPlayerNumber === 2 ? (profile?.display_name ?? 'You') : (game.player2_id ? (opponent?.display_name ?? 'P2') : '…')}
-        avatarUrl={myPlayerNumber === 2 ? (profile?.avatar_url ?? null) : (opponent?.avatar_url ?? null)}
-        color={theme.p2Color}
-        isYou={myPlayerNumber === 2}
-        isTurn={currentPlayer === 2 && isPlaying}
-        accent="p2"
-        onOpenMenu={
-          myPlayerNumber === 1 && opponent?.id
-            ? (e) => onOpenOpponentMenu(e.clientX, e.clientY)
-            : undefined
-        }
-      />
-      {statusInfo && (
-        <span
-          className="inline-flex items-center gap-1 ms-1 ps-2 pe-1 py-0.5 text-[10px] sm:text-xs font-semibold border-s"
-          style={{
-            borderColor: 'rgba(255,255,255,0.12)',
-            color: statusInfo.tone === 'accent' ? theme.p1Color : theme.textMuted,
-            maxWidth: 220,
-          }}
-        >
-          <span aria-hidden>{statusInfo.icon}</span>
-          <span className="truncate">{statusInfo.text}</span>
-        </span>
+    <StateCard>
+      <LoadingGlyphs size={20} />
+      <h1 className="mt-5 text-lg font-medium">Waiting for an opponent</h1>
+      {isHost && inviteCode && (
+        <>
+          <p className="mt-2 text-sm text-zi-text2">Share this code with a friend</p>
+          <div className="mt-4 font-mono text-3xl tabular-nums text-zi-text tracking-[0.3em] ps-[0.3em]">{inviteCode}</div>
+          <button
+            onClick={() => {
+              navigator.clipboard?.writeText(inviteCode);
+              setInviteCopied(true);
+              setTimeout(() => setInviteCopied(false), 1800);
+            }}
+            className="zi-focus mt-5 h-10 px-4 rounded-lg inline-flex items-center gap-2 text-sm font-medium transition-colors bg-zi-raised text-zi-text hover:bg-zi-raised2"
+          >
+            {inviteCopied ? <Check size={16} strokeWidth={1.75} className="text-zi-positive" /> : <Copy size={16} strokeWidth={1.75} />}
+            {inviteCopied ? 'Copied' : 'Copy code'}
+          </button>
+        </>
       )}
-    </div>
-  );
-}
-
-function PlayerChip({
-  name,
-  avatarUrl,
-  color,
-  isYou,
-  isTurn,
-  accent,
-  onOpenMenu,
-}: {
-  name: string;
-  avatarUrl: string | null;
-  color: string;
-  isYou: boolean;
-  isTurn: boolean;
-  accent: 'p1' | 'p2';
-  /** Provided only for the opponent's chip — clicking opens the in-match
-   *  add-friend / block / mute / view-profile menu anchored at the click. */
-  onOpenMenu?: (e: React.MouseEvent) => void;
-}) {
-  // Show only the first word of the name in the chip — full name shown
-  // on hover. Keeps the ribbon narrow enough to fit two chips + "vs"
-  // without overflowing on phone-sized screens.
-  const shortName = (name?.split(/\s+/)[0] ?? name ?? '?').slice(0, 12);
-  const clickable = !!onOpenMenu;
-  const Outer = clickable ? motion.button : motion.span;
-  return (
-    <Outer
-      animate={isTurn ? { scale: [1, 1.04, 1] } : { scale: 1 }}
-      transition={isTurn ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : {}}
-      onClick={onOpenMenu}
-      className={
-        'inline-flex items-center gap-1.5 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-full font-semibold text-xs min-w-0'
-        + (clickable ? ' cursor-pointer hover:brightness-110 focus:outline-none focus:ring-1' : '')
-      }
-      style={{
-        background: isTurn ? `color-mix(in srgb, ${color} 25%, transparent)` : 'transparent',
-        border: `1px solid ${isTurn ? color : 'transparent'}`,
-        color,
-      }}
-      title={isYou ? `${name} (you)` : name}
-      type={clickable ? 'button' : undefined}
-    >
-      <Avatar url={avatarUrl} name={name} size={20} accent={accent} ring={isTurn} />
-      <span className="max-w-[60px] sm:max-w-[120px] truncate">
-        {shortName}
-        {isYou && <span className="opacity-70 ms-1 hidden sm:inline">(you)</span>}
-      </span>
-    </Outer>
+      <div className="mt-6 pt-4 border-t border-zi-line">
+        <Link href="/play" className="zi-focus h-9 px-3 rounded-lg inline-flex items-center gap-2 text-sm text-zi-text2 transition-colors hover:bg-zi-raised hover:text-zi-text">
+          <ArrowLeft size={16} strokeWidth={1.75} className="rtl:-scale-x-100" />
+          Back to lobby
+        </Link>
+      </div>
+    </StateCard>
   );
 }
 
 function RematchModal({
-  winner,
-  myPlayerNumber,
-  isMyMatch,
-  iAmReady,
-  opponentReady,
-  onReady,
-  onLeave,
-  onDismiss,
-  theme,
-  opponentName,
+  winner, myPlayerNumber, isMyMatch, iAmReady, opponentReady, onReady, onLeave, onDismiss, opponentName, winnerName,
 }: {
   winner: Player;
   myPlayerNumber: Player | null;
@@ -708,114 +432,94 @@ function RematchModal({
   onReady: () => void;
   onLeave: () => void;
   onDismiss: () => void;
-  theme: Theme;
   opponentName: string;
+  winnerName?: string;
 }) {
-  const isP1 = winner === 1;
-  const winnerColor = isP1 ? theme.p1Color : theme.p2Color;
+  const themes = usePlayerThemes();
+  const fill = winner === 1 ? themes.p1.p1Color : themes.p2.p2Color;
   const iWon = myPlayerNumber !== null && myPlayerNumber === winner;
   const iLost = myPlayerNumber !== null && myPlayerNumber !== winner;
-  const headlineColor = iWon
-    ? winnerColor
-    : iLost
-    ? '#fb7185' // soft rose for defeat
-    : winnerColor; // spectator → neutral, winner-tinted
+  const headline = iWon ? 'You win' : iLost ? `${opponentName} wins` : `${winnerName ?? `Player ${winner}`} wins`;
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
       onClick={onDismiss}
-      className="fixed inset-0 z-50 flex items-center justify-center px-3"
-      style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}
+      className="fixed inset-0 z-50 flex items-center justify-center px-4"
+      style={{ background: 'rgba(10,9,8,0.72)' }}
     >
       <motion.div
-        initial={{ scale: 0.7, y: -40 }}
-        animate={{ scale: 1, y: 0 }}
-        transition={{ type: 'spring', damping: 16, stiffness: 220 }}
-        onClick={(e) => e.stopPropagation()}
-        className="relative max-w-md w-full rounded-3xl overflow-hidden p-6 sm:p-8 text-center"
-        style={{
-          background: iLost
-            ? `linear-gradient(135deg, rgba(120,40,60,0.35), ${theme.bgGradient})`
-            : `linear-gradient(135deg, ${winnerColor}30, ${theme.bgGradient})`,
-          border: `2px solid ${iLost ? '#fb7185' : winnerColor}`,
-          color: theme.textPrimary,
-        }}
+        role="dialog"
+        aria-modal="true"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        onClick={e => e.stopPropagation()}
+        className="relative max-w-sm w-full rounded-2xl text-center bg-zi-surface border border-zi-lineStrong text-zi-text shadow-[0_24px_64px_rgba(0,0,0,0.6)]"
       >
-        <button
-          onClick={onDismiss}
-          aria-label="Close"
-          className="absolute top-3 right-3 z-20 rounded-full w-8 h-8 flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-white/10 transition"
-        >
-          ✕
+        <button onClick={onDismiss} aria-label="Close" className="zi-icon-btn absolute top-2 end-2">
+          <X size={18} strokeWidth={1.75} />
         </button>
 
-        <motion.div
-          animate={iWon
-            ? { y: [0, -10, 0], rotate: [-4, 4, -4] }
-            : iLost
-            ? { y: [0, 4, 0] }
-            : { y: [0, -8, 0] }
-          }
-          transition={{ duration: iLost ? 1.4 : 2.2, repeat: Infinity, ease: 'easeInOut' }}
-          className="text-6xl mb-3"
-        >
-          {iWon ? '👑' : iLost ? '😕' : '🏁'}
-        </motion.div>
-        <h1 className="text-3xl font-extrabold mb-1" style={{ color: headlineColor }}>
-          {iWon ? 'VICTORY!' : iLost ? 'DEFEAT' : 'GAME OVER'}
-        </h1>
-        <div className="text-base font-semibold mb-1 opacity-90">
-          {iWon
-            ? 'You claim the Throne 👑'
-            : iLost
-            ? `${opponentName} took it this time.`
-            : `Player ${winner} wins.`}
-        </div>
-        <div className="text-sm opacity-60 mb-5">
-          {isP1 ? '⚔️ Golden Lion victory' : '🛡️ Silver Lion victory'}
-        </div>
-
-        {isMyMatch ? (
-          <>
-            <button
-              onClick={onReady}
-              className="w-full rounded-xl py-3 text-lg font-extrabold mb-2 transition-transform active:scale-95"
-              style={{
-                background: iAmReady ? theme.p1AccentBg : theme.buttonRotateBg,
-                border: `2px solid ${iAmReady ? theme.p1Color : theme.buttonRotateBorder}`,
-                color: iAmReady ? theme.p1Color : theme.buttonRotateText,
-              }}
-            >
-              {iAmReady ? '✓ Ready — waiting for opponent…' : '🔁 Ready for rematch'}
-            </button>
-            <div className="text-xs opacity-70 mb-3 flex items-center justify-center gap-3">
-              <span>You: {iAmReady ? '✅' : '⬜'}</span>
-              <span>{opponentName}: {opponentReady ? '✅' : '⬜'}</span>
-            </div>
-          </>
-        ) : (
-          <div className="text-sm opacity-70 mb-4">Spectator view — players can choose to rematch.</div>
-        )}
-
-        <div className="flex gap-2 justify-center">
-          <button
-            onClick={onDismiss}
-            className="px-4 py-2 rounded-lg font-semibold text-sm"
-            style={{ background: theme.buttonBg, border: `1px solid ${theme.buttonBorder}`, color: theme.textPrimary }}
+        <div className="px-6 pt-10 pb-6">
+          <div
+            className="mx-auto mb-6 w-24 h-24 rounded-xl flex items-center justify-center"
+            style={{
+              background: 'linear-gradient(180deg, #b48a3a 0%, #8f6a27 100%)',
+              boxShadow: 'inset 0 1px 0 rgba(255,236,190,0.35), inset 0 -3px 0 rgba(0,0,0,0.25), 0 10px 24px rgba(0,0,0,0.45)',
+            }}
           >
-            Review board
+            <PieceToken type="lion" size={72} fill={fill} ink={inkOn(fill)} glyphScale={0.74} />
+          </div>
+          <h1 className="font-display text-3xl leading-tight">{headline}</h1>
+          {iLost && <p className="mt-2 text-sm text-zi-text2">Ready up for a rematch, or head back to the lobby</p>}
+
+          {isMyMatch ? (
+            <>
+              <button
+                onClick={onReady}
+                aria-pressed={iAmReady}
+                className={`zi-focus mt-8 w-full h-11 rounded-lg inline-flex items-center justify-center gap-2 text-sm font-medium transition-[background-color,transform] active:scale-[0.98] ${
+                  iAmReady ? 'bg-zi-raised text-zi-text hover:bg-zi-raised2' : 'bg-zi-bone text-zi-ink hover:bg-zi-text'
+                }`}
+              >
+                {iAmReady ? <Check size={16} strokeWidth={2} /> : <RotateCcw size={16} strokeWidth={1.75} />}
+                {iAmReady ? 'Ready, waiting for opponent' : 'Ready for a rematch'}
+              </button>
+              <div className="mt-3 flex items-center justify-center gap-4 text-xs text-zi-text2">
+                <ReadyMark ready={iAmReady}>You</ReadyMark>
+                <ReadyMark ready={opponentReady}>{opponentName}</ReadyMark>
+              </div>
+            </>
+          ) : (
+            <p className="mt-6 text-sm text-zi-text2">Spectator view. The players can choose to rematch.</p>
+          )}
+        </div>
+
+        <div className="flex items-center justify-center gap-1 px-4 py-3 border-t border-zi-line">
+          <button onClick={onDismiss} className="zi-focus h-9 px-3 rounded-lg inline-flex items-center gap-2 text-sm text-zi-text2 transition-colors hover:bg-zi-raised hover:text-zi-text">
+            <Eye size={16} strokeWidth={1.75} />
+            Review the board
           </button>
-          <button
-            onClick={onLeave}
-            className="px-4 py-2 rounded-lg font-semibold text-sm"
-            style={{ background: theme.buttonBg, border: `1px solid ${theme.buttonBorder}`, color: theme.textPrimary }}
-          >
-            🏠 Lobby
+          <button onClick={onLeave} className="zi-focus h-9 px-3 rounded-lg inline-flex items-center gap-2 text-sm text-zi-text2 transition-colors hover:bg-zi-raised hover:text-zi-text">
+            <Home size={16} strokeWidth={1.75} />
+            Lobby
           </button>
         </div>
       </motion.div>
     </motion.div>
+  );
+}
+
+function ReadyMark({ ready, children }: { ready: boolean; children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 min-w-0">
+      {ready
+        ? <CircleCheck size={14} strokeWidth={1.75} className="text-zi-positive shrink-0" />
+        : <Circle size={14} strokeWidth={1.75} className="text-zi-text3 shrink-0" />}
+      <span className="truncate max-w-[8rem]">{children}</span>
+    </span>
   );
 }

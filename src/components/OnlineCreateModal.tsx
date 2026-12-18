@@ -5,6 +5,7 @@ import { useSettings } from '@/hooks/useSettings';
 import type { TimeControl } from '@/game/types';
 import type { GameMode } from '@/lib/supabase/games';
 import TimerSettings from './TimerSettings';
+import { Globe, LockKeyhole, Mail, Search, X, Zap } from 'lucide-react';
 
 interface Props {
   open: boolean;
@@ -43,7 +44,7 @@ export default function OnlineCreateModal({
   open, onClose, forceMode, defaultMode, defaultTimeControl,
   onQuickMatch, onCreate,
 }: Props) {
-  const { theme, t, isRTL } = useSettings();
+  const { t, isRTL } = useSettings();
   const [choice, setChoice] = useState<OnlineCreateChoice>(() => ({
     mode: forceMode ?? defaultMode ?? DEFAULT_CHOICE.mode,
     timeControl: defaultTimeControl ?? DEFAULT_CHOICE.timeControl,
@@ -109,74 +110,55 @@ export default function OnlineCreateModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
           className="fixed inset-0 z-40 flex items-center justify-center px-4"
-          style={{ background: 'rgba(0,0,0,0.55)' }}
+          style={{ background: 'rgba(10,9,8,0.7)' }}
           onClick={onClose}
         >
           <motion.div
             dir={isRTL ? 'rtl' : 'ltr'}
-            initial={{ scale: 0.96, opacity: 0, y: 8 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.96, opacity: 0, y: 8 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="zi-online-title"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             onClick={e => e.stopPropagation()}
-            className="rounded-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]"
-            style={{
-              background: theme.bgGradient,
-              border: `1px solid ${theme.panelBorder}`,
-              color: theme.textPrimary,
-              boxShadow: '0 20px 60px rgba(0,0,0,0.55)',
-            }}
+            className="w-full max-w-md rounded-2xl overflow-hidden flex flex-col max-h-[90vh] bg-zi-surface border border-zi-lineStrong text-zi-text shadow-[0_24px_64px_rgba(0,0,0,0.6)]"
           >
-            <div className="px-5 py-4 flex items-center justify-between border-b" style={{ borderColor: theme.panelBorder }}>
-              <div>
-                <div className="text-lg font-extrabold" style={{ color: theme.p1Color }}>🌐 {t('online.createTitle')}</div>
-                <div className="text-xs opacity-65 mt-0.5">{t('online.createSubtitle')}</div>
+            <div className="flex items-start justify-between gap-3 ps-5 pe-2 pt-4 pb-3">
+              <div className="pt-1">
+                <h2 id="zi-online-title" className="text-lg font-medium leading-6">{t('online.createTitle')}</h2>
+                <p className="text-sm text-zi-text2 mt-1">{t('online.createSubtitle')}</p>
               </div>
-              <button
-                onClick={onClose}
-                aria-label="Close"
-                className="rounded-full w-8 h-8 inline-flex items-center justify-center text-base opacity-70 hover:opacity-100"
-                style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}`, color: theme.textPrimary }}
-              >
-                ✕
+              <button onClick={onClose} aria-label="Close" className="zi-icon-btn">
+                <X size={18} strokeWidth={1.75} />
               </button>
             </div>
 
-            <div className="px-5 py-4 overflow-y-auto flex flex-col gap-4">
+            <div className="px-5 pb-5 overflow-y-auto flex flex-col gap-4">
               {!forceMode && (
-                <div
-                  className="rounded-xl p-3"
-                  style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-                >
-                  <div className="text-xs font-bold uppercase tracking-wider opacity-70 mb-2">Mode</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setMode('live')}
-                      className="rounded-lg p-2.5 text-start transition-all"
-                      style={{
-                        background: choice.mode === 'live' ? theme.p1AccentBg : theme.inputBg,
-                        border: `1px solid ${choice.mode === 'live' ? theme.p1Color : theme.buttonBorder}`,
-                        color: theme.textPrimary,
-                      }}
-                    >
-                      <div className="text-sm font-bold mb-0.5">{t('online.live')}</div>
-                      <div className="text-[11px] opacity-70 leading-snug">{t('online.liveDesc')}</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMode('async')}
-                      className="rounded-lg p-2.5 text-start transition-all"
-                      style={{
-                        background: choice.mode === 'async' ? theme.p1AccentBg : theme.inputBg,
-                        border: `1px solid ${choice.mode === 'async' ? theme.p1Color : theme.buttonBorder}`,
-                        color: theme.textPrimary,
-                      }}
-                    >
-                      <div className="text-sm font-bold mb-0.5">{t('online.async')}</div>
-                      <div className="text-[11px] opacity-70 leading-snug">{t('online.asyncDesc')}</div>
-                    </button>
-                  </div>
+                <div role="radiogroup" aria-label="Mode" className="grid grid-cols-2 gap-2">
+                  {(['live', 'async'] as const).map(m => {
+                    const on = choice.mode === m;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setMode(m)}
+                        className={`zi-focus rounded-xl p-3 text-start border transition-colors ${
+                          on ? 'bg-zi-raised border-zi-gold' : 'bg-zi-bg border-zi-line hover:bg-zi-raised'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 text-sm font-medium">
+                          {m === 'live' ? <Zap size={16} strokeWidth={1.75} className="text-zi-text3" /> : <Mail size={16} strokeWidth={1.75} className="text-zi-text3" />}
+                          {t(m === 'live' ? 'online.live' : 'online.async')}
+                        </span>
+                        <span className="block text-xs text-zi-text2 leading-5 mt-1">{t(m === 'live' ? 'online.liveDesc' : 'online.asyncDesc')}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 
@@ -192,40 +174,30 @@ export default function OnlineCreateModal({
                   <button
                     type="button"
                     onClick={() => onQuickMatch({ mode: choice.mode, timeControl: choice.timeControl })}
-                    className="rounded-xl py-3 px-4 font-extrabold text-sm transition-transform hover:scale-[1.02] active:scale-[0.98]"
-                    style={{
-                      background: theme.buttonRotateBg,
-                      border: `1px solid ${theme.buttonRotateBorder}`,
-                      color: theme.buttonRotateText,
-                    }}
+                    className="zi-focus h-11 rounded-lg inline-flex items-center justify-center gap-2 text-sm font-medium transition-[background-color,transform] bg-zi-bone text-zi-ink hover:bg-zi-text active:scale-[0.98]"
                   >
-                    🎯 {t('online.quickMatch')}
+                    <Search size={16} strokeWidth={1.75} />
+                    {t('online.quickMatch')}
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => onCreate({ mode: choice.mode, timeControl: choice.timeControl, isPublic: true })}
-                  className="rounded-xl py-2.5 px-4 font-bold text-sm"
-                  style={{
-                    background: theme.panelBg,
-                    border: `1px solid ${theme.panelBorder}`,
-                    color: theme.textPrimary,
-                  }}
-                >
-                  🌍 {t('online.public')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onCreate({ mode: choice.mode, timeControl: choice.timeControl, isPublic: false })}
-                  className="rounded-xl py-2.5 px-4 font-bold text-sm"
-                  style={{
-                    background: theme.panelBg,
-                    border: `1px solid ${theme.panelBorder}`,
-                    color: theme.textPrimary,
-                  }}
-                >
-                  👥 {t('online.private')}
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onCreate({ mode: choice.mode, timeControl: choice.timeControl, isPublic: true })}
+                    className="zi-focus h-11 rounded-lg inline-flex items-center justify-center gap-2 text-sm font-medium transition-colors bg-zi-raised text-zi-text hover:bg-zi-raised2"
+                  >
+                    <Globe size={16} strokeWidth={1.75} className="text-zi-text3" />
+                    {t('online.public')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onCreate({ mode: choice.mode, timeControl: choice.timeControl, isPublic: false })}
+                    className="zi-focus h-11 rounded-lg inline-flex items-center justify-center gap-2 text-sm font-medium transition-colors bg-zi-raised text-zi-text hover:bg-zi-raised2"
+                  >
+                    <LockKeyhole size={16} strokeWidth={1.75} className="text-zi-text3" />
+                    {t('online.private')}
+                  </button>
+                </div>
               </div>
             </div>
           </motion.div>

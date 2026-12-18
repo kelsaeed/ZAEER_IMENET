@@ -5,20 +5,21 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { getSupabaseBrowser } from '@/lib/supabase/client';
 import { useSettings } from '@/hooks/useSettings';
-import LoadingEmojis from '@/components/LoadingEmojis';
+import LoadingGlyphs from '@/components/LoadingGlyphs';
+import { Mail, LockKeyhole, TriangleAlert, ArrowLeft } from 'lucide-react';
 import { PieceParade, IconInput } from '@/components/AuthDecor';
 
 const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED === 'true';
 
 // Stable framer-motion targets (see PieceDisplay / BoardCell — inline literals
 // trigger animation restarts on re-renders).
-const CARD_INITIAL = { opacity: 0, y: 20, scale: 0.96 };
-const CARD_ANIMATE = { opacity: 1, y: 0, scale: 1 };
-const CARD_TRANSITION = { type: 'spring' as const, damping: 18, stiffness: 200 };
+const CARD_INITIAL = { opacity: 0, y: 8 };
+const CARD_ANIMATE = { opacity: 1, y: 0 };
+const CARD_TRANSITION = { duration: 0.3, ease: [0.22, 1, 0.36, 1] as const };
 
 export default function LoginPage() {
   const router = useRouter();
-  const { theme, t } = useSettings();
+  const { t } = useSettings();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -56,19 +57,13 @@ export default function LoginPage() {
 
   return (
     <main
-      className="min-h-screen flex items-center justify-center px-4 py-10"
-      style={{ background: theme.bgGradient, color: theme.textPrimary }}
+      className="min-h-screen flex items-center justify-center px-4 py-10 bg-zi-bg text-zi-text"
     >
       <motion.div
         initial={CARD_INITIAL}
         animate={CARD_ANIMATE}
         transition={CARD_TRANSITION}
-        className="w-full max-w-md rounded-3xl p-7 shadow-2xl"
-        style={{
-          background: `linear-gradient(160deg, color-mix(in srgb, ${theme.p1Color} 8%, ${theme.panelBg}) 0%, ${theme.panelBg} 60%)`,
-          border: `1px solid ${theme.p1AccentBorder}`,
-          boxShadow: `0 30px 80px -20px rgba(0,0,0,0.55), 0 0 0 1px color-mix(in srgb, ${theme.p1Color} 25%, transparent) inset`,
-        }}
+        className="w-full max-w-md rounded-2xl p-7 bg-zi-surface border border-zi-line text-zi-text"
       >
         {/* Bouncy piece parade at the top — tells the player at a glance
             what kind of place this is. */}
@@ -78,23 +73,17 @@ export default function LoginPage() {
             previous gradient text vanished on themes whose accent colour
             sat too close to the panel background. The accent now lives
             in a discreet drop-shadow only. */}
-        <h1
-          className="text-3xl sm:text-[2rem] font-black tracking-tight text-center mb-1"
-          style={{
-            color: theme.textPrimary,
-            textShadow: `0 0 18px color-mix(in srgb, ${theme.p1Color} 50%, transparent)`,
-          }}
-        >
+        <h1 className="font-display text-3xl text-center mb-2 text-zi-text">
           {t('auth.signInTitle')}
         </h1>
-        <p className="text-sm opacity-80 mb-6 text-center">{t('auth.signInSubtitle')}</p>
+        <p className="text-sm text-zi-text2 mb-6 text-center">{t('auth.signInSubtitle')}</p>
 
         {GOOGLE_ENABLED && (
           <>
             <button
               type="button"
               onClick={signInWithGoogle}
-              className="w-full rounded-xl py-2.5 mb-3 font-semibold flex items-center justify-center gap-2 transition-transform active:scale-[0.98] hover:scale-[1.01] shadow-md"
+              className="zi-focus w-full h-11 rounded-lg mb-3 text-sm font-medium flex items-center justify-center gap-2 transition-[background-color,transform] active:scale-[0.98] hover:bg-[#f1ede6]"
               style={{ background: '#fff', color: '#1f2937' }}
             >
               <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
@@ -106,17 +95,17 @@ export default function LoginPage() {
               {t('auth.continueWithGoogle')}
             </button>
 
-            <div className="flex items-center gap-2 my-4 opacity-60 text-xs">
-              <span className="flex-1 h-px bg-current opacity-30" />
+            <div className="flex items-center gap-3 my-4 text-xs text-zi-text3">
+              <span className="flex-1 h-px bg-zi-line" />
               <span>{t('auth.or')}</span>
-              <span className="flex-1 h-px bg-current opacity-30" />
+              <span className="flex-1 h-px bg-zi-line" />
             </div>
           </>
         )}
 
         <form onSubmit={signInWithPassword} className="flex flex-col gap-3">
           <IconInput
-            icon="✉️"
+            icon={<Mail size={18} strokeWidth={1.75} />}
             type="email"
             required
             autoComplete="email"
@@ -125,7 +114,7 @@ export default function LoginPage() {
             onChange={e => setEmail(e.target.value)}
           />
           <IconInput
-            icon="🔒"
+            icon={<LockKeyhole size={18} strokeWidth={1.75} />}
             type="password"
             required
             autoComplete="current-password"
@@ -138,43 +127,36 @@ export default function LoginPage() {
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               className="text-sm rounded-lg px-3 py-2 flex items-center gap-2"
-              style={{ background: 'rgba(220,38,38,0.15)', border: '1px solid rgba(220,38,38,0.4)', color: '#fecaca' }}
+              style={{ background: 'var(--zi-raised)', color: 'var(--zi-negative)' }}
             >
-              <span aria-hidden>⚠️</span>
+              <TriangleAlert size={16} strokeWidth={1.75} className="shrink-0" aria-hidden />
               {error}
             </motion.div>
           )}
           <button
             type="submit"
             disabled={loading}
-            className="rounded-xl py-3 font-extrabold text-base disabled:opacity-70 flex items-center justify-center gap-2 transition-transform active:scale-[0.98] hover:scale-[1.01] mt-1"
-            style={{
-              background: `linear-gradient(135deg, ${theme.p1Color}, color-mix(in srgb, ${theme.p1Color} 60%, ${theme.p2Color}))`,
-              border: `1px solid ${theme.p1Color}`,
-              color: '#0a0a14',
-              minHeight: 50,
-              boxShadow: `0 8px 22px -8px ${theme.p1Color}, 0 0 0 1px rgba(255,255,255,0.1) inset`,
-            }}
+            className="zi-focus mt-1 h-12 rounded-lg font-medium text-[15px] flex items-center justify-center gap-2 transition-[background-color,transform] bg-zi-bone text-zi-ink hover:bg-zi-text active:scale-[0.98] disabled:opacity-70"
           >
-            {loading ? <LoadingEmojis size={20} gap={3} /> : <>🎮 {t('auth.signIn')}</>}
+            {loading ? <LoadingGlyphs size={20} gap={3} /> : t('auth.signIn')}
           </button>
         </form>
 
-        <div className="text-sm mt-5 flex items-center justify-between opacity-85">
+        <div className="text-sm mt-5 flex items-center justify-between text-zi-text2">
           <Link href="/auth/forgot-password" className="hover:underline inline-flex items-center gap-1">
-            🔑 <span>{t('auth.forgotPassword')}</span>
+            <span>{t('auth.forgotPassword')}</span>
           </Link>
           <Link
             href="/signup"
-            className="hover:underline font-semibold inline-flex items-center gap-1"
-            style={{ color: theme.p1Color }}
+            className="hover:underline underline-offset-2 font-medium text-zi-text inline-flex items-center gap-1"
           >
-            ✨ <span>{t('auth.createAccount')}</span>
+            <span>{t('auth.createAccount')}</span>
           </Link>
         </div>
 
-        <Link href="/" className="block text-center text-xs opacity-60 mt-5 hover:opacity-100">
-          ← {t('auth.backHome')}
+        <Link href="/" className="zi-focus mt-5 mx-auto flex w-fit items-center gap-1 rounded-md text-xs text-zi-text3 hover:text-zi-text transition-colors">
+          <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
+          {t('auth.backHome')}
         </Link>
       </motion.div>
     </main>

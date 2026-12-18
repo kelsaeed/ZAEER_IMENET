@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
+import { Settings } from 'lucide-react';
 import { useSettings } from '@/hooks/useSettings';
 
 // Heavy panel — only pulled in when the user actually opens it.
@@ -17,13 +18,13 @@ interface Props {
   side?: 'start' | 'end';
 }
 
-/** Self-contained settings entrypoint: the ⚙️ button plus the panel and
+/** Self-contained settings entrypoint: the gear button plus the panel and
  *  its open/close state. Drop this on any page so users can change
  *  theme / language there too — the gear used to only exist on the home
  *  and match screens, leaving the tutorial, store, puzzle, lobby, etc.
  *  with no way to switch language or theme. */
 export default function SettingsButton({ variant = 'fixed', side = 'start' }: Props) {
-  const { theme, isRTL, t } = useSettings();
+  const { isRTL, t } = useSettings();
   const [open, setOpen] = useState(false);
 
   if (variant === 'inline') {
@@ -35,14 +36,9 @@ export default function SettingsButton({ variant = 'fixed', side = 'start' }: Pr
           onClick={() => setOpen(true)}
           aria-label={t('settings.title')}
           title={t('settings.title')}
-          className="rounded-full h-10 w-10 inline-flex items-center justify-center text-lg transition-transform hover:scale-105 shrink-0"
-          style={{
-            background: theme.panelBg,
-            border: `1px solid ${theme.panelBorder}`,
-            color: theme.textPrimary,
-          }}
+          className="zi-icon-btn"
         >
-          <span aria-hidden>⚙️</span>
+          <Settings size={18} strokeWidth={1.75} aria-hidden />
         </button>
         {open && <SettingsPanel onClose={() => setOpen(false)} />}
       </>
@@ -60,16 +56,10 @@ export default function SettingsButton({ variant = 'fixed', side = 'start' }: Pr
       <button
         onClick={() => setOpen(true)}
         aria-label={t('settings.title')}
-        className="fixed top-3 z-30 rounded-full text-xl flex items-center justify-center transition-transform hover:scale-110"
-        style={{
-          [corner]: 12,
-          width: 40, height: 40,
-          background: theme.panelBg,
-          border: `1px solid ${theme.panelBorder}`,
-          color: theme.textPrimary,
-        } as React.CSSProperties}
+        className="zi-icon-btn fixed top-3 z-30 bg-zi-surface border border-zi-line"
+        style={{ [corner]: 12 } as React.CSSProperties}
       >
-        ⚙️
+        <Settings size={18} strokeWidth={1.75} aria-hidden />
       </button>
       {open && <SettingsPanel onClose={() => setOpen(false)} />}
     </>

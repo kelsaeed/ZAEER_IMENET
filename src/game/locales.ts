@@ -11,19 +11,29 @@ export interface Locale {
 
 const en: Record<string, string> = {
   'hud.lastMove': 'Last move',
+  'hud.toMove': 'To move',
+  'hud.resign': 'Resign',
+  'hud.lobby': 'Lobby',
+  'hud.thinking': 'Thinking',
+  'hud.piecesLeft': '{n} pieces',
   'hud.pieces': 'Pieces',
   // App
   'app.title': 'Zaeer Imenet',
-  'app.subtitle': 'The Ancient Strategy Game',
-  'app.boardSummary': '16×16 Board · 2 Players · Round-based',
-  'app.startButton': 'Start Game',
-  'app.playOnline': 'Play Online',
-  'app.onlineGame': 'Online Game',
-  'app.offlineGame': 'Offline Game',
-  'app.dailyPuzzle': 'Daily Puzzle',
+  'app.subtitle': 'The ancient strategy game',
+  'app.boardSummary': '16×16 board · 2 players · turn based',
+  'app.lede': 'A strategy game for two. Six animals, each hunting the next, and one throne at the centre. Bring your lion there first.',
+  'app.moreLinks': 'More',
+  'app.viewStory': 'Watch the story',
+  'app.previewLabel': 'A game in progress',
+  'app.piecesHeading': 'The six pieces',
+  'app.startButton': 'Start game',
+  'app.playOnline': 'Play online',
+  'app.onlineGame': 'Play online',
+  'app.offlineGame': 'Play offline',
+  'app.dailyPuzzle': 'Daily puzzle',
 
   // Daily puzzle screen
-  'puzzle.title': 'Today’s Puzzle',
+  'puzzle.title': 'Today’s puzzle',
   'puzzle.yourTurnP1': 'Player 1 to move — kill the lion',
   'puzzle.yourTurnP2': 'Player 2 to move — kill the lion',
   'puzzle.solved': 'You got it',
@@ -50,7 +60,7 @@ const en: Record<string, string> = {
   'puzzle.signIn': 'Sign in',
   'puzzle.share': 'Share',
   'puzzle.shareCopied': 'Copied',
-  'puzzle.archive.title': 'Puzzle Archive',
+  'puzzle.archive.title': 'Puzzle archive',
   'puzzle.archive.subtitle': 'Replay every past daily puzzle.',
   'puzzle.archive.empty': 'No past puzzles yet — check back soon.',
   'puzzle.archive.solved': 'Solved',
@@ -66,7 +76,13 @@ const en: Record<string, string> = {
   'reactions.unmuteHint': 'Unmute reactions',
 
   // Audio + haptics in the settings panel
-  'settings.audio': 'Sound & feel',
+  'settings.audio': 'Sound and vibration',
+  'settings.play': 'Play',
+  'settings.boardGroup': 'Board',
+  'settings.smartTouch': 'Smart touch',
+  'settings.smartTouchHint': 'A tap that lands near your piece or a legal move snaps to it. On phones a magnifier shows the squares under your finger.',
+  'settings.boardTilt': 'Tabletop view',
+  'settings.boardTiltHint': 'Lean the board back like a real table. Turn it off for a flat board seen from above.',
   'settings.soundEffects': 'Sound effects',
   'settings.backgroundMusic': 'Background music',
   'settings.musicHint': 'Plays once you add a track in /public/music.',
@@ -74,8 +90,9 @@ const en: Record<string, string> = {
   'settings.hapticsHint': 'Light buzz on moves and big events (mobile).',
 
   // Game-mode picker on the start screen
-  'mode.heading': 'Game Mode',
-  'mode.local': '2-Player',
+  'mode.heading': 'Game mode',
+  'mode.local': 'Pass and play',
+  'mode.localSub': 'Two players taking turns on this device',
   'mode.aiEasy': 'vs AI · Easy',
   'mode.aiMedium': 'vs AI · Medium',
   'mode.aiHard': 'vs AI · Hard',
@@ -94,21 +111,21 @@ const en: Record<string, string> = {
   'bot.lionElder.tagline': 'Future king. Plans far ahead. Hard to break through.',
 
   // Offline modal
-  'offline.title': 'Offline Game',
-  'offline.subtitle': 'Pick a mode and (optionally) a clock.',
+  'offline.title': 'Play offline',
+  'offline.subtitle': 'Choose an opponent. Add a clock if you want one.',
   'offline.start': 'Start',
 
   // Online create modal
   'online.createTitle': 'Create a game',
   'online.createSubtitle': 'Pick how you play, then how long it lasts.',
-  'online.live': 'Play Now',
-  'online.async': 'Play Anytime',
+  'online.live': 'Play now',
+  'online.async': 'Play anytime',
   'online.liveDesc': 'Both players play at the same time.',
   'online.asyncDesc': 'Make your move and leave — your opponent gets a notification when it\'s their turn.',
   'online.public': 'Open to anyone',
-  'online.private': 'Private (invite a friend with a code)',
+  'online.private': 'Invite only',
   'online.create': 'Create game',
-  'online.quickMatch': 'Quick Match',
+  'online.quickMatch': 'Quick match',
   'online.asyncTimerNote': 'Play Anytime games don\'t use a clock.',
 
   // Timer settings (shared block)
@@ -123,7 +140,7 @@ const en: Record<string, string> = {
   'timer.perMove': 'Per-move cap',
   'timer.perMoveUnit': 'seconds (0 = no cap)',
   'timer.custom': 'Custom',
-  'timer.untimed': '∞ Untimed',
+  'timer.untimed': 'Untimed',
   'timer.summary': '{match}+{inc}',
   'timer.summaryWithCap': '{match}+{inc} · cap {cap}s',
 
@@ -141,18 +158,18 @@ const en: Record<string, string> = {
   'win.timeout': 'Won on time',
 
   // Tutorial — entry & frame
-  'tutorial.button': 'How to Play',
-  'tutorial.toast': 'New here? Take the 2-minute tour →',
+  'tutorial.button': 'How to play',
+  'tutorial.toast': 'New here? Take the 2-minute tour',
   'tutorial.toastDismiss': 'Dismiss',
   'tutorial.skip': 'Skip',
   'tutorial.skipAll': 'Skip tour',
-  'tutorial.next': 'Next →',
+  'tutorial.next': 'Next',
   'tutorial.retry': 'Retry',
   'tutorial.tryAgain': 'Try the highlighted square',
   'tutorial.stepCounter': 'Step {n} of {total}',
 
   // Tutorial — kill cycle wheel (intro)
-  'tutorial.wheelTitle': 'Who Beats Who',
+  'tutorial.wheelTitle': 'Who beats who',
   'tutorial.wheelBody': 'Each arrow shows who can kill who. The Lion in the middle can kill any enemy piece.',
   'tutorial.wheelLion': 'Lion kills any enemy piece.',
   'tutorial.wheelElephant': 'Elephant kills the Lion.',
@@ -160,7 +177,7 @@ const en: Record<string, string> = {
   'tutorial.wheelBat': 'Bat kills the Butterfly.',
   'tutorial.wheelButterfly': 'Butterfly kills the Ant.',
   'tutorial.wheelAnt': 'Ant kills the Elephant.',
-  'tutorial.wheelGotIt': 'Got it — let\'s play',
+  'tutorial.wheelGotIt': 'Got it, let\'s play',
 
   // Tutorial — board lessons
   'tutorial.move.title': 'Move a piece',
@@ -234,7 +251,7 @@ const en: Record<string, string> = {
   // Tutorial — end screen
   'tutorial.endTitle': 'You\'re ready to play',
   'tutorial.endBody': 'Try a quick game against an easy bot to practice everything you just learned.',
-  'tutorial.endTryAi': 'Play vs Easy AI',
+  'tutorial.endTryAi': 'Play the easy bot',
   'tutorial.endHome': 'Back to home',
 
   // AI status
@@ -251,9 +268,9 @@ const en: Record<string, string> = {
   'ai.levelHard': 'Hard',
 
   // Win conditions
-  'win.title': 'Win Conditions',
-  'win.lionThrone': 'Move your Lion to the central red Throne (4×4 area)',
-  'win.killLions': 'Eliminate both enemy Lions',
+  'win.title': 'How to win',
+  'win.lionThrone': 'Bring one of your lions onto the throne at the centre of the board',
+  'win.killLions': 'Or take both of your opponent\'s lions',
 
   // Pieces
   'piece.lion': 'Lion',
@@ -264,9 +281,9 @@ const en: Record<string, string> = {
   'piece.monkey': 'Monkey',
 
   // Piece descriptions
-  'desc.lion': 'Moves 1 step cardinal. Kills ANY. Wins by reaching the throne.',
+  'desc.lion': 'Moves 1 step cardinal. Kills any piece. Wins by reaching the throne.',
   'desc.elephant': 'Slides cardinal freely. 2 HP. Kills Lion. Cooldown after attack.',
-  'desc.monkey': 'Moves up to 4 steps any direction. Jumps over pieces & barriers. Kills Bat.',
+  'desc.monkey': 'Moves up to 4 steps any direction. Jumps over pieces and barriers. Kills Bat.',
   'desc.bat': 'Slides diagonal. Paralyzes enemies by stacking on them. Kills Butterfly.',
   'desc.butterfly': 'Slides diagonal. Shields allies by stacking on them. Kills Ant.',
   'desc.ant': 'Occupies 3 squares. Moves up to 4 cardinal steps. Can rotate. Kills Elephant.',
@@ -298,7 +315,7 @@ const en: Record<string, string> = {
   'hud.killCycle': 'Life cycle',
   'hud.killCycleNote': 'Elephants take two hits. Bats paralyse, butterflies shield.',
   'hud.killCycleAll': 'The lion takes any piece',
-  'hud.reset': 'Reset Game',
+  'hud.reset': 'Reset game',
   'hud.mainMenu': 'Main menu',
   'hud.restartMatch': 'Restart match',
   'hud.review': 'Replay',
@@ -330,14 +347,17 @@ const en: Record<string, string> = {
   'action.antRotated': 'Ant rotated (turn used)',
 
   // Win screen
-  'win.victory': 'VICTORY',
-  'win.playerWins': 'Player {n} Wins',
-  'win.goldenLion': 'The Golden Lion claims the Throne',
-  'win.silverLion': 'The Silver Lion claims the Throne',
-  'win.playAgain': 'Play Again',
-  'win.mainMenu': 'Main Menu',
-  'win.reviewBoard': 'Close & review the game',
+  'win.victory': 'Victory',
+  'win.playerWins': 'Player {n} wins',
+  'win.namedWins': '{name} wins',
+  'win.reviewBoardShort': 'Review the board',
+  'win.goldenLion': 'The golden lion takes the throne',
+  'win.silverLion': 'The silver lion takes the throne',
+  'win.playAgain': 'Play again',
+  'win.mainMenu': 'Main menu',
+  'win.reviewBoard': 'Close and review the game',
   'win.share': 'Share result',
+  'win.viewResult': 'View result',
   'win.shareCopied': 'Copied',
   'win.turnsTaken': 'In {n} turns',
 
@@ -348,7 +368,6 @@ const en: Record<string, string> = {
   'settings.activeLanguage': 'Active language',
   'settings.addLanguage': 'Add new language',
   'settings.langName': 'Name (e.g. Français)',
-  'settings.langFlag': 'Flag emoji (e.g. )',
   'settings.langId': 'Code (e.g. fr)',
   'settings.langBase': 'Copy strings from',
   'settings.langDir': 'Direction',
@@ -359,8 +378,8 @@ const en: Record<string, string> = {
   'settings.builtInNotice': 'Built-in language — overrides applied on top of defaults',
   'settings.resetKey': 'Reset',
   'settings.close': 'Close',
-  'settings.customTheme': 'Custom Theme',
-  'settings.customizeColors': 'Pick your colors',
+  'settings.customTheme': 'Custom theme',
+  'settings.customizeColors': 'Your colours',
   'settings.resetCustom': 'Reset',
   'settings.customBg': 'Background',
   'settings.customCellLight': 'Light cells',
@@ -368,12 +387,12 @@ const en: Record<string, string> = {
   'settings.customThrone': 'Throne',
   'settings.customP1': 'Player 1',
   'settings.customP2': 'Player 2',
-  'settings.lockedNotice': 'Locked themes show a — open the store to unlock them.',
+  'settings.lockedNotice': 'Locked themes unlock in the theme store',
   'settings.openStore': 'Open theme store',
 
   // Theme store (cosmetic catalog at /store)
-  'store.title': 'Theme Store',
-  'store.subtitle': 'Pick a look for your half of the board.',
+  'store.title': 'Theme store',
+  'store.subtitle': 'Pick a look for your half of the board',
   'store.back': 'Back',
   'store.signInPrompt': 'Sign in to claim free themes and save your pick.',
   'store.signInCta': 'Sign in',
@@ -458,7 +477,7 @@ const en: Record<string, string> = {
   'admin.themes.errIdTaken': 'That id is already in use.',
   'admin.themes.errJson': 'JSON parse error',
 
-  'app.themeStore': 'Theme Store',
+  'app.themeStore': 'Theme store',
   'app.leaderboard': 'Leaderboard',
   'app.puzzleArchive': 'Archive',
 
@@ -480,7 +499,7 @@ const en: Record<string, string> = {
   'auth.usernameRule': 'Username must be 3–20 letters / digits / underscore.',
   'auth.passwordRule': 'Password must be at least 10 characters.',
   'auth.forgotPassword': 'Forgot password?',
-  'auth.createAccount': 'Create an account →',
+  'auth.createAccount': 'Create an account',
   'auth.haveAccount': 'Already have an account? Sign in',
   'auth.checkEmailTitle': 'Check your inbox',
   'auth.checkEmailBody': 'We sent a verification link to {email}. Click it to activate your account.',
@@ -521,14 +540,24 @@ const en: Record<string, string> = {
 
 const ar: Record<string, string> = {
   'hud.lastMove': 'آخر نقلة',
+  'hud.toMove': 'دوره الآن',
+  'hud.resign': 'استسلام',
+  'hud.lobby': 'الردهة',
+  'hud.thinking': 'يفكّر',
+  'hud.piecesLeft': '{n} قطعة',
   'hud.pieces': 'القطع',
   'app.title': 'زئير ايمينيت',
   'app.subtitle': 'لعبة الاستراتيجية القديمة',
   'app.boardSummary': 'لوحة 16×16 · لاعبان · بالأدوار',
+  'app.lede': 'لعبة استراتيجية لشخصين. ستة حيوانات، كلٌّ منها يصطاد التالي، وعرش واحد في الوسط. أوصل أسدك إليه أولاً.',
+  'app.moreLinks': 'المزيد',
+  'app.viewStory': 'شاهد القصة',
+  'app.previewLabel': 'مباراة جارية',
+  'app.piecesHeading': 'القطع الست',
   'app.startButton': 'ابدأ اللعبة',
   'app.playOnline': 'العب أونلاين',
-  'app.onlineGame': 'لعبة أونلاين',
-  'app.offlineGame': 'لعبة محلية',
+  'app.onlineGame': 'العب أونلاين',
+  'app.offlineGame': 'العب محلياً',
   'app.dailyPuzzle': 'أحجية اليوم',
 
   // Daily puzzle screen
@@ -575,7 +604,13 @@ const ar: Record<string, string> = {
   'reactions.unmuteHint': 'إلغاء كتم التفاعلات',
 
   // Audio + haptics in the settings panel
-  'settings.audio': 'الصوت والإحساس',
+  'settings.audio': 'الصوت والاهتزاز',
+  'settings.play': 'اللعب',
+  'settings.boardGroup': 'اللوحة',
+  'settings.smartTouch': 'اللمس الذكي',
+  'settings.smartTouchHint': 'اللمسة القريبة من قطعتك أو من حركة متاحة تُحتسب عليها. على الجوال تُظهر عدسة مكبّرة المربعات تحت إصبعك.',
+  'settings.boardTilt': 'منظر الطاولة',
+  'settings.boardTiltHint': 'تميل اللوحة للخلف كطاولة حقيقية. أوقفه لرؤية اللوحة مسطّحة من الأعلى.',
   'settings.soundEffects': 'المؤثرات الصوتية',
   'settings.backgroundMusic': 'الموسيقى الخلفية',
   'settings.musicHint': 'تعمل بعد إضافة مقطع في مجلد /public/music.',
@@ -584,6 +619,7 @@ const ar: Record<string, string> = {
 
   'mode.heading': 'نوع اللعبة',
   'mode.local': 'لاعبان محلياً',
+  'mode.localSub': 'لاعبان يتناوبان على هذا الجهاز',
   'mode.aiEasy': 'ضد الذكاء · سهل',
   'mode.aiMedium': 'ضد الذكاء · متوسط',
   'mode.aiHard': 'ضد الذكاء · صعب',
@@ -609,7 +645,7 @@ const ar: Record<string, string> = {
   'online.liveDesc': 'يلعب اللاعبان في نفس الوقت.',
   'online.asyncDesc': 'قم بنقلتك ثم اذهب — يصل إشعار للخصم عندما يحين دوره.',
   'online.public': 'مفتوحة للجميع',
-  'online.private': 'خاصة (ادعُ صديقًا بكود)',
+  'online.private': 'بدعوة فقط',
   'online.create': 'إنشاء المباراة',
   'online.quickMatch': 'مباراة سريعة',
   'online.asyncTimerNote': 'مباريات "العب في أي وقت" بدون مؤقت.',
@@ -625,7 +661,7 @@ const ar: Record<string, string> = {
   'timer.perMove': 'حد النقلة',
   'timer.perMoveUnit': 'ثوانٍ (0 = بدون حد)',
   'timer.custom': 'مخصص',
-  'timer.untimed': '∞ بدون مؤقت',
+  'timer.untimed': 'بدون مؤقت',
   'timer.summary': '{match}+{inc}',
   'timer.summaryWithCap': '{match}+{inc} · حد {cap}ث',
 
@@ -641,11 +677,11 @@ const ar: Record<string, string> = {
   'win.timeout': 'فوز بالوقت',
 
   'tutorial.button': 'طريقة اللعب',
-  'tutorial.toast': 'أول مرة هنا؟ خذ جولة قصيرة دقيقتين →',
+  'tutorial.toast': 'أول مرة هنا؟ خذ جولة قصيرة دقيقتين',
   'tutorial.toastDismiss': 'إغلاق',
   'tutorial.skip': 'تخطي',
   'tutorial.skipAll': 'تخطي الجولة',
-  'tutorial.next': 'التالي →',
+  'tutorial.next': 'التالي',
   'tutorial.retry': 'إعادة المحاولة',
   'tutorial.tryAgain': 'جرّب المربع المحدّد',
   'tutorial.stepCounter': 'الخطوة {n} من {total}',
@@ -658,7 +694,7 @@ const ar: Record<string, string> = {
   'tutorial.wheelBat': 'الخفاش يقتل الفراشة.',
   'tutorial.wheelButterfly': 'الفراشة تقتل النملة.',
   'tutorial.wheelAnt': 'النملة تقتل الفيل.',
-  'tutorial.wheelGotIt': 'فهمت — لنلعب',
+  'tutorial.wheelGotIt': 'فهمت، لنلعب',
 
   'tutorial.move.title': 'حرّك قطعة',
   'tutorial.move.body': 'اضغط على الأسد، ثم اضغط على المربع المحدّد لتحريكه خطوة واحدة.',
@@ -745,8 +781,8 @@ const ar: Record<string, string> = {
   'ai.levelHard': 'صعب',
 
   'win.title': 'شروط الفوز',
-  'win.lionThrone': 'حرّك الأسد إلى العرش الأحمر في المنتصف (منطقة 4×4)',
-  'win.killLions': 'اقضِ على أسدَي الخصم',
+  'win.lionThrone': 'أوصل أحد أسديك إلى العرش في وسط اللوحة',
+  'win.killLions': 'أو اقضِ على أسدَي الخصم',
 
   'piece.lion': 'الأسد',
   'piece.elephant': 'الفيل',
@@ -818,12 +854,15 @@ const ar: Record<string, string> = {
 
   'win.victory': 'فوز',
   'win.playerWins': 'اللاعب {n} فاز',
+  'win.namedWins': '{name} فاز',
+  'win.reviewBoardShort': 'راجع اللوحة',
   'win.goldenLion': 'الأسد الذهبي يستولي على العرش',
   'win.silverLion': 'الأسد الفضي يستولي على العرش',
   'win.playAgain': 'العب مجدداً',
   'win.mainMenu': 'القائمة الرئيسية',
   'win.reviewBoard': 'إغلاق ومراجعة المباراة',
   'win.share': 'شارك النتيجة',
+  'win.viewResult': 'عرض النتيجة',
   'win.shareCopied': 'تم النسخ',
   'win.turnsTaken': 'في {n} دور',
 
@@ -833,7 +872,6 @@ const ar: Record<string, string> = {
   'settings.activeLanguage': 'اللغة النشطة',
   'settings.addLanguage': 'إضافة لغة جديدة',
   'settings.langName': 'الاسم (مثلاً Français)',
-  'settings.langFlag': 'علم emoji (مثلاً )',
   'settings.langId': 'الكود (مثلاً fr)',
   'settings.langBase': 'نسخ النصوص من',
   'settings.langDir': 'الاتجاه',
@@ -853,7 +891,7 @@ const ar: Record<string, string> = {
   'settings.customThrone': 'العرش',
   'settings.customP1': 'اللاعب 1',
   'settings.customP2': 'اللاعب 2',
-  'settings.lockedNotice': 'المظاهر المقفولة عليها — افتح المتجر لفتحها.',
+  'settings.lockedNotice': 'افتح المظاهر المقفولة من متجر المظاهر',
   'settings.openStore': 'افتح متجر المظاهر',
 
   // متجر المظاهر
@@ -965,7 +1003,7 @@ const ar: Record<string, string> = {
   'auth.usernameRule': 'اسم المستخدم لازم 3–20 حرف/رقم/شرطة سفلية.',
   'auth.passwordRule': 'كلمة السر لازم 10 أحرف على الأقل.',
   'auth.forgotPassword': 'نسيت كلمة السر؟',
-  'auth.createAccount': 'إنشاء حساب جديد →',
+  'auth.createAccount': 'إنشاء حساب جديد',
   'auth.haveAccount': 'عندك حساب بالفعل؟ سجّل الدخول',
   'auth.checkEmailTitle': 'افحص بريدك',
   'auth.checkEmailBody': 'بعتنالك رابط تفعيل على {email}. اضغطه لتفعيل حسابك.',

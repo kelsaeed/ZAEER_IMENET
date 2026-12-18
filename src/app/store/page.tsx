@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { useSettings } from '@/hooks/useSettings';
 import { useUser } from '@/hooks/useUser';
-import SettingsButton from '@/components/SettingsButton';
+import TopBar from '@/components/TopBar';
+import { PieceToken } from '@/components/PieceArt';
+import { inkOn } from '@/game/themes';
+import { ShieldCheck, Ticket, Eye, X, Check, Gift, Percent, Sparkles, Lock } from 'lucide-react';
 import {
   listThemeCatalog,
   acquireFreeTheme,
@@ -26,7 +28,7 @@ import {
  *  follows the user across pages until they stop or equip. */
 export default function ThemeStorePage() {
   const {
-    theme, themeId, setThemeId, isRTL, t, locale,
+    themeId, setThemeId, isRTL, t, locale,
     previewThemeId, setPreviewThemeId,
   } = useSettings();
   const { user, profile, ownedThemeIds, reloadOwnership } = useUser();
@@ -104,153 +106,110 @@ export default function ThemeStorePage() {
   return (
     <main
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="min-h-screen w-full px-4 sm:px-6 py-8 pt-16 pb-24"
-      style={{ minHeight: '100dvh', background: theme.bgGradient, color: theme.textPrimary }}
+      className="min-h-screen w-full bg-zi-bg text-zi-text"
+      style={{ minHeight: '100dvh' }}
     >
-      <div className="max-w-5xl mx-auto mb-6">
-        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+      <TopBar
+        actions={isAdmin ? (
           <Link
-            href="/"
-            className="rounded-full px-3 py-1.5 text-sm font-semibold transition-transform hover:scale-105"
-            style={{
-              background: theme.panelBg,
-              border: `1px solid ${theme.panelBorder}`,
-              color: theme.textPrimary,
-            }}
+            href="/admin/themes"
+            className="zi-focus h-9 px-3 hidden sm:inline-flex items-center gap-2 rounded-lg text-sm text-zi-text2 hover:bg-zi-raised hover:text-zi-text transition-colors"
           >
-            {isRTL ? '→' : '←'} {t('store.back')}
+            <ShieldCheck {...ICON16} />
+            {t('admin.themes.openCta')}
           </Link>
-          <div className="flex items-center gap-2">
-            {isAdmin && (
-              <Link
-                href="/admin/themes"
-                className="rounded-full px-3 py-1.5 text-xs font-bold"
-                style={{
-                  background: theme.p2AccentBg,
-                  border: `1px solid ${theme.p2AccentBorder}`,
-                  color: theme.p2Color,
-                }}
+        ) : null}
+      />
+
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-24 zi-fade-in">
+        <div className="flex flex-col lg:flex-row lg:items-end gap-6 mb-8">
+          <div className="flex-1">
+            <h1 className="font-display text-3xl sm:text-4xl">{t('store.title')}</h1>
+            <p className="text-sm text-zi-text2 mt-2">{t('store.subtitle')}</p>
+          </div>
+
+          {/* Redeem a code: visible to everyone, useful once signed in
+              (the RPC needs auth.uid()). */}
+          <div className="lg:w-96">
+            <label htmlFor="redeem" className="text-xs text-zi-text3 flex items-center gap-2 mb-2">
+              <Ticket size={14} strokeWidth={1.75} aria-hidden />
+              {t('store.redeemTitle')}
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="redeem"
+                value={redeemInput}
+                onChange={e => setRedeemInput(e.target.value.toUpperCase())}
+                onKeyDown={e => { if (e.key === 'Enter') handleRedeem(); }}
+                placeholder={t('store.redeemPlaceholder')}
+                className="flex-1 min-w-0 h-10 rounded-lg px-3 text-sm font-mono tracking-[0.08em] bg-zi-surface border border-zi-line text-zi-text placeholder:text-zi-text3 focus:outline-none focus:border-zi-gold"
+                maxLength={32}
+              />
+              <button
+                onClick={handleRedeem}
+                disabled={redeeming || !redeemInput.trim()}
+                className="zi-focus h-10 px-4 rounded-lg text-sm font-medium bg-zi-raised hover:bg-zi-raised2 disabled:opacity-50 transition-colors"
               >
-                🛡️ {t('admin.themes.openCta')}
-              </Link>
+                {redeeming ? t('store.redeemBusy') : t('store.redeemCta')}
+              </button>
+            </div>
+            {redeemMsg && (
+              <div className={`text-xs mt-2 ${redeemMsg.kind === 'ok' ? 'text-zi-positive' : 'text-zi-negative'}`}>
+                {redeemMsg.text}
+              </div>
             )}
-            <SettingsButton variant="inline" />
           </div>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold mb-1" style={{ color: theme.p1Color }}>
-          🎨 {t('store.title')}
-        </h1>
-        <p className="text-sm sm:text-base" style={{ color: theme.textMuted }}>
-          {t('store.subtitle')}
-        </p>
-      </div>
 
-      {/* Sign-in nudge */}
-      {!user && (
-        <div
-          className="max-w-5xl mx-auto mb-4 rounded-xl px-4 py-3 text-sm flex flex-wrap items-center gap-3"
-          style={{ background: theme.panelBg, border: `1px solid ${theme.p1AccentBorder}`, color: theme.textPrimary }}
-        >
-          <span className="flex-1 min-w-[12rem]">{t('store.signInPrompt')}</span>
-          <Link
-            href="/login"
-            className="rounded-full px-3 py-1.5 text-xs font-bold"
-            style={{ background: theme.p1AccentBg, border: `1px solid ${theme.p1AccentBorder}`, color: theme.p1Color }}
-          >
-            {t('store.signInCta')}
-          </Link>
-        </div>
-      )}
+        {!user && (
+          <div className="mb-6 rounded-xl px-4 py-3 text-sm flex flex-wrap items-center gap-3 bg-zi-surface border border-zi-line">
+            <span className="flex-1 min-w-[12rem] text-zi-text2">{t('store.signInPrompt')}</span>
+            <Link href="/login" className={`${BTN} bg-zi-bone text-zi-ink hover:bg-zi-text`}>
+              {t('store.signInCta')}
+            </Link>
+          </div>
+        )}
 
-      {/* Redeem code section — visible to everyone, but only useful
-          when signed in (RPC requires auth.uid()). */}
-      <div
-        className="max-w-5xl mx-auto mb-6 rounded-xl p-4"
-        style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-      >
-        <div className="text-sm font-semibold mb-2" style={{ color: theme.textPrimary }}>
-          🎟️ {t('store.redeemTitle')}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <input
-            value={redeemInput}
-            onChange={e => setRedeemInput(e.target.value.toUpperCase())}
-            placeholder={t('store.redeemPlaceholder')}
-            className="flex-1 min-w-[10rem] rounded-md px-3 py-2 text-sm font-mono"
-            style={{
-              background: theme.inputBg,
-              border: `1px solid ${theme.buttonBorder}`,
-              color: theme.inputText,
-              letterSpacing: '0.08em',
-            }}
-            maxLength={32}
-          />
-          <button
-            onClick={handleRedeem}
-            disabled={redeeming || !redeemInput.trim()}
-            className="rounded-md px-4 py-2 text-sm font-bold transition-transform hover:scale-105 disabled:opacity-60 disabled:cursor-not-allowed"
-            style={{
-              background: theme.buttonRotateBg,
-              border: `1px solid ${theme.buttonRotateBorder}`,
-              color: theme.buttonRotateText,
-            }}
-          >
-            {redeeming ? t('store.redeemBusy') : t('store.redeemCta')}
-          </button>
-        </div>
-        {redeemMsg && (
-          <div
-            className="text-xs mt-2"
-            style={{
-              color: redeemMsg.kind === 'ok' ? theme.buttonRotateText : theme.buttonEndTurnText,
-            }}
-          >
-            {redeemMsg.text}
+        {catalog === null && (
+          <div className="text-center py-12 text-sm text-zi-text3">{t('store.loading')}</div>
+        )}
+
+        {catalog !== null && catalog.length === 0 && (
+          <div className="rounded-xl p-6 text-center text-sm text-zi-text2 bg-zi-surface border border-zi-line">
+            {t('store.empty')}
+          </div>
+        )}
+
+        {catalog !== null && catalog.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {catalog.map(row => (
+              <ThemeCard
+                key={row.id}
+                row={row}
+                now={now}
+                isArabic={isArabic}
+                isEquipped={themeId === row.id}
+                isPreviewing={previewThemeId === row.id}
+                isOwned={ownedThemeIds.has(row.id) || isAdmin}
+                isAdmin={isAdmin}
+                isSignedIn={!!user}
+                isPending={pendingId === row.id}
+                hasError={errorId === row.id}
+                onClaim={() => handleClaim(row)}
+                onEquip={() => handleEquip(row)}
+                onPreview={() => handlePreview(row)}
+              />
+            ))}
           </div>
         )}
       </div>
-
-      {catalog === null && (
-        <div className="max-w-5xl mx-auto text-center py-12 opacity-70">
-          {t('store.loading')}
-        </div>
-      )}
-
-      {catalog !== null && catalog.length === 0 && (
-        <div
-          className="max-w-5xl mx-auto rounded-xl p-6 text-center"
-          style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}`, color: theme.textMuted }}
-        >
-          {t('store.empty')}
-        </div>
-      )}
-
-      {catalog !== null && catalog.length > 0 && (
-        <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {catalog.map((row, i) => (
-            <ThemeCard
-              key={row.id}
-              row={row}
-              now={now}
-              isArabic={isArabic}
-              isEquipped={themeId === row.id}
-              isPreviewing={previewThemeId === row.id}
-              isOwned={ownedThemeIds.has(row.id) || isAdmin}
-              isAdmin={isAdmin}
-              isSignedIn={!!user}
-              isPending={pendingId === row.id}
-              hasError={errorId === row.id}
-              onClaim={() => handleClaim(row)}
-              onEquip={() => handleEquip(row)}
-              onPreview={() => handlePreview(row)}
-              animationDelay={Math.min(i * 0.05, 0.4)}
-            />
-          ))}
-        </div>
-      )}
     </main>
   );
 }
+
+const ICON16 = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
+const BTN =
+  'zi-focus h-9 px-3 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50';
 
 // ─── Card ────────────────────────────────────────────────────────────────
 
@@ -268,12 +227,39 @@ interface CardProps {
   onClaim: () => void;
   onEquip: () => void;
   onPreview: () => void;
-  animationDelay: number;
+}
+
+/** A 7x3 corner of the theme's board: stone cells, the throne, a barrier,
+ *  and one token per side, so a card shows the table itself rather than
+ *  loose colour swatches. */
+function BoardSwatch({ preview }: { preview: ReturnType<typeof useSettings>['theme'] }) {
+  const COLS = 7, ROWS = 3;
+  return (
+    <div
+      aria-hidden
+      className="grid gap-px p-1 rounded-lg"
+      style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)`, background: preview.boardBg, border: `1px solid ${preview.boardBorder}` }}
+    >
+      {Array.from({ length: ROWS * COLS }, (_, i) => {
+        const r = Math.floor(i / COLS), c = i % COLS;
+        const throne = r === 1 && c === 3;
+        const barrier = r === 1 && (c === 2 || c === 4);
+        const bg = throne ? preview.throneBg : barrier ? preview.barrierBg : (r + c) % 2 === 0 ? preview.cellLight : preview.cellDark;
+        const token = r === 0 && c === 1 ? 1 : r === 2 && c === 5 ? 2 : 0;
+        const fill = token === 1 ? preview.p1Color : preview.p2Color;
+        return (
+          <div key={i} className="aspect-square rounded-[2px] flex items-center justify-center" style={{ background: bg }}>
+            {token > 0 && <PieceToken type="lion" size={26} fill={fill} ink={inkOn(fill)} />}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function ThemeCard({
   row, now, isArabic, isEquipped, isPreviewing, isOwned, isAdmin, isSignedIn,
-  isPending, hasError, onClaim, onEquip, onPreview, animationDelay,
+  isPending, hasError, onClaim, onEquip, onPreview,
 }: CardProps) {
   const { theme: hostTheme, t, resolveThemeById } = useSettings();
   const preview = useMemo(() => resolveThemeById(row.id) ?? hostTheme, [row.id, hostTheme, resolveThemeById]);
@@ -291,121 +277,61 @@ function ThemeCard({
     : `$${(effective / 100).toFixed(2)}`;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: animationDelay, duration: 0.3 }}
-      className="rounded-2xl overflow-hidden flex flex-col relative"
-      style={{
-        background: hostTheme.panelBg,
-        border: `1px solid ${
-          isEquipped ? preview.selectedRing
-          : isPreviewing ? hostTheme.p2AccentBorder
-          : hostTheme.panelBorder
-        }`,
-        boxShadow: isPreviewing ? `0 0 0 2px ${hostTheme.p2AccentBorder}` : undefined,
-      }}
+    <div
+      className={`rounded-xl flex flex-col bg-zi-surface border transition-colors ${
+        isEquipped || isPreviewing ? 'border-zi-gold' : 'border-zi-line'
+      }`}
     >
-      {/* Premium ribbon */}
-      {row.is_premium && (
-        <div
-          className="absolute top-2 right-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide"
-          style={{
-            background: 'linear-gradient(135deg, #fbbf24, #f472b6, #a78bfa)',
-            color: '#1a0d2e',
-          }}
-        >
-          ✦ {t('store.premiumPill')}
-        </div>
-      )}
-
-      {/* Preview strip */}
-      <div
-        className="p-4"
-        style={{ background: preview.bgGradient }}
-      >
-        <div className="flex items-center justify-between mb-3 gap-2">
-          <div className="font-bold text-base" style={{ color: preview.textPrimary }}>
-            {displayName}
-          </div>
-          {isEquipped && (
-            <span
-              className="text-xs font-semibold rounded-full px-2 py-0.5"
-              style={{
-                background: preview.p1AccentBg,
-                border: `1px solid ${preview.p1AccentBorder}`,
-                color: preview.p1Color,
-              }}
-            >
-              {t('store.activePill')}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="w-7 h-7 rounded" style={{ background: preview.cellLight, border: `1px solid ${preview.boardBorder}` }} />
-          <span className="w-7 h-7 rounded" style={{ background: preview.cellDark, border: `1px solid ${preview.boardBorder}` }} />
-          <span className="w-7 h-7 rounded" style={{ background: preview.throneBg, border: `1px solid ${preview.throneBorder}` }} />
-          <span className="w-7 h-7 rounded" style={{ background: preview.barrierBg, border: `1px solid ${preview.barrierBorder}` }} />
-          <span className="mx-1 opacity-50" style={{ color: preview.textMuted }}>·</span>
-          <span className="w-6 h-6 rounded-full" style={{ background: preview.p1Color, border: `1px solid ${preview.p1Border}` }} />
-          <span className="w-6 h-6 rounded-full" style={{ background: preview.p2Color, border: `1px solid ${preview.p2Border}` }} />
-        </div>
+      <div className="p-4 pb-0">
+        <BoardSwatch preview={preview} />
       </div>
 
-      {/* Discount / free-until banner */}
-      {(isDiscounted || isFreeWindow) && (
-        <div
-          className="px-4 py-1.5 text-xs font-bold flex items-center gap-2"
-          style={{
-            background: hostTheme.buttonRotateBg,
-            color: hostTheme.buttonRotateText,
-            borderTop: `1px solid ${hostTheme.buttonRotateBorder}`,
-          }}
-        >
-          {isFreeWindow ? (
-            <>🎁 {t('store.freeUntilLabel')} {formatDate(row.free_until!, isArabic)}</>
-          ) : (
-            <>
-              🔥 {row.discount_pct}% {t('store.discountLabel')}
-              {row.discount_ends_at && (
-                <> · {t('store.endsOnLabel')} {formatDate(row.discount_ends_at, isArabic)}</>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
-      {/* Description + CTA */}
       <div className="p-4 flex flex-col gap-3 flex-1">
-        {description && (
-          <p className="text-sm flex-1" style={{ color: hostTheme.textMuted }}>
-            {description}
-          </p>
-        )}
-
-        <div className="flex items-center justify-between gap-2 mt-1 flex-wrap">
-          <div className="flex items-baseline gap-2">
-            <span className="text-sm font-bold" style={{ color: hostTheme.textPrimary }}>
-              {priceLabel}
-            </span>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-base font-medium truncate">{displayName}</div>
+            <div className="text-xs text-zi-text3 mt-1 flex items-center gap-2 flex-wrap">
+              {row.is_premium && (
+                <span className="inline-flex items-center gap-1 text-zi-gold">
+                  <Sparkles size={12} strokeWidth={1.75} aria-hidden />
+                  {t('store.premiumPill')}
+                </span>
+              )}
+              {isFreeWindow ? (
+                <span className="inline-flex items-center gap-1">
+                  <Gift size={12} strokeWidth={1.75} aria-hidden />
+                  {t('store.freeUntilLabel')} {formatDate(row.free_until!, isArabic)}
+                </span>
+              ) : isDiscounted ? (
+                <span className="inline-flex items-center gap-1">
+                  <Percent size={12} strokeWidth={1.75} aria-hidden />
+                  {row.discount_pct}% {t('store.discountLabel')}
+                  {row.discount_ends_at && <> · {t('store.endsOnLabel')} {formatDate(row.discount_ends_at, isArabic)}</>}
+                </span>
+              ) : null}
+            </div>
+          </div>
+          <div className="text-end shrink-0">
+            <div className="text-sm font-mono tabular-nums">{priceLabel}</div>
             {isDiscounted && (
-              <span className="text-xs line-through opacity-60" style={{ color: hostTheme.textMuted }}>
+              <div className="text-xs font-mono tabular-nums line-through text-zi-text3">
                 ${(row.price_cents / 100).toFixed(2)}
-              </span>
+              </div>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onPreview}
-              className="text-xs font-semibold rounded-full px-3 py-1.5 transition-transform hover:scale-105"
-              style={{
-                background: isPreviewing ? hostTheme.p2AccentBg : hostTheme.buttonBg,
-                border: `1px solid ${isPreviewing ? hostTheme.p2AccentBorder : hostTheme.buttonBorder}`,
-                color: isPreviewing ? hostTheme.p2Color : hostTheme.textPrimary,
-              }}
-            >
-              {isPreviewing ? `✕ ${t('store.previewStop')}` : `👁 ${t('store.previewCta')}`}
-            </button>
+        </div>
+
+        {description && <p className="text-sm text-zi-text2 flex-1">{description}</p>}
+
+        <div className="flex items-center gap-2 mt-auto pt-1">
+          <button
+            onClick={onPreview}
+            className={`${BTN} ${isPreviewing ? 'bg-zi-raised text-zi-text' : 'text-zi-text2 hover:bg-zi-raised hover:text-zi-text'}`}
+          >
+            {isPreviewing ? <X {...ICON16} /> : <Eye {...ICON16} />}
+            {isPreviewing ? t('store.previewStop') : t('store.previewCta')}
+          </button>
+          <div className="ms-auto">
             <CardCta
               isFree={isFreeNow}
               isOwned={isOwned}
@@ -419,13 +345,9 @@ function ThemeCard({
           </div>
         </div>
 
-        {hasError && (
-          <div className="text-xs" style={{ color: hostTheme.buttonEndTurnText }}>
-            {t('store.claimError')}
-          </div>
-        )}
+        {hasError && <div className="text-xs text-zi-negative">{t('store.claimError')}</div>}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -443,49 +365,30 @@ interface CtaProps {
 }
 
 function CardCta({ isFree, isOwned, isEquipped, isAdmin, isSignedIn, isPending, onClaim, onEquip }: CtaProps) {
-  const { theme, t } = useSettings();
+  const { t } = useSettings();
 
   if (isOwned && isEquipped) {
     return (
-      <span
-        className="text-xs font-bold rounded-full px-3 py-1.5"
-        style={{
-          background: theme.buttonRotateBg,
-          border: `1px solid ${theme.buttonRotateBorder}`,
-          color: theme.buttonRotateText,
-        }}
-      >
-        ✓ {t('store.activePill')}
+      <span className="h-9 px-3 inline-flex items-center gap-2 text-sm text-zi-gold">
+        <Check {...ICON16} />
+        {t('store.activePill')}
       </span>
     );
   }
 
   if (isOwned && !isEquipped) {
     return (
-      <button
-        onClick={onEquip}
-        className="text-xs font-bold rounded-full px-3 py-1.5 transition-transform hover:scale-105"
-        style={{
-          background: theme.buttonSwitchBg,
-          border: `1px solid ${theme.buttonSwitchBorder}`,
-          color: theme.buttonSwitchText,
-        }}
-      >
-        {isAdmin ? `🛡 ${t('store.equip')}` : t('store.equip')}
+      <button onClick={onEquip} className={`${BTN} bg-zi-bone text-zi-ink hover:bg-zi-text`}>
+        {isAdmin && <ShieldCheck {...ICON16} />}
+        {t('store.equip')}
       </button>
     );
   }
 
   if (!isFree) {
     return (
-      <span
-        className="text-xs font-semibold rounded-full px-3 py-1.5 opacity-80"
-        style={{
-          background: theme.buttonBg,
-          border: `1px solid ${theme.buttonBorder}`,
-          color: theme.textMuted,
-        }}
-      >
+      <span className="h-9 px-3 inline-flex items-center gap-2 text-sm text-zi-text3">
+        <Lock size={14} strokeWidth={1.75} aria-hidden />
         {t('store.comingSoon')}
       </span>
     );
@@ -493,31 +396,14 @@ function CardCta({ isFree, isOwned, isEquipped, isAdmin, isSignedIn, isPending, 
 
   if (!isSignedIn) {
     return (
-      <Link
-        href="/login"
-        className="text-xs font-bold rounded-full px-3 py-1.5"
-        style={{
-          background: theme.buttonBg,
-          border: `1px solid ${theme.buttonBorder}`,
-          color: theme.textPrimary,
-        }}
-      >
+      <Link href="/login" className={`${BTN} bg-zi-raised hover:bg-zi-raised2`}>
         {t('store.signInToClaim')}
       </Link>
     );
   }
 
   return (
-    <button
-      onClick={onClaim}
-      disabled={isPending}
-      className="text-xs font-bold rounded-full px-3 py-1.5 transition-transform hover:scale-105 disabled:opacity-60 disabled:cursor-wait"
-      style={{
-        background: theme.buttonRotateBg,
-        border: `1px solid ${theme.buttonRotateBorder}`,
-        color: theme.buttonRotateText,
-      }}
-    >
+    <button onClick={onClaim} disabled={isPending} className={`${BTN} bg-zi-bone text-zi-ink hover:bg-zi-text disabled:cursor-wait`}>
       {isPending ? t('store.claiming') : t('store.claimFree')}
     </button>
   );

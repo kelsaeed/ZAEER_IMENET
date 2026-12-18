@@ -1,375 +1,168 @@
 'use client';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Archive, BookOpen, Clapperboard, Crown, Palette, Puzzle, Swords, Trophy, X,
+} from 'lucide-react';
 import { useSettings } from '@/hooks/useSettings';
-import type { AiLevel, TimeControl } from '@/game/types';
-import AuthBadge from './AuthBadge';
-import NotificationBell from './NotificationBell';
+import { useResponsiveCellSize } from '@/hooks/useResponsiveCellSize';
+import { BOARD_SPAN_CELLS } from '@/game/constants';
+import { previewPosition } from '@/game/previewPosition';
+import type { AiLevel, PieceType, TimeControl } from '@/game/types';
+import TopBar from './TopBar';
 import OfflineGameModal from './OfflineGameModal';
 import StoryModal from './StoryModal';
+import { PieceToken } from './PieceArt';
+import { CHROME, inkOn } from '@/game/themes';
 
-const AnimatedBackground = dynamic(() => import('./AnimatedBackground'), { ssr: false });
+const GameBoard = dynamic(() => import('./GameBoard'), { ssr: false });
 
 interface Props {
   /** Pass null for local pass-and-play, or an AI level. The second arg is
-   *  the time control chosen in the offline modal — `{kind:'none'}` when
-   *  the timer toggle is off. */
+   *  the time control chosen in the offline modal. */
   onStart: (aiLevel: AiLevel | null, timeControl: TimeControl) => void;
-  onOpenSettings?: () => void;
 }
 
-const PIECE_TYPES = ['lion', 'elephant', 'monkey', 'bat', 'butterfly', 'ant'] as const;
-const PIECE_EMOJI_MAP: Record<typeof PIECE_TYPES[number], string> = {
-  lion: '🦁', elephant: '🐘', monkey: '🐒', bat: '🦇', butterfly: '🦋', ant: '🐜',
-};
+const PIECE_TYPES: PieceType[] = ['lion', 'elephant', 'monkey', 'bat', 'butterfly', 'ant'];
+const noop = () => {};
 
-export default function StartScreen({ onStart, onOpenSettings }: Props) {
+export default function StartScreen({ onStart }: Props) {
   const { t, theme, isRTL } = useSettings();
-  const [isMounted, setIsMounted] = useState(false);
   const [offlineOpen, setOfflineOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
-  // First-load tutorial nudge — small dismissable toast for users who've
-  // never opened the tour. Visiting /tutorial sets the flag, so anyone
-  // who's already taken (or skipped) the tour stops seeing this.
+  // First-visit nudge toward the tutorial; visiting /tutorial sets the flag.
   const [showTutorialToast, setShowTutorialToast] = useState(false);
 
-  // Only render particles after mount to avoid hydration mismatch
   useEffect(() => {
-    setIsMounted(true);
-    if (typeof window !== 'undefined') {
-      try {
-        if (!window.localStorage.getItem('zaeer.tutorialSeen')) {
-          setShowTutorialToast(true);
-        }
-      } catch { /* ignore */ }
-    }
+    try {
+      if (!window.localStorage.getItem('zaeer.tutorialSeen')) setShowTutorialToast(true);
+    } catch { /* ignore */ }
   }, []);
 
   function dismissTutorialToast() {
     setShowTutorialToast(false);
-    if (typeof window !== 'undefined') {
-      try { window.localStorage.setItem('zaeer.tutorialSeen', '1'); } catch { /* ignore */ }
-    }
+    try { window.localStorage.setItem('zaeer.tutorialSeen', '1'); } catch { /* ignore */ }
   }
 
+  const preview = useMemo(() => previewPosition(), []);
+  // The preview takes the visual half of the hero on desktop and the full
+  // width on phones, capped so it never pushes the actions off a laptop.
+  const cellSize = useResponsiveCellSize((vw, vh) => {
+    const width = vw >= 1024 ? Math.min(vw * 0.5, 760) - 32 : vw - 32;
+    const height = vw >= 1024 ? vh - 56 - 96 : vh * 0.62;
+    return Math.max(14, Math.min(40, Math.floor(Math.min(width, height) / BOARD_SPAN_CELLS)));
+  }, { initial: 30, layout: true });
+  const boardPx = Math.round(cellSize * BOARD_SPAN_CELLS);
+
   return (
-    <div
-      dir={isRTL ? 'rtl' : 'ltr'}
-      className="min-h-screen flex flex-col items-center justify-start px-4 sm:px-6 relative overflow-x-hidden overflow-y-auto"
-      style={{
-        minHeight: '100dvh',
-        position: 'relative',
-        background: theme.bgGradient,
-        color: theme.textPrimary,
-        // Top-aligned hero: content starts high (clearing the fixed top bar)
-        // instead of being dead-centred, which left huge empty bands above
-        // and below on desktop. clamp keeps the offset comfortable across
-        // viewport heights and on mobile.
-        paddingTop: 'clamp(64px, 7.5vh, 100px)',
-        paddingBottom: 'clamp(40px, 6vh, 80px)',
-      }}
-    >
-      {/* Top bar: settings on one side, auth badge on the other. */}
-      {onOpenSettings && (
-        <button
-          onClick={onOpenSettings}
-          aria-label="Settings"
-          className="fixed top-3 z-30 rounded-full text-xl flex items-center justify-center transition-transform hover:scale-110"
-          style={{
-            [isRTL ? 'right' : 'left']: 12,
-            width: 40, height: 40,
-            background: theme.panelBg,
-            border: `1px solid ${theme.panelBorder}`,
-            color: theme.textPrimary,
-          } as React.CSSProperties}
-        >
-          ⚙️
-        </button>
-      )}
-      <div
-        className="fixed top-3 z-30 flex items-center gap-2"
-        style={{ [isRTL ? 'left' : 'right']: 12 } as React.CSSProperties}
-      >
-        <NotificationBell />
-        <AuthBadge side={isRTL ? 'left' : 'right'} />
-      </div>
-      {/* Background: bouncing emojis (canvas) */}
-      {isMounted && <AnimatedBackground />}
+    <div dir={isRTL ? 'rtl' : 'ltr'} className="relative min-h-screen bg-zi-bg text-zi-text overflow-x-hidden" style={{ minHeight: '100dvh' }}>
+      <TopBar />
 
-      {/* Subtle hero glow so the composition reads as an intentional,
-          contained scene rather than a small island on a flat gradient. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-0"
-        style={{ background: `radial-gradient(ellipse 70% 55% at 50% 40%, color-mix(in srgb, ${theme.p1Color} 12%, transparent), transparent 72%)` }}
-      />
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Hero: text on the start side, the live board on the end side. */}
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center py-8 lg:py-0 lg:min-h-[calc(100dvh-56px)]">
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col items-start max-w-xl"
+          >
+            <span className="font-mono text-xs text-zi-text3 mb-4">{t('app.boardSummary')}</span>
+            <h1 className="font-display text-5xl sm:text-6xl xl:text-7xl leading-[1.05] text-zi-text">
+              {t('app.title')}
+            </h1>
+            <p className="mt-5 text-lg leading-8 text-zi-text2 max-w-md">{t('app.lede')}</p>
 
-      {/* Main content — a wide two-column composition. Left: hero, rules,
-          primary actions, secondary links. Right: the 6-card piece guide.
-          The grid mirrors automatically for RTL and stacks below lg. The
-          first-visit tour banner sits in-flow underneath, connected to the
-          layout instead of floating at the viewport edge. */}
-      <div className="w-full lg:max-w-7xl relative z-10 flex flex-col gap-6 sm:gap-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-7 sm:gap-8 lg:gap-10 xl:gap-14 items-center">
-          {/* ── Left column ── */}
-          <div className="flex flex-col items-center lg:items-stretch gap-5 sm:gap-6 w-full">
-            <motion.div
-              initial={{ opacity: 0, y: -24 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-center"
-              style={{ textAlign: 'center' }}
-            >
-              {/* Crown bob — pure CSS so it doesn't restart on parent re-renders.
-                  See zi-crown-bob in globals.css. */}
-              <div className="zi-crown-bob text-6xl sm:text-7xl mb-2" aria-hidden>
-                👑
-              </div>
-              <h1 className="text-5xl sm:text-6xl xl:text-7xl font-extrabold mb-2 px-1" style={{ fontWeight: 800, color: theme.p1Color }}>
-                {t('app.title')}
-              </h1>
-              <p className="text-lg sm:text-xl px-2" style={{ color: theme.textMuted }}>{t('app.subtitle')}</p>
-              <p className="text-sm mt-1.5" style={{ color: theme.textMuted, opacity: 0.7 }}>{t('app.boardSummary')}</p>
-            </motion.div>
-
-            {/* Win conditions */}
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.12 }}
-              className="rounded-2xl p-5 w-full max-w-lg lg:max-w-none"
-              style={{ background: theme.panelBg, borderRadius: '1rem', border: `1px solid ${theme.panelBorder}`, width: '100%' }}
-            >
-              <h3 className="font-bold text-center mb-3" style={{ color: theme.p1Color, fontWeight: 700, textAlign: 'center', marginBottom: '0.75rem' }}>{t('win.title')}</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm" style={{ color: theme.textPrimary }}>
-                <div className="flex items-start gap-2">
-                  <span>👑</span>
-                  <span>{t('win.lionThrone')}</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <span>💀</span>
-                  <span>{t('win.killLions')}</span>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Primary actions — Offline (modal), Online (/play), Daily Puzzle.
-                The hero CTAs: sized comfortably and spaced (gap-4) so they read
-                as a confident action block, sharing the row equally (flex-1). */}
-            <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md sm:max-w-none">
-              <motion.button
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.24, duration: 0.3, ease: 'easeOut' }}
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button
                 onClick={() => setOfflineOpen(true)}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
-                className="px-4 py-4 sm:py-5 rounded-2xl text-sm sm:text-base font-extrabold whitespace-nowrap w-full sm:flex-1 transition-all duration-300"
-                style={{ fontWeight: 800, color: '#000', background: `linear-gradient(to right, ${theme.p1Color}, ${theme.selectedRing}, ${theme.p1Color})`, boxShadow: `0 0 30px ${theme.p1Color}80` }}
+                className="zi-focus h-12 px-6 rounded-xl text-[15px] font-medium transition-[background-color,transform] bg-zi-bone text-zi-ink hover:bg-zi-text active:scale-[0.98]"
               >
                 {t('app.offlineGame')}
-              </motion.button>
-
-              <motion.a
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.32, duration: 0.3, ease: 'easeOut' }}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
+              </button>
+              <Link
                 href="/play"
-                className="px-4 py-4 sm:py-5 rounded-2xl text-sm sm:text-base font-extrabold whitespace-nowrap text-center w-full sm:flex-1 transition-all duration-300 flex items-center justify-center gap-2"
-                style={{
-                  fontWeight: 800,
-                  color: theme.textPrimary,
-                  background: theme.panelBg,
-                  border: `1px solid ${theme.p2AccentBorder}`,
-                  backdropFilter: 'blur(8px)',
-                }}
+                className="zi-focus h-12 px-6 rounded-xl inline-flex items-center text-[15px] font-medium transition-[background-color,transform] bg-zi-raised text-zi-text hover:bg-zi-raised2 active:scale-[0.98]"
               >
-                <span>{t('app.onlineGame')}</span>
-              </motion.a>
-
-              <motion.a
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.3, ease: 'easeOut' }}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
-                href="/puzzle"
-                className="px-4 py-4 sm:py-5 rounded-2xl text-sm sm:text-base font-extrabold whitespace-nowrap text-center w-full sm:flex-1 transition-all duration-300 flex items-center justify-center gap-2"
-                style={{
-                  fontWeight: 800,
-                  color: theme.textPrimary,
-                  background: theme.panelBg,
-                  border: `1px solid ${theme.p1AccentBorder}`,
-                  backdropFilter: 'blur(8px)',
-                }}
-              >
-                <span>{t('app.dailyPuzzle')}</span>
-              </motion.a>
+                {t('app.onlineGame')}
+              </Link>
             </div>
 
-            {/* Board legend */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm px-1"
-            >
-              <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded shrink-0" style={{ background: theme.throneBg, border: `1px solid ${theme.throneBorder}` }} />
-                <span style={{ color: theme.textMuted }}>{t('legend.throne')}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded shrink-0" style={{ background: theme.barrierBg, border: `1px solid ${theme.barrierBorder}` }} />
-                <span style={{ color: theme.textMuted }}>{t('legend.barrier')}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded-full shrink-0" style={{ background: theme.validMoveFill, border: `2px solid ${theme.validMoveBorder}` }} />
-                <span style={{ color: theme.textMuted }}>{t('legend.validMove')}</span>
-              </div>
-            </motion.div>
+            <nav className="mt-8 flex flex-wrap gap-x-1 gap-y-1 -ms-3" aria-label={t('app.moreLinks')}>
+              <QuietLink href="/puzzle" icon={<Puzzle size={16} strokeWidth={1.75} />}>{t('app.dailyPuzzle')}</QuietLink>
+              <QuietLink href="/tutorial" icon={<BookOpen size={16} strokeWidth={1.75} />}>{t('tutorial.button')}</QuietLink>
+              <QuietLink href="/leaderboard" icon={<Trophy size={16} strokeWidth={1.75} />}>{t('app.leaderboard')}</QuietLink>
+              <QuietLink href="/puzzle/archive" icon={<Archive size={16} strokeWidth={1.75} />}>{t('app.puzzleArchive')}</QuietLink>
+              <QuietLink href="/store" icon={<Palette size={16} strokeWidth={1.75} />}>{t('app.themeStore')}</QuietLink>
+              <QuietLink onClick={() => setStoryOpen(true)} icon={<Clapperboard size={16} strokeWidth={1.75} />}>{t('app.viewStory')}</QuietLink>
+            </nav>
 
-            {/* Secondary links — tutorial, theme store, view story. */}
-            <motion.div
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.58 }}
-              className="flex flex-wrap gap-2.5 justify-center"
-            >
-              <Link
-                href="/tutorial"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-transform hover:scale-105 active:scale-95"
-                style={{
-                  background: theme.panelBg,
-                  border: `1px solid ${theme.p1AccentBorder}`,
-                  color: theme.p1Color,
-                }}
-              >
-                {t('tutorial.button')}
-              </Link>
-              <Link
-                href="/leaderboard"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-transform hover:scale-105 active:scale-95"
-                style={{
-                  background: theme.panelBg,
-                  border: `1px solid ${theme.p1AccentBorder}`,
-                  color: theme.p1Color,
-                }}
-              >
-                🏆 {t('app.leaderboard')}
-              </Link>
-              <Link
-                href="/puzzle/archive"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-transform hover:scale-105 active:scale-95"
-                style={{
-                  background: theme.panelBg,
-                  border: `1px solid ${theme.p1AccentBorder}`,
-                  color: theme.p1Color,
-                }}
-              >
-                {t('app.puzzleArchive')}
-              </Link>
-              {/* Theme Store pill — uses the buttonRotate accent so it pops
-                  against every theme's background instead of blending into
-                  the panelBg overlay. */}
-              <Link
-                href="/store"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-transform hover:scale-105 active:scale-95"
-                style={{
-                  background: theme.buttonRotateBg,
-                  border: `1px solid ${theme.buttonRotateBorder}`,
-                  color: theme.buttonRotateText,
-                  boxShadow: `0 4px 14px ${theme.buttonRotateBorder}`,
-                }}
-              >
-                {t('app.themeStore')}
-              </Link>
-              {/* View Story — opens a popup with the intro video. */}
-              <button
-                type="button"
-                onClick={() => setStoryOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-transform hover:scale-105 active:scale-95"
-                style={{
-                  background: theme.buttonRotateBg,
-                  border: `1px solid ${theme.buttonRotateBorder}`,
-                  color: theme.buttonRotateText,
-                  boxShadow: `0 4px 14px ${theme.buttonRotateBorder}`,
-                }}
-              >
-                🎬 View Story
-              </button>
-            </motion.div>
-          </div>
+            <AnimatePresence>
+              {showTutorialToast && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 4 }}
+                  transition={{ duration: 0.2 }}
+                  className="mt-6 flex items-center gap-2 ps-4 pe-1 h-11 rounded-xl bg-zi-surface border border-zi-line"
+                >
+                  <Link href="/tutorial" onClick={dismissTutorialToast} className="text-sm text-zi-text hover:text-zi-gold transition-colors">
+                    {t('tutorial.toast')}
+                  </Link>
+                  <button onClick={dismissTutorialToast} aria-label={t('tutorial.toastDismiss')} className="zi-icon-btn w-9 h-9">
+                    <X size={16} strokeWidth={1.75} />
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
 
-          {/* ── Right column: piece guide (6 cards) ── */}
-          <motion.div
+          {/* The visual: a real position from the opening, monkey in hand. */}
+          <motion.figure
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 w-full max-w-2xl lg:max-w-none mx-auto"
-            style={{ width: '100%' }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            className="flex flex-col items-center gap-4 m-0"
+            aria-label={t('app.previewLabel')}
           >
-            {PIECE_TYPES.map((type, i) => (
-              <motion.div
-                key={type}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.06 * i + 0.3 }}
-                className="rounded-2xl p-5 transition-colors"
-                style={{ background: theme.panelBg, borderRadius: '1rem', border: `1px solid ${theme.panelBorder}` }}
-              >
-                <div className="flex items-center gap-2.5 mb-2">
-                  <span className="text-2xl sm:text-3xl">{PIECE_EMOJI_MAP[type]}</span>
-                  <span className="font-bold text-base lg:text-lg" style={{ color: theme.textPrimary }}>{t(`piece.${type}`)}</span>
-                </div>
-                <p className="text-sm leading-relaxed" style={{ color: theme.textMuted }}>{t(`desc.${type}`)}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
+            <div style={{ width: boardPx, height: boardPx }} className="flex items-center justify-center pointer-events-none">
+              <GameBoard state={preview} cellSize={cellSize} onCellClick={noop} interactive={false} />
+            </div>
+            <figcaption className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-zi-text3">
+              <LegendSwatch style={{ background: theme.throneBg, border: `1px solid ${theme.throneBorder}` }}>{t('legend.throne')}</LegendSwatch>
+              <LegendSwatch style={{ background: `repeating-linear-gradient(45deg, ${CHROME.raised2} 0 2px, ${CHROME.bgDeep} 2px 5px)` }}>{t('legend.barrier')}</LegendSwatch>
+              <LegendSwatch round style={{ background: CHROME.gold }}>{t('legend.validMove')}</LegendSwatch>
+            </figcaption>
+          </motion.figure>
+        </section>
 
-        {/* First-visit tour banner — in-flow, centred under the columns so
-            it's connected to the layout instead of floating alone at the
-            very bottom of the viewport. */}
-        <AnimatePresence>
-          {showTutorialToast && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: 0.28 }}
-              className="mx-auto px-4 py-3 rounded-2xl flex items-center gap-3 shadow-2xl"
-              style={{
-                background: theme.panelBg,
-                border: `1px solid ${theme.p1Color}`,
-                color: theme.textPrimary,
-                maxWidth: 'min(100%, 32rem)',
-                boxShadow: `0 14px 38px ${theme.p1Color}40`,
-              }}
-            >
-              <Link
-                href="/tutorial"
-                className="text-sm font-bold whitespace-nowrap"
-                style={{ color: theme.p1Color }}
-                onClick={dismissTutorialToast}
-              >
-                {t('tutorial.toast')}
-              </Link>
-              <button
-                type="button"
-                onClick={dismissTutorialToast}
-                aria-label={t('tutorial.toastDismiss')}
-                className="rounded-full w-7 h-7 inline-flex items-center justify-center text-xs opacity-70 hover:opacity-100 shrink-0"
-                style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}`, color: theme.textPrimary }}
-              >
-                ✕
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+        {/* How to win, then the six pieces. */}
+        <section className="py-12 lg:py-16 border-t border-zi-line grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-10 lg:gap-12">
+          <div>
+            <h2 className="text-xl font-medium">{t('win.title')}</h2>
+            <ul className="mt-5 flex flex-col gap-4">
+              <WinRule icon={<Crown size={18} strokeWidth={1.75} />}>{t('win.lionThrone')}</WinRule>
+              <WinRule icon={<Swords size={18} strokeWidth={1.75} />}>{t('win.killLions')}</WinRule>
+            </ul>
+          </div>
+          <div>
+            <h2 className="text-xl font-medium">{t('app.piecesHeading')}</h2>
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+              {PIECE_TYPES.map(type => (
+                <article key={type} className="rounded-xl p-5 bg-zi-surface border border-zi-line">
+                  <div className="flex items-center gap-3">
+                    <PieceToken type={type} size={36} fill={CHROME.bone} ink={inkOn(CHROME.bone)} />
+                    <h3 className="text-[15px] font-medium">{t(`piece.${type}`)}</h3>
+                  </div>
+                  <p className="mt-3 text-sm leading-6 text-zi-text2">{t(`desc.${type}`)}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
 
       <OfflineGameModal
         open={offlineOpen}
@@ -379,9 +172,42 @@ export default function StartScreen({ onStart, onOpenSettings }: Props) {
           onStart(aiLevel, tc);
         }}
       />
-
-      {/* Story video popup, controlled by the View Story pill. */}
       <StoryModal open={storyOpen} onClose={() => setStoryOpen(false)} />
     </div>
+  );
+}
+
+function QuietLink({
+  href, onClick, icon, children,
+}: { href?: string; onClick?: () => void; icon: ReactNode; children: ReactNode }) {
+  const cls = 'zi-focus h-9 px-3 rounded-lg inline-flex items-center gap-2 text-sm text-zi-text2 transition-colors hover:bg-zi-surface hover:text-zi-text';
+  const body = (
+    <>
+      <span className="text-zi-text3">{icon}</span>
+      {children}
+    </>
+  );
+  return href
+    ? <Link href={href} className={cls}>{body}</Link>
+    : <button type="button" onClick={onClick} className={cls}>{body}</button>;
+}
+
+function LegendSwatch({ children, style, round }: { children: ReactNode; style: React.CSSProperties; round?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span aria-hidden className={`w-3 h-3 shrink-0 ${round ? 'rounded-full' : 'rounded-sm'}`} style={style} />
+      {children}
+    </span>
+  );
+}
+
+function WinRule({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-3">
+      <span className="w-9 h-9 rounded-lg bg-zi-surface border border-zi-line inline-flex items-center justify-center shrink-0 text-zi-gold">
+        {icon}
+      </span>
+      <span className="pt-1.5 text-[15px] leading-6 text-zi-text">{children}</span>
+    </li>
   );
 }

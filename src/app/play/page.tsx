@@ -1,15 +1,13 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { useUser } from '@/hooks/useUser';
 import { useSettings } from '@/hooks/useSettings';
 import { createOnlineGame, quickMatch, GameMode } from '@/lib/supabase/games';
 import type { TimeControl } from '@/game/types';
 import OnlineCreateModal from '@/components/OnlineCreateModal';
-import AuthBadge from '@/components/AuthBadge';
-import NotificationBell from '@/components/NotificationBell';
-import SettingsButton from '@/components/SettingsButton';
+import TopBar from '@/components/TopBar';
+import { TriangleAlert } from 'lucide-react';
 import { PlayTab } from './PlayTab';
 import { FriendsTab } from './FriendsTab';
 
@@ -19,7 +17,7 @@ export default function LobbyPage() {
   const router = useRouter();
   const search = useSearchParams();
   const { user, profile, loading: userLoading } = useUser();
-  const { theme, isRTL, t } = useSettings();
+  const { isRTL, t } = useSettings();
   // Initial tab respects ?tab=friends so the profile page's "Back to
   // friends" button lands the user where they came from.
   const [tab, setTab] = useState<LobbyTab>(() => (search?.get('tab') === 'friends' ? 'friends' : 'play'));
@@ -44,7 +42,7 @@ export default function LobbyPage() {
       const { gameId } = await quickMatch({ userId: user.id, mode: opts.mode, timeControl: opts.timeControl });
       router.push(`/play/${gameId}`);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Could not start a quick match.');
+      setError(e instanceof Error ? e.message : 'Could not start a quick match');
       setBusy(null);
     }
   }, [user, busy, router]);
@@ -63,60 +61,36 @@ export default function LobbyPage() {
       });
       router.push(`/play/${game.id}`);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Could not create game.');
+      setError(e instanceof Error ? e.message : 'Could not create the game');
       setBusy(null);
     }
   }, [user, busy, router]);
 
   return (
-    <main
-      dir={isRTL ? 'rtl' : 'ltr'}
-      className="min-h-screen px-4 py-10 sm:py-14"
-      style={{ background: theme.bgGradient, color: theme.textPrimary }}
-    >
-      <div
-        className="fixed top-3 z-30 flex items-center gap-2"
-        style={{ [isRTL ? 'left' : 'right']: 12 } as React.CSSProperties}
-      >
-        <SettingsButton variant="inline" />
-        <NotificationBell />
-        <AuthBadge side={isRTL ? 'left' : 'right'} />
-      </div>
+    <main dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-zi-bg text-zi-text">
+      <TopBar />
 
-      <div className="max-w-3xl mx-auto">
-        <Link href="/" className="text-sm opacity-70 hover:opacity-100">
-          ← {t('auth.backHome')}
-        </Link>
-
-        <h1 className="text-3xl sm:text-4xl font-extrabold mt-3 mb-1" style={{ color: theme.p1Color }}>
-          🌐 Online
-        </h1>
-        <p className="text-sm opacity-70 mb-6">
-          Find a match in seconds, play with a friend, or browse open rooms.
+      <div className="max-w-3xl mx-auto px-4 pt-8 pb-16 zi-fade-in">
+        <h1 className="font-display text-3xl sm:text-4xl">{t('app.onlineGame')}</h1>
+        <p className="text-sm text-zi-text2 mt-2 mb-6">
+          Find a match in seconds, play a friend, or join an open room
         </p>
 
         {/* Tabs */}
-        <div className="flex gap-1 mb-5 rounded-xl p-1" style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}>
-          <TabBtn label="🎮 Play" active={tab === 'play'} onClick={() => setTab('play')} theme={theme} />
-          <TabBtn label="🤝 Friends" active={tab === 'friends'} onClick={() => setTab('friends')} theme={theme} />
+        <div role="tablist" className="flex gap-6 border-b border-zi-line mb-6">
+          <TabBtn label="Play" active={tab === 'play'} onClick={() => setTab('play')} />
+          <TabBtn label="Friends" active={tab === 'friends'} onClick={() => setTab('friends')} />
         </div>
 
         {error && (
-          <div
-            className="text-sm rounded-md px-3 py-2 mb-4"
-            style={{
-              background: 'rgba(220,38,38,0.15)',
-              border: '1px solid rgba(220,38,38,0.4)',
-              color: '#fecaca',
-            }}
-          >
+          <div className="flex items-start gap-2 text-sm rounded-lg px-3 py-2 mb-4 bg-zi-raised text-zi-negative">
+            <TriangleAlert size={16} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0" />
             {error}
           </div>
         )}
 
         {tab === 'play' && (
           <PlayTab
-            theme={theme}
             busy={busy}
             onOpenCreate={() => setCreateOpen(true)}
             setBusy={setBusy}
@@ -128,7 +102,6 @@ export default function LobbyPage() {
 
         {tab === 'friends' && (
           <FriendsTab
-            theme={theme}
             user={user}
             setError={setError}
             onChallenge={() => setCreateOpen(true)}
@@ -136,7 +109,7 @@ export default function LobbyPage() {
         )}
 
         {profile && (
-          <div className="text-xs opacity-50 mt-8 text-center">
+          <div className="text-xs text-zi-text3 mt-10 text-center">
             Signed in as @{profile.username}
           </div>
         )}
@@ -152,18 +125,16 @@ export default function LobbyPage() {
   );
 }
 
-function TabBtn({ label, active, onClick, theme }: { label: string; active: boolean; onClick: () => void; theme: ReturnType<typeof useSettings>['theme'] }) {
+function TabBtn({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
     <button
+      role="tab"
+      aria-selected={active}
       onClick={onClick}
-      className="flex-1 rounded-lg py-2 px-3 text-sm font-semibold transition-colors"
-      style={{
-        background: active ? theme.buttonRotateBg : 'transparent',
-        color: active ? theme.buttonRotateText : theme.textPrimary,
-        opacity: active ? 1 : 0.7,
-      }}
+      className={`zi-focus relative h-10 text-sm transition-colors ${active ? 'text-zi-text font-medium' : 'text-zi-text2 hover:text-zi-text'}`}
     >
       {label}
+      {active && <span aria-hidden className="absolute inset-x-0 -bottom-px h-0.5 bg-zi-gold rounded-full" />}
     </button>
   );
 }

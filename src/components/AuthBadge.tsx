@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '@/hooks/useUser';
 import { useSettings } from '@/hooks/useSettings';
-import LoadingEmojis from './LoadingEmojis';
+import LoadingGlyphs from './LoadingGlyphs';
 import Avatar from './Avatar';
+import { UserRound } from 'lucide-react';
 
 interface Props {
   /** Render position. The page positions us absolutely; we just need the side. */
@@ -14,7 +15,7 @@ interface Props {
 
 export default function AuthBadge({ side }: Props) {
   const { user, profile, signOut, loading } = useUser();
-  const { theme, t } = useSettings();
+  const { t } = useSettings();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
 
@@ -34,15 +35,8 @@ export default function AuthBadge({ side }: Props) {
   // the badge slot so the user knows we're working — never render blank.
   if (loading) {
     return (
-      <div
-        className="rounded-full px-3 h-10 inline-flex items-center"
-        style={{
-          background: theme.panelBg,
-          border: `1px solid ${theme.panelBorder}`,
-        }}
-        aria-label="Loading account"
-      >
-        <LoadingEmojis size={14} gap={2} />
+      <div className="h-10 px-2 inline-flex items-center" aria-label="Loading account">
+        <LoadingGlyphs size={12} gap={2} />
       </div>
     );
   }
@@ -52,15 +46,10 @@ export default function AuthBadge({ side }: Props) {
     return (
       <Link
         href="/login"
-        className="rounded-full px-3 h-10 inline-flex items-center gap-2 font-semibold text-sm"
-        style={{
-          background: theme.panelBg,
-          border: `1px solid ${theme.panelBorder}`,
-          color: theme.textPrimary,
-        }}
+        className="zi-focus rounded-lg px-3 h-10 inline-flex items-center gap-2 font-medium text-sm transition-colors text-zi-text2 hover:bg-zi-raised hover:text-zi-text"
         aria-label={t('auth.signIn')}
       >
-        <span>👤</span>
+        <UserRound size={18} strokeWidth={1.75} aria-hidden />
         <span className="hidden sm:inline">{t('auth.signIn')}</span>
       </Link>
     );
@@ -71,15 +60,10 @@ export default function AuthBadge({ side }: Props) {
     <div className="relative" ref={wrapperRef}>
       <button
         onClick={() => setOpen(o => !o)}
-        className="rounded-full h-10 px-2 inline-flex items-center gap-2 font-semibold text-sm"
-        style={{
-          background: theme.panelBg,
-          border: `1px solid ${theme.panelBorder}`,
-          color: theme.textPrimary,
-        }}
+        className="zi-focus rounded-lg h-10 px-1.5 inline-flex items-center gap-2 font-medium text-sm transition-colors text-zi-text hover:bg-zi-raised"
       >
         <Avatar url={profile?.avatar_url} name={profile?.display_name} email={user.email} size={28} />
-        <span className="hidden sm:inline pe-1 max-w-[140px] truncate">{profile?.display_name ?? user.email}</span>
+        <span className="hidden sm:inline pe-1.5 max-w-[140px] truncate">{profile?.display_name ?? user.email}</span>
       </button>
 
       <AnimatePresence>
@@ -88,32 +72,24 @@ export default function AuthBadge({ side }: Props) {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            className="absolute mt-2 rounded-xl py-2 min-w-[200px] z-40"
-            style={{
-              [side]: 0,
-              background: theme.bgGradient,
-              border: `1px solid ${theme.panelBorder}`,
-              color: theme.textPrimary,
-            } as React.CSSProperties}
+            className="absolute mt-2 rounded-xl p-1 min-w-[220px] z-40 bg-zi-surface border border-zi-lineStrong text-zi-text shadow-[0_16px_40px_rgba(0,0,0,0.5)]"
+            style={{ [side]: 0 } as React.CSSProperties}
           >
-            <div className="px-3 py-2 border-b" style={{ borderColor: theme.panelBorder }}>
-              <div className="font-semibold text-sm truncate">{profile?.display_name}</div>
-              <div className="text-xs opacity-70 truncate">@{profile?.username}</div>
-              {profile?.is_admin && (
-                <div className="text-xs mt-1" style={{ color: theme.p1Color }}>★ {t('auth.admin')}</div>
-              )}
+            <div className="px-3 py-2 mb-1 border-b border-zi-line">
+              <div className="font-medium text-sm truncate">{profile?.display_name}</div>
+              <div className="text-xs text-zi-text3 truncate">@{profile?.username}{profile?.is_admin ? ` · ${t('auth.admin')}` : ''}</div>
             </div>
             <Link
               href="/profile"
               onClick={() => setOpen(false)}
-              className="block px-3 py-2 text-sm hover:opacity-80"
+              className="block px-3 h-9 leading-9 rounded-lg text-sm text-zi-text2 transition-colors hover:bg-zi-raised hover:text-zi-text"
             >
               {t('auth.profile')}
             </Link>
             <Link
               href="/store"
               onClick={() => setOpen(false)}
-              className="block px-3 py-2 text-sm hover:opacity-80"
+              className="block px-3 h-9 leading-9 rounded-lg text-sm text-zi-text2 transition-colors hover:bg-zi-raised hover:text-zi-text"
             >
               {t('app.themeStore')}
             </Link>
@@ -121,20 +97,18 @@ export default function AuthBadge({ side }: Props) {
               <Link
                 href="/admin/themes"
                 onClick={() => setOpen(false)}
-                className="block px-3 py-2 text-sm hover:opacity-80"
-                style={{ color: theme.p2Color }}
+                className="block px-3 h-9 leading-9 rounded-lg text-sm text-zi-text2 transition-colors hover:bg-zi-raised hover:text-zi-text"
               >
-                🛡️ {t('admin.themes.openCta')}
+                {t('admin.themes.openCta')}
               </Link>
             )}
             {profile?.is_admin && (
               <Link
                 href="/admin/puzzles"
                 onClick={() => setOpen(false)}
-                className="block px-3 py-2 text-sm hover:opacity-80"
-                style={{ color: theme.p2Color }}
+                className="block px-3 h-9 leading-9 rounded-lg text-sm text-zi-text2 transition-colors hover:bg-zi-raised hover:text-zi-text"
               >
-                🛡️ {t('admin.puzzles.openCta')}
+                {t('admin.puzzles.openCta')}
               </Link>
             )}
             <button
@@ -146,7 +120,7 @@ export default function AuthBadge({ side }: Props) {
                 // immediately even if the network request lags.
                 signOut();
               }}
-              className="w-full text-start px-3 py-2 text-sm hover:opacity-80 cursor-pointer"
+              className="w-full text-start px-3 h-9 rounded-lg text-sm text-zi-text2 transition-colors hover:bg-zi-raised hover:text-zi-text cursor-pointer"
             >
               {t('auth.signOut')}
             </button>

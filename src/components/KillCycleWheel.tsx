@@ -1,8 +1,9 @@
 'use client';
-import { useSettings } from '@/hooks/useSettings';
+import { CHROME, inkOn } from '@/game/themes';
+import { PieceToken } from './PieceArt';
 
 /** "Who beats who" — the kill cycle, drawn as a fixed diagram that
- *  orbits gently as decoration. No clicking, no hover, no two-colour
+ *  holds still. No clicking, no hover, no two-colour
  *  state. Every arrow is the same yellow; the Lion ↔ Elephant pair
  *  shares ONE arrow with heads on both ends, since they kill each
  *  other (Lion kills any enemy; Elephant kills the Lion in the cycle). */
@@ -10,15 +11,14 @@ type WedgeKey = 'elephant' | 'ant' | 'butterfly' | 'bat' | 'monkey';
 
 interface Piece {
   key: WedgeKey;
-  emoji: string;
 }
 
 const RING: Piece[] = [
-  { key: 'elephant',  emoji: '🐘' },
-  { key: 'ant',       emoji: '🐜' },
-  { key: 'butterfly', emoji: '🦋' },
-  { key: 'bat',       emoji: '🦇' },
-  { key: 'monkey',    emoji: '🐒' },
+  { key: 'elephant' },
+  { key: 'ant' },
+  { key: 'butterfly' },
+  { key: 'bat' },
+  { key: 'monkey' },
 ];
 
 const SIZE         = 320;
@@ -29,8 +29,8 @@ const LION_RADIUS  = PIECE_RADIUS + 5;   // 33
 const RING_GAP     = PIECE_RADIUS + 6;   // 34 — line stops just outside a ring bubble
 const LION_GAP     = LION_RADIUS + 6;    // 39 — line stops just outside the bigger lion bubble
 
-const ARROW_COLOR  = '#fbbf24';          // single warm yellow for every arrow
-const STROKE       = 3;                  // thinner than before so the wheel isn't shouting
+const ARROW_COLOR  = CHROME.gold;         // one gold for every arrow
+const STROKE       = 2;
 
 function ringPoint(i: number) {
   const angle = (i / RING.length) * Math.PI * 2 - Math.PI / 2;
@@ -63,7 +63,6 @@ interface Props {
 }
 
 export default function KillCycleWheel(_props: Props) {
-  const { theme } = useSettings();
 
   return (
     <div
@@ -74,7 +73,7 @@ export default function KillCycleWheel(_props: Props) {
           stay aligned. Each bubble counter-rotates so the emoji stays
           upright while it orbits. The Lion sits in the OUTER (non-
           rotating) layer at the centre. */}
-      <div className="absolute inset-0 zi-cycle-spin">
+      <div className="absolute inset-0">
         <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE}>
           <defs>
             {/* Smaller arrowhead than the previous build (5×5 vs 8×8)
@@ -167,25 +166,23 @@ export default function KillCycleWheel(_props: Props) {
         </svg>
 
         {/* Piece bubbles. No buttons / no click handlers — purely
-            decorative. Each counter-rotates so the emoji stays upright
-            while the bubble orbits. */}
+            decorative. */}
         {RING.map(p => {
           const pos = ringPoint(idx[p.key]);
           return (
             <div
               key={p.key}
-              className="absolute rounded-full inline-flex items-center justify-center zi-cycle-spin-back"
+              className="absolute rounded-full inline-flex items-center justify-center"
               style={{
                 width:  PIECE_RADIUS * 2,
                 height: PIECE_RADIUS * 2,
                 left:   pos.x - PIECE_RADIUS,
                 top:    pos.y - PIECE_RADIUS,
-                background: theme.panelBg,
-                border: `2px solid ${theme.panelBorder}`,
-                boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
+                background: CHROME.surface,
+                border: `1px solid ${CHROME.lineStrong}`,
               }}
             >
-              <span aria-hidden style={{ fontSize: 28, lineHeight: 1 }}>{p.emoji}</span>
+              <PieceToken type={p.key} size={40} fill={CHROME.bone} ink={inkOn(CHROME.bone)} />
             </div>
           );
         })}
@@ -200,14 +197,11 @@ export default function KillCycleWheel(_props: Props) {
           height: PIECE_RADIUS * 2 + 10,
           left:   CENTER - PIECE_RADIUS - 5,
           top:    CENTER - PIECE_RADIUS - 5,
-          background: theme.panelBg,
-          border: `3px solid ${theme.p1AccentBorder}`,
-          // Inset glow only — no outer halo that would bleed into the
-          // arrow zone and obscure the yellow lines passing nearby.
-          boxShadow: `inset 0 0 10px ${theme.p1Color}55`,
+          background: CHROME.raised,
+          border: `1px solid ${CHROME.gold}`,
         }}
       >
-        <span aria-hidden style={{ fontSize: 32, lineHeight: 1 }}>🦁</span>
+        <PieceToken type="lion" size={46} fill={CHROME.bone} ink={inkOn(CHROME.bone)} />
       </div>
     </div>
   );

@@ -3,14 +3,15 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useSettings } from '@/hooks/useSettings';
 import { FriendProfile } from '@/lib/supabase/friends';
-import LoadingEmojis from '@/components/LoadingEmojis';
+import LoadingGlyphs from '@/components/LoadingGlyphs';
 import Avatar from '@/components/Avatar';
-import NotificationBell from '@/components/NotificationBell';
-import SettingsButton from '@/components/SettingsButton';
+import TopBar from '@/components/TopBar';
+import { RankIcon } from '@/components/Icons';
 import AchievementsCard from '@/components/AchievementsCard';
 import RankCard from '@/components/RankCard';
 import { rankFor } from '@/game/ranks';
 import { useProfileForm } from './useProfileForm';
+import { ArrowUpRight, Camera, Check, CircleCheck, Copy, KeyRound, Link2, PenLine, TriangleAlert, UserPlus } from 'lucide-react';
 
 // Stable framer-motion targets — see PieceDisplay / BoardCell.
 const CARD_INITIAL = { opacity: 0, y: 12 };
@@ -28,15 +29,12 @@ export default function ProfilePage() {
     msg, err, isDirty,
     saveProfile, changePassword, handleAvatarPick, handleAvatarChange, copyShareLink,
   } = useProfileForm();
-  const { theme, t, isRTL } = useSettings();
+  const { t, isRTL } = useSettings();
 
   if (loading || !user) {
     return (
-      <main
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: theme.bgGradient, color: theme.textPrimary }}
-      >
-        <LoadingEmojis size={28} />
+      <main className="min-h-screen flex items-center justify-center bg-zi-bg" style={{ minHeight: '100dvh' }}>
+        <LoadingGlyphs size={20} />
       </main>
     );
   }
@@ -50,395 +48,176 @@ export default function ProfilePage() {
   const rank = rankFor(rating).tier;
 
   return (
-    <main
-      className="min-h-screen px-4 py-8 sm:py-12"
-      style={{ background: theme.bgGradient, color: theme.textPrimary }}
-    >
-      <div
-        className="fixed top-3 z-30 flex items-center gap-2"
-        style={{ [isRTL ? 'left' : 'right']: 12 } as React.CSSProperties}
-      >
-        <SettingsButton variant="inline" />
-        <NotificationBell />
-      </div>
-
-      <div className="max-w-2xl mx-auto">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1 text-sm opacity-70 hover:opacity-100 mb-4"
-        >
-          ← {t('auth.backHome')}
-        </Link>
-
-        {/* Hero banner — wide gradient with the player accent, big animated
-            avatar, name + rank badge. Sets the mood for the whole page. */}
-        <motion.div
+    <div dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-zi-bg text-zi-text" style={{ minHeight: '100dvh' }}>
+      <TopBar context={t('auth.profile')} />
+      <main className="max-w-2xl mx-auto px-4 pt-4 pb-16">
+        {/* Who you are: avatar, name, handle, rank. */}
+        <motion.section
           initial={CARD_INITIAL}
           animate={CARD_ANIMATE}
-          className="rounded-3xl p-6 sm:p-8 mb-4 relative overflow-hidden"
-          style={{
-            background: `linear-gradient(135deg, color-mix(in srgb, ${theme.p1Color} 22%, ${theme.panelBg}) 0%, color-mix(in srgb, ${theme.p2Color} 14%, ${theme.panelBg}) 100%)`,
-            border: `1px solid ${theme.p1AccentBorder}`,
-            boxShadow: `0 30px 80px -20px rgba(0,0,0,0.5)`,
-          }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          className="flex items-center gap-5 py-6"
         >
-          {/* Soft radial glow behind the avatar */}
-          <div
-            className="absolute pointer-events-none"
-            aria-hidden
-            style={{
-              top: '-30%', left: '-10%',
-              width: '50%', height: '120%',
-              background: `radial-gradient(ellipse at center, color-mix(in srgb, ${theme.p1Color} 40%, transparent), transparent 60%)`,
-              opacity: 0.6,
-              filter: 'blur(20px)',
-            }}
-          />
+          <button
+            onClick={handleAvatarPick}
+            disabled={uploadingAvatar}
+            aria-label="Change avatar"
+            className="zi-focus relative shrink-0 group rounded-full"
+          >
+            <Avatar url={profile?.avatar_url} name={profile?.display_name} email={user.email} size={88} />
+            <span className="absolute inset-0 rounded-full flex flex-col items-center justify-center gap-1 text-xs font-medium opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity bg-black/60 text-zi-text">
+              {uploadingAvatar ? <LoadingGlyphs size={12} gap={2} /> : <><Camera size={18} strokeWidth={1.75} />Upload</>}
+            </span>
+          </button>
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
 
-          <div className="flex items-center gap-4 sm:gap-5 relative">
-            <button
-              onClick={handleAvatarPick}
-              disabled={uploadingAvatar}
-              aria-label="Change avatar"
-              className="relative shrink-0 group rounded-full"
-            >
-              <Avatar
-                url={profile?.avatar_url}
-                name={profile?.display_name}
-                email={user.email}
-                size={88}
-                ring
-              />
-              <span
-                className="absolute inset-0 rounded-full flex items-center justify-center text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity"
-                style={{ background: 'rgba(0,0,0,0.55)', color: '#fff' }}
-              >
-                {uploadingAvatar ? <LoadingEmojis size={14} gap={2} /> : '📷 Upload'}
-              </span>
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleAvatarChange}
-            />
-
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1
-                  className="text-2xl sm:text-3xl font-black truncate"
-                  style={{
-                    color: theme.textPrimary,
-                    textShadow: `0 0 18px color-mix(in srgb, ${theme.p1Color} 50%, transparent)`,
-                  }}
-                >
-                  {profile?.display_name ?? '—'}
-                </h1>
-                {rating >= 1200 && (
-                  <span
-                    className="text-2xl"
-                    style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.4))' }}
-                    aria-hidden
-                  >
-                    👑
-                  </span>
-                )}
-              </div>
-              <div className="text-sm opacity-80 truncate font-mono">@{profile?.username ?? '…'}</div>
-
-              {/* Rank chip */}
-              <div
-                className="inline-flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-full text-xs font-bold"
-                style={{
-                  background: theme.p1AccentBg,
-                  border: `1px solid ${theme.p1AccentBorder}`,
-                  color: theme.p1Color,
-                }}
-              >
-                <span aria-hidden>{rank.emoji}</span>
-                <span>{rank.label}</span>
-                <span className="opacity-60">·</span>
-                <span>{rating}</span>
-              </div>
-
-              {profile?.is_admin && (
-                <div className="text-xs mt-1.5" style={{ color: theme.p1Color }}>
-                  ★ {t('auth.admin')}
-                </div>
-              )}
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-3xl leading-tight truncate">{profile?.display_name ?? '—'}</h1>
+            <div className="mt-1 font-mono text-sm text-zi-text3 truncate" dir="ltr">@{profile?.username ?? '…'}</div>
+            <div className="mt-3 inline-flex items-center gap-2 h-7 px-2.5 rounded-md bg-zi-surface border border-zi-line text-xs text-zi-text2">
+              <RankIcon icon={rank.icon} size={14} className="text-zi-gold" />
+              {rank.label}
+              <span className="font-mono tabular-nums text-zi-text3">{rating}</span>
+              {profile?.is_admin && <span className="text-zi-text3">· {t('auth.admin')}</span>}
             </div>
           </div>
-        </motion.div>
+        </motion.section>
 
-        {/* Body card holds everything else */}
-        <motion.div
-          initial={CARD_INITIAL}
-          animate={CARD_ANIMATE}
-          transition={{ delay: 0.05 }}
-          className="rounded-2xl p-5 sm:p-7"
-          style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-        >
-          {/* Share link card */}
-          {profile?.username && (
-            <motion.div
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-xl p-3 mb-5 flex items-center gap-3"
-              style={{
-                background: `linear-gradient(135deg, color-mix(in srgb, ${theme.p1Color} 14%, transparent), color-mix(in srgb, ${theme.p2Color} 10%, transparent))`,
-                border: `1px solid ${theme.p1AccentBorder}`,
-              }}
-            >
-              <div
-                className="rounded-full w-10 h-10 flex items-center justify-center text-lg shrink-0"
-                style={{
-                  background: theme.p1AccentBg,
-                  border: `1px solid ${theme.p1AccentBorder}`,
-                  color: theme.p1Color,
-                }}
-              >
-                🔗
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-bold mb-0.5" style={{ color: theme.p1Color }}>
-                  Share your profile
-                </div>
-                <div
-                  className="text-xs opacity-80 truncate font-mono"
-                  style={{ direction: 'ltr' }}
-                  title={`/u/${profile.username}`}
-                >
-                  /u/{profile.username}
-                </div>
-              </div>
-              <button
-                onClick={copyShareLink}
-                className="rounded-lg px-3 py-2 text-sm font-bold inline-flex items-center gap-1.5 transition-transform active:scale-95 shrink-0"
-                style={{
-                  background: shareCopied ? theme.p1Color : theme.buttonRotateBg,
-                  border: `1px solid ${shareCopied ? theme.p1Color : theme.buttonRotateBorder}`,
-                  color: shareCopied ? '#000' : theme.buttonRotateText,
-                }}
-              >
-                {shareCopied ? <>✓ Copied</> : <>📋 Copy</>}
-              </button>
-            </motion.div>
-          )}
-
-          {/* Stats — emoji-led tiles + a winrate bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-2">
-            <Stat icon="🏆" label="Rating" value={rating} accent={theme.p1Color} theme={theme} />
-            <Stat icon="⚔️" label="Wins"   value={wins}   accent="#22c55e"     theme={theme} />
-            <Stat icon="🛡️" label="Losses" value={losses} accent="#fb7185"     theme={theme} />
-            <Stat icon="🤝" label="Draws"  value={draws}  accent={theme.p2Color} theme={theme} />
-          </div>
+        {/* Record: four figures, then the win rate. */}
+        <section className="rounded-xl bg-zi-surface border border-zi-line mb-5">
+          <dl className="grid grid-cols-2 sm:grid-cols-4 divide-zi-line sm:divide-x rtl:sm:divide-x-reverse">
+            <Stat label="Rating" value={rating} />
+            <Stat label="Wins" value={wins} />
+            <Stat label="Losses" value={losses} />
+            <Stat label="Draws" value={draws} />
+          </dl>
           {totalGames > 0 && (
-            <div className="mb-5">
-              <div className="flex items-center justify-between text-xs opacity-80 mb-1">
-                <span className="font-semibold">Win rate</span>
-                <span className="font-mono">{winRate}% · {totalGames} game{totalGames === 1 ? '' : 's'}</span>
+            <div className="px-5 pb-5">
+              <div className="flex items-center justify-between text-xs mb-2">
+                <span className="text-zi-text3">Win rate</span>
+                <span className="font-mono tabular-nums text-zi-text2">{winRate}% of {totalGames} {totalGames === 1 ? 'game' : 'games'}</span>
               </div>
-              <div
-                className="h-2 rounded-full overflow-hidden"
-                style={{ background: theme.inputBg, border: `1px solid ${theme.buttonBorder}` }}
-              >
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${winRate}%` }}
-                  transition={{ duration: 0.9, ease: 'easeOut' }}
-                  className="h-full"
-                  style={{
-                    background: `linear-gradient(90deg, ${theme.p1Color}, #22c55e)`,
-                  }}
-                />
+              <div className="h-1.5 rounded-full overflow-hidden bg-zi-raised2">
+                <div className="h-full rounded-full bg-zi-gold" style={{ width: `${winRate}%` }} />
               </div>
             </div>
           )}
+        </section>
 
-          {/* Rank tier + progress to the next rank */}
-          <RankCard rating={rating} wins={wins} losses={losses} draws={draws} />
+        {profile?.username && (
+          <section className="rounded-xl p-4 mb-5 flex items-center gap-3 bg-zi-surface border border-zi-line">
+            <span className="w-9 h-9 rounded-lg bg-zi-raised inline-flex items-center justify-center shrink-0 text-zi-text3">
+              <Link2 size={18} strokeWidth={1.75} />
+            </span>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-medium">Share your profile</div>
+              <div className="font-mono text-xs text-zi-text3 truncate" dir="ltr" title={`/u/${profile.username}`}>/u/{profile.username}</div>
+            </div>
+            <button
+              onClick={copyShareLink}
+              className="zi-focus h-9 px-3 rounded-lg inline-flex items-center gap-2 text-sm font-medium transition-colors bg-zi-raised text-zi-text hover:bg-zi-raised2 shrink-0"
+            >
+              {shareCopied ? <Check size={16} strokeWidth={1.75} className="text-zi-positive" /> : <Copy size={16} strokeWidth={1.75} />}
+              {shareCopied ? 'Copied' : 'Copy'}
+            </button>
+          </section>
+        )}
 
-          {/* Achievements */}
-          <AchievementsCard userId={user.id} />
+        <RankCard rating={rating} wins={wins} losses={losses} draws={draws} />
+        <AchievementsCard userId={user.id} />
+        <FriendsCard friends={friends} />
 
-          {/* Friends preview */}
-          <FriendsCard friends={friends} />
-
-          {/* Toast */}
+        <section className="rounded-xl p-5 bg-zi-surface border border-zi-line">
           {(msg || err) && (
             <motion.div
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
-              className="text-sm rounded-lg px-3 py-2 mb-4 flex items-center gap-2"
-              style={
-                err
-                  ? {
-                      background: 'rgba(220,38,38,0.15)',
-                      border: '1px solid rgba(220,38,38,0.4)',
-                      color: '#fecaca',
-                    }
-                  : {
-                      background: 'rgba(34,197,94,0.15)',
-                      border: '1px solid rgba(34,197,94,0.4)',
-                      color: '#bbf7d0',
-                    }
-              }
+              role="status"
+              className={`text-sm rounded-lg px-3 py-2 mb-5 flex items-center gap-2 bg-zi-raised ${err ? 'text-zi-negative' : 'text-zi-positive'}`}
             >
-              <span aria-hidden>{err ? '⚠️' : '✅'}</span>
+              {err ? <TriangleAlert size={16} strokeWidth={1.75} className="shrink-0" /> : <CircleCheck size={16} strokeWidth={1.75} className="shrink-0" />}
               {err ?? msg}
             </motion.div>
           )}
 
-          {/* Profile form */}
-          <SectionHeader icon="📝" title="Edit my hero" theme={theme} />
-          <div className="flex flex-col gap-3 mb-6">
+          <SectionHeader icon={<PenLine size={16} strokeWidth={1.75} />} title="Edit profile" />
+          <div className="flex flex-col gap-4 mb-8">
             <Field label="Username" hint="3–20 letters, digits or underscore">
               <input
                 type="text"
                 value={username}
                 onChange={e => setUsername(e.target.value.replace(/\s+/g, ''))}
                 maxLength={20}
-                className="rounded-lg px-3 py-2 w-full transition-shadow focus:outline-none"
-                style={{
-                  background: theme.inputBg,
-                  color: theme.inputText,
-                  border: `1px solid ${theme.buttonBorder}`,
-                }}
+                className={inputCls}
               />
             </Field>
-
             <Field label="Display name">
-              <input
-                type="text"
-                value={displayName}
-                onChange={e => setDisplayName(e.target.value)}
-                maxLength={50}
-                className="rounded-lg px-3 py-2 w-full focus:outline-none"
-                style={{
-                  background: theme.inputBg,
-                  color: theme.inputText,
-                  border: `1px solid ${theme.buttonBorder}`,
-                }}
-              />
+              <input type="text" value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={50} className={inputCls} />
             </Field>
-
             <Field label="Bio" hint={`${bio.length}/280`}>
               <textarea
                 value={bio}
                 onChange={e => setBio(e.target.value)}
-                placeholder="A short line about you ✨"
+                placeholder="A short line about you"
                 maxLength={280}
                 rows={3}
-                className="rounded-lg px-3 py-2 w-full resize-y focus:outline-none"
-                style={{
-                  background: theme.inputBg,
-                  color: theme.inputText,
-                  border: `1px solid ${theme.buttonBorder}`,
-                }}
+                className={`${inputCls} h-auto py-2 resize-y`}
               />
             </Field>
-
             <button
               onClick={saveProfile}
               disabled={savingProfile || !isDirty}
-              className="self-start rounded-xl px-5 py-2.5 font-bold disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 min-w-[150px] min-h-[44px] transition-transform active:scale-95 hover:scale-[1.02]"
-              style={{
-                background: isDirty
-                  ? `linear-gradient(135deg, ${theme.p1Color}, color-mix(in srgb, ${theme.p1Color} 60%, ${theme.p2Color}))`
-                  : theme.buttonRotateBg,
-                border: `1px solid ${isDirty ? theme.p1Color : theme.buttonRotateBorder}`,
-                color: isDirty ? '#0a0a14' : theme.buttonRotateText,
-                boxShadow: isDirty ? `0 6px 18px -8px ${theme.p1Color}` : undefined,
-              }}
+              className="zi-focus self-start h-10 px-5 rounded-lg inline-flex items-center justify-center gap-2 text-sm font-medium min-w-[140px] transition-[background-color,transform] bg-zi-bone text-zi-ink hover:bg-zi-text active:scale-[0.98] disabled:bg-zi-raised disabled:text-zi-text3"
             >
-              {savingProfile ? <LoadingEmojis size={16} gap={2} /> : <>💾 Save profile</>}
+              {savingProfile ? <LoadingGlyphs size={14} gap={2} /> : 'Save profile'}
             </button>
           </div>
 
-          {/* Password form */}
-          <SectionHeader icon="🔑" title="Change the secret" theme={theme} />
-          <div className="flex flex-col gap-3">
+          <SectionHeader icon={<KeyRound size={16} strokeWidth={1.75} />} title="Change password" />
+          <div className="flex flex-col gap-4">
             <input
               type="password"
               autoComplete="new-password"
               value={newPassword}
               onChange={e => setNewPassword(e.target.value)}
-              placeholder="New password (10+ characters)"
-              className="rounded-lg px-3 py-2 w-full focus:outline-none"
-              style={{
-                background: theme.inputBg,
-                color: theme.inputText,
-                border: `1px solid ${theme.buttonBorder}`,
-              }}
+              placeholder="New password, 10 characters or more"
+              className={inputCls}
             />
             <button
               onClick={changePassword}
               disabled={savingPassword || newPassword.length < 10}
-              className="self-start rounded-xl px-5 py-2.5 font-bold disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 min-w-[170px] min-h-[44px] transition-transform active:scale-95 hover:scale-[1.02]"
-              style={{
-                background: theme.buttonRotateBg,
-                border: `1px solid ${theme.buttonRotateBorder}`,
-                color: theme.buttonRotateText,
-              }}
+              className="zi-focus self-start h-10 px-5 rounded-lg inline-flex items-center justify-center gap-2 text-sm font-medium min-w-[160px] transition-colors bg-zi-raised text-zi-text hover:bg-zi-raised2 disabled:text-zi-text3 disabled:hover:bg-zi-raised"
             >
-              {savingPassword ? <LoadingEmojis size={16} gap={2} /> : <>🔄 Update password</>}
+              {savingPassword ? <LoadingGlyphs size={14} gap={2} /> : 'Update password'}
             </button>
           </div>
-        </motion.div>
-      </div>
-    </main>
-  );
-}
-
-function Stat({
-  icon,
-  label,
-  value,
-  accent,
-  theme,
-}: {
-  icon: string;
-  label: string;
-  value: number;
-  accent: string;
-  theme: ReturnType<typeof useSettings>['theme'];
-}) {
-  return (
-    <div
-      className="rounded-xl p-3 text-center transition-transform hover:scale-[1.03]"
-      style={{
-        background: `linear-gradient(160deg, color-mix(in srgb, ${accent} 14%, ${theme.panelBg}), ${theme.panelBg})`,
-        border: `1px solid color-mix(in srgb, ${accent} 35%, ${theme.panelBorder})`,
-      }}
-    >
-      <div className="text-xl mb-0.5" aria-hidden>{icon}</div>
-      <div className="text-xs opacity-70">{label}</div>
-      <div className="text-xl font-black" style={{ color: accent }}>{value}</div>
+        </section>
+      </main>
     </div>
   );
 }
 
-function SectionHeader({
-  icon,
-  title,
-  theme,
-}: {
-  icon: string;
-  title: string;
-  theme: ReturnType<typeof useSettings>['theme'];
-}) {
+const inputCls = 'zi-focus h-10 rounded-lg px-3 w-full text-sm bg-zi-raised text-zi-text border border-zi-line placeholder:text-zi-text3 outline-none focus:border-zi-gold';
+
+function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex items-center gap-2 mb-3">
-      <span aria-hidden className="text-lg">{icon}</span>
-      <h2 className="text-lg font-bold" style={{ color: theme.p1Color }}>{title}</h2>
-      <span className="flex-1 h-px opacity-25" style={{ background: theme.p1Color }} />
+    <div className="px-5 py-4">
+      <dt className="text-xs text-zi-text3">{label}</dt>
+      <dd className="mt-1 font-mono text-2xl tabular-nums text-zi-text">{value}</dd>
+    </div>
+  );
+}
+
+function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }) {
+  return (
+    <div className="flex items-center gap-2 mb-4">
+      <span aria-hidden className="text-zi-text3">{icon}</span>
+      <h2 className="text-base font-medium">{title}</h2>
     </div>
   );
 }
 
 function FriendsCard({ friends }: { friends: FriendProfile[] | null }) {
-  const { theme } = useSettings();
   const accepted = friends?.filter(f => f.status === 'accepted') ?? [];
   const pending = friends?.filter(f => f.status === 'pending' && !f.outgoing) ?? [];
   const previewLimit = 6;
@@ -446,114 +225,64 @@ function FriendsCard({ friends }: { friends: FriendProfile[] | null }) {
   const moreCount = Math.max(0, accepted.length - previewLimit);
 
   return (
-    <div
-      className="rounded-xl p-4 mb-5"
-      style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-    >
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-baseline gap-2">
-          <span className="text-base font-bold">🤝 Friends</span>
-          <span
-            className="text-xs px-2 py-0.5 rounded-full font-bold"
-            style={{
-              background: theme.p1AccentBg,
-              border: `1px solid ${theme.p1AccentBorder}`,
-              color: theme.p1Color,
-            }}
-          >
-            {friends === null ? '…' : accepted.length}
-          </span>
+    <section className="rounded-xl p-5 mb-5 bg-zi-surface border border-zi-line">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-baseline gap-3">
+          <span className="text-base font-medium">Friends</span>
+          <span className="font-mono text-xs text-zi-text3 tabular-nums">{friends === null ? '…' : accepted.length}</span>
           {pending.length > 0 && (
-            <span
-              className="text-xs px-2 py-0.5 rounded-full font-bold"
-              style={{
-                background: 'rgba(244,114,182,0.18)',
-                border: '1px solid rgba(244,114,182,0.45)',
-                color: '#f9a8d4',
-              }}
-              title={`${pending.length} incoming friend request${pending.length > 1 ? 's' : ''}`}
-            >
-              📥 {pending.length}
+            <span className="text-xs text-zi-gold" title={`${pending.length} incoming friend request${pending.length > 1 ? 's' : ''}`}>
+              {pending.length} {pending.length === 1 ? 'request' : 'requests'}
             </span>
           )}
         </div>
-        <Link
-          href="/play"
-          className="text-xs opacity-70 hover:opacity-100 hover:underline"
-          style={{ color: theme.p1Color }}
-        >
-          Open ↗
+        <Link href="/play" className="zi-focus h-8 px-2 rounded-lg inline-flex items-center gap-1 text-xs text-zi-text2 transition-colors hover:bg-zi-raised hover:text-zi-text">
+          Open
+          <ArrowUpRight size={14} strokeWidth={1.75} className="rtl:-scale-x-100" />
         </Link>
       </div>
 
       {friends === null ? (
-        <div className="flex items-center justify-center py-3">
-          <LoadingEmojis size={18} gap={3} />
-        </div>
+        <div className="flex items-center justify-center py-3"><LoadingGlyphs size={14} gap={3} /></div>
       ) : accepted.length === 0 ? (
-        <div className="text-center py-3">
-          <div className="text-2xl mb-1">🪑</div>
-          <div className="text-sm opacity-70">No friends yet.</div>
+        <div className="text-center py-4">
+          <div className="text-sm text-zi-text2">No friends yet</div>
           <Link
             href="/play"
-            className="inline-block mt-2 text-xs font-semibold underline"
-            style={{ color: theme.p1Color }}
+            className="zi-focus mt-3 h-9 px-3 rounded-lg inline-flex items-center gap-2 text-sm font-medium transition-colors bg-zi-raised text-zi-text hover:bg-zi-raised2"
           >
-            Find someone to play with →
+            <UserPlus size={16} strokeWidth={1.75} />
+            Find someone to play with
           </Link>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {preview.map(f => (
-            <Link
-              key={f.id}
-              href={`/u/${f.username}`}
-              className="flex items-center gap-2 rounded-lg p-2 hover:scale-[1.02] transition-transform"
-              style={{
-                background: theme.inputBg,
-                border: `1px solid ${theme.buttonBorder}`,
-              }}
-            >
+            <Link key={f.id} href={`/u/${f.username}`} className="zi-focus flex items-center gap-2 rounded-lg p-2 transition-colors bg-zi-raised hover:bg-zi-raised2">
               <Avatar url={f.avatar_url} name={f.display_name} size={32} />
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-semibold truncate">{f.display_name}</div>
-                <div className="text-xs opacity-70 truncate">@{f.username}</div>
+                <div className="text-sm font-medium truncate">{f.display_name}</div>
+                <div className="text-xs text-zi-text3 truncate">@{f.username}</div>
               </div>
             </Link>
           ))}
           {moreCount > 0 && (
-            <Link
-              href="/play"
-              className="flex items-center justify-center gap-1 rounded-lg p-2 text-sm font-bold hover:scale-[1.02] transition-transform"
-              style={{
-                background: theme.p1AccentBg,
-                border: `1px dashed ${theme.p1AccentBorder}`,
-                color: theme.p1Color,
-              }}
-            >
-              + {moreCount} more
+            <Link href="/play" className="zi-focus flex items-center justify-center rounded-lg p-2 text-sm text-zi-text2 border border-dashed border-zi-lineStrong transition-colors hover:bg-zi-raised hover:text-zi-text">
+              {moreCount} more
             </Link>
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
-function Field({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <label className="flex flex-col gap-1">
+    <label className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between">
-        <span className="text-sm font-semibold opacity-85">{label}</span>
-        {hint && <span className="text-xs opacity-60">{hint}</span>}
+        <span className="text-sm text-zi-text2">{label}</span>
+        {hint && <span className="text-xs text-zi-text3">{hint}</span>}
       </div>
       {children}
     </label>

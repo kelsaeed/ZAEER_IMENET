@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '@/hooks/useUser';
@@ -9,10 +10,11 @@ import { useGameAudio } from '@/hooks/useGameAudio';
 import { format } from '@/game/locales';
 import { parsePuzzleSnapshot } from '@/game/puzzleTypes';
 import { ORIENTATION_LABEL } from '@/game/constants';
-import AuthBadge from '@/components/AuthBadge';
-import NotificationBell from '@/components/NotificationBell';
-import SettingsButton from '@/components/SettingsButton';
-import LoadingEmojis from '@/components/LoadingEmojis';
+import TopBar from '@/components/TopBar';
+import { DifficultyPips } from '@/components/Icons';
+import { CHROME } from '@/game/themes';
+import { ArrowLeft, ShieldCheck, Flame, Share2, Check, RotateCcw, Skull, TriangleAlert, Trophy, RotateCw, Flag, Home } from 'lucide-react';
+import LoadingGlyphs from '@/components/LoadingGlyphs';
 // Type-only import — erased at build, so it doesn't pull the replayer chunk
 // into the main bundle. Describes one ply of the revealed principal line.
 import type { ReplayPly } from '@/components/PuzzleReplayer';
@@ -49,7 +51,7 @@ export interface PuzzleViewProps {
  *  the same component. */
 export default function PuzzleView({ endpoint, backHref = '/', isArchive = false }: PuzzleViewProps) {
   const { user, profile, loading: userLoading } = useUser();
-  const { theme, isRTL, t, localeId } = useSettings();
+  const { isRTL, t, localeId } = useSettings();
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
 
   // Fetch the puzzle on mount.
@@ -84,118 +86,75 @@ export default function PuzzleView({ endpoint, backHref = '/', isArchive = false
 
   const isAdmin = !!profile?.is_admin;
 
-  // Top chrome shared across every state. Admins get a "Puzzle
-  // studio" pill next to the back arrow so they can jump into the
-  // composer from anywhere on the daily puzzle page — including
-  // when the page is showing "no puzzle today".
-  const chrome = (
-    <>
-      <Link
-        href={backHref}
-        aria-label={t('puzzle.backToMenu')}
-        className="fixed top-3 z-30 rounded-full text-xl flex items-center justify-center transition-transform hover:scale-110"
-        style={{
-          [isRTL ? 'right' : 'left']: 12,
-          width: 40, height: 40,
-          background: theme.panelBg,
-          border: `1px solid ${theme.panelBorder}`,
-          color: theme.textPrimary,
-        } as React.CSSProperties}
-      >
-        ←
-      </Link>
-      {isAdmin && (
-        <Link
-          href="/admin/puzzles"
-          className="fixed top-3 z-30 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-transform hover:scale-105"
-          style={{
-            [isRTL ? 'right' : 'left']: 64,
-            background: theme.p2AccentBg,
-            border: `1px solid ${theme.p2AccentBorder}`,
-            color: theme.p2Color,
-            backdropFilter: 'blur(6px)',
-            top: 14,
-          } as React.CSSProperties}
-        >
-          🛡️ {t('admin.puzzles.openCta')}
-        </Link>
-      )}
-      <div
-        className="fixed top-3 z-30 flex items-center gap-2"
-        style={{ [isRTL ? 'left' : 'right']: 12 } as React.CSSProperties}
-      >
-        <SettingsButton variant="inline" />
-        <NotificationBell />
-        <AuthBadge side={isRTL ? 'left' : 'right'} />
-      </div>
-    </>
-  );
+  const adminLink = isAdmin ? (
+    <Link
+      href="/admin/puzzles"
+      className="zi-focus h-9 px-3 hidden sm:inline-flex items-center gap-2 rounded-lg text-sm text-zi-text2 hover:bg-zi-raised hover:text-zi-text transition-colors"
+    >
+      <ShieldCheck size={16} strokeWidth={1.75} aria-hidden />
+      {t('admin.puzzles.openCta')}
+    </Link>
+  ) : null;
 
   return (
     <main
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="min-h-screen w-full flex flex-col items-center justify-center px-3 sm:px-6 py-12 pt-16"
-      style={{ minHeight: '100dvh', background: theme.bgGradient, color: theme.textPrimary }}
+      className="min-h-screen w-full flex flex-col bg-zi-bg text-zi-text"
+      style={{ minHeight: '100dvh' }}
     >
-      {chrome}
-
-      {load.kind === 'loading' && <CenteredCard><LoadingEmojis /></CenteredCard>}
-      {load.kind === 'no-puzzle' && (
-        <CenteredCard>
-          <p style={{ marginBottom: isAdmin ? 16 : 0 }}>{t('puzzle.noToday')}</p>
-          {isAdmin && (
-            <Link
-              href="/admin/puzzles/new"
-              style={{
-                display: 'inline-block',
-                padding: '10px 20px',
-                borderRadius: 12,
-                background: theme.p1AccentBg,
-                border: `1px solid ${theme.p1AccentBorder}`,
-                color: theme.p1Color,
-                fontWeight: 700,
-                fontSize: 14,
-              }}
-            >
-              🛡️ {t('puzzle.createToday')}
-            </Link>
-          )}
-        </CenteredCard>
-      )}
-      {load.kind === 'unavailable' && <CenteredCard>{t('puzzle.unavailable')}</CenteredCard>}
-      {load.kind === 'error' && <CenteredCard>{load.message}</CenteredCard>}
-
-      {load.kind === 'ready' && !userLoading && !user && (
-        <CenteredCard>
-          <p style={{ marginBottom: 12 }}>{t('puzzle.signInToPlay')}</p>
-          <Link
-            href="/login"
-            style={{
-              display: 'inline-block',
-              padding: '8px 18px',
-              borderRadius: 12,
-              background: theme.p1AccentBg,
-              border: `1px solid ${theme.p1AccentBorder}`,
-              color: theme.p1Color,
-              fontWeight: 700,
-            }}
-          >
-            {t('puzzle.signIn')}
+      <TopBar
+        context={
+          <Link href={backHref} className="zi-focus inline-flex items-center gap-1 rounded-md hover:text-zi-text transition-colors">
+            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
+            {isArchive ? t('puzzle.archive.title') : t('app.dailyPuzzle')}
           </Link>
-        </CenteredCard>
-      )}
+        }
+        actions={adminLink}
+      />
 
-      {load.kind === 'ready' && user && (
-        <PuzzleSession
-          puzzle={load.puzzle}
-          locale={localeId}
-          backHref={backHref}
-          isArchive={isArchive}
-        />
-      )}
+      <div className="flex-1 w-full flex flex-col items-center justify-center px-3 sm:px-6 pb-8">
+        {load.kind === 'loading' && <LoadingGlyphs />}
+        {load.kind === 'no-puzzle' && (
+          <CenteredCard>
+            <p>{t('puzzle.noToday')}</p>
+            {isAdmin && (
+              <Link href="/admin/puzzles/new" className={PRIMARY}>
+                <ShieldCheck size={16} strokeWidth={1.75} aria-hidden />
+                {t('puzzle.createToday')}
+              </Link>
+            )}
+          </CenteredCard>
+        )}
+        {load.kind === 'unavailable' && <CenteredCard><p>{t('puzzle.unavailable')}</p></CenteredCard>}
+        {load.kind === 'error' && <CenteredCard><p>{load.message}</p></CenteredCard>}
+
+        {load.kind === 'ready' && !userLoading && !user && (
+          <CenteredCard>
+            <p>{t('puzzle.signInToPlay')}</p>
+            <Link href="/login" className={PRIMARY}>{t('puzzle.signIn')}</Link>
+          </CenteredCard>
+        )}
+
+        {load.kind === 'ready' && user && (
+          <PuzzleSession
+            puzzle={load.puzzle}
+            locale={localeId}
+            backHref={backHref}
+            isArchive={isArchive}
+          />
+        )}
+      </div>
     </main>
   );
 }
+
+const PRIMARY =
+  'zi-focus h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium bg-zi-bone text-zi-ink hover:bg-zi-text disabled:opacity-50 transition-colors';
+const SECONDARY =
+  'zi-focus h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium bg-zi-raised hover:bg-zi-raised2 disabled:opacity-50 transition-colors';
+const QUIET =
+  'zi-focus h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-sm text-zi-text2 hover:bg-zi-raised hover:text-zi-text disabled:opacity-50 transition-colors';
+const ICON16 = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 // ─── Session ─────────────────────────────────────────────────────────────
 
@@ -208,6 +167,7 @@ interface PuzzleSessionProps {
 
 function PuzzleSession({ puzzle, locale, backHref, isArchive }: PuzzleSessionProps) {
   const { theme, t } = useSettings();
+  const router = useRouter();
   const sideToMove = puzzle.side_to_move;
 
   const {
@@ -227,11 +187,10 @@ function PuzzleSession({ puzzle, locale, backHref, isArchive }: PuzzleSessionPro
   // lion plays 'lose'.
   useGameAudio({ state, viewerPlayer: sideToMove });
 
-  // Festive confetti palette drawn from the active theme's accents.
+  // Confetti in the table's own materials: the solver's colour, gold, bone.
   const confettiColors = useMemo(() => ([
-    theme.p1Color, theme.throneBg, theme.selectedRing,
-    '#ffffff', '#f472b6', '#a78bfa', '#34d399',
-  ]), [theme.p1Color, theme.throneBg, theme.selectedRing]);
+    sideToMove === 1 ? theme.p1Color : theme.p2Color, CHROME.gold, CHROME.bone,
+  ]), [sideToMove, theme.p1Color, theme.p2Color]);
 
   // Unlock puzzle achievements on solve (first solve + clean/no-wrong solve,
   // plus the archive-solve badge when this is a past puzzle).
@@ -277,14 +236,7 @@ function PuzzleSession({ puzzle, locale, backHref, isArchive }: PuzzleSessionPro
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18 }}
-              className="absolute top-2 left-1/2 -translate-x-1/2 z-20 rounded-full px-4 py-1.5 text-sm font-semibold pointer-events-none"
-              style={{
-                background: theme.panelBg,
-                border: `1px solid ${status === 'wrong' ? theme.p2AccentBorder : theme.p1AccentBorder}`,
-                color: status === 'wrong' ? theme.p2Color : theme.p1Color,
-                backdropFilter: 'blur(6px)',
-                whiteSpace: 'nowrap',
-              }}
+              className={`absolute top-2 left-1/2 -translate-x-1/2 z-20 rounded-lg px-3 h-9 inline-flex items-center text-sm font-medium pointer-events-none whitespace-nowrap bg-zi-surface border border-zi-lineStrong shadow-[0_8px_24px_rgba(0,0,0,0.4)] ${status === 'wrong' ? 'text-zi-negative' : 'text-zi-text'}`}
             >
               {feedback}
             </motion.div>
@@ -293,82 +245,49 @@ function PuzzleSession({ puzzle, locale, backHref, isArchive }: PuzzleSessionPro
       </div>
 
       {/* Side panel */}
-      <aside
-        className="w-full max-w-md lg:w-72 flex flex-col gap-3"
-        style={{ color: theme.textPrimary }}
-      >
-        <header
-          className="rounded-2xl p-4"
-          style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-        >
-          <div style={{ fontSize: 12, color: theme.textMuted, marginBottom: 4 }}>
-            {puzzle.puzzle_date} · {'★'.repeat(puzzle.difficulty)}
-            {puzzle.theme ? ` · ${puzzle.theme}` : ''}
+      <aside className="w-full max-w-md lg:w-72 flex flex-col gap-3">
+        <header className="rounded-xl p-5 bg-zi-surface border border-zi-line">
+          <div className="flex items-center gap-2 text-xs text-zi-text3 font-mono tabular-nums">
+            <span>{puzzle.puzzle_date}</span>
+            <DifficultyPips n={puzzle.difficulty} />
+            {puzzle.theme && <span className="font-ui truncate">{puzzle.theme}</span>}
           </div>
-          <h1 style={{ fontSize: 18, fontWeight: 800, color: theme.p1Color, marginBottom: 4 }}>
-            {title}
-          </h1>
-          <div style={{ fontSize: 13, color: theme.textPrimary }}>{turnLabel}</div>
-          {flavour && (
-            <p style={{ marginTop: 8, fontSize: 12, color: theme.textMuted }}>{flavour}</p>
-          )}
+          <h1 className="font-display text-2xl mt-3">{title}</h1>
+          <div className="text-sm text-zi-text2 mt-1">{turnLabel}</div>
+          {flavour && <p className="mt-3 text-sm text-zi-text3 leading-relaxed">{flavour}</p>}
+          <div className="mt-4 pt-4 border-t border-zi-line flex items-center justify-between text-sm">
+            <span className="text-zi-text2 tabular-nums">{format(t('puzzle.wrongCount'), { n: wrongCount })}</span>
+            <StreakChip />
+          </div>
         </header>
 
-        <div
-          className="rounded-2xl p-3 flex items-center justify-between"
-          style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}`, fontSize: 13 }}
-        >
-          <span style={{ color: theme.textMuted }}>
-            {format(t('puzzle.wrongCount'), { n: wrongCount })}
-          </span>
-          <StreakChip />
-        </div>
-
-        {/* Ant control panel — only renders when an ant is selected and
-            either has rotation options to offer or has already taken an
-            action that needs an explicit End Turn. */}
+        {/* Ant controls: only when an ant is selected and has rotations to
+            offer or has already acted and needs an explicit End turn. */}
         {isPlayerTurn && selectedPieceId && state.pieces.find(p => p.id === selectedPieceId)?.type === 'ant'
           && (validRotations.length > 0 || turnActions.movedTo || turnActions.preRotateTo) && (
-          <div
-            className="rounded-2xl p-3 flex flex-col gap-2"
-            style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}`, fontSize: 13 }}
-          >
+          <div className="rounded-xl p-4 flex flex-col gap-3 bg-zi-surface border border-zi-line">
             {validRotations.length > 0 && (
               <>
-                <span style={{ color: theme.textMuted, fontSize: 12 }}>Rotate ant</span>
-                <div className="flex flex-wrap gap-1">
+                <span className="text-xs text-zi-text3">{t('hud.rotateTo')}</span>
+                <div className="grid grid-cols-2 gap-2">
                   {validRotations.map(ori => (
                     <button
                       key={ori}
                       onClick={() => onRotateAntTo(ori)}
                       disabled={locked}
-                      className="px-2 py-1 rounded-lg font-semibold transition-transform hover:scale-[1.02] disabled:opacity-50"
-                      style={{
-                        background: theme.panelBg,
-                        border: `1px solid ${theme.p1AccentBorder}`,
-                        color: theme.p1Color,
-                        fontSize: 12,
-                      }}
+                      className="zi-focus h-9 px-3 inline-flex items-center gap-2 rounded-lg text-sm bg-zi-raised hover:bg-zi-raised2 disabled:opacity-50 transition-colors"
                     >
-                      ↻ {ORIENTATION_LABEL[ori]}
+                      <RotateCw size={14} strokeWidth={1.75} aria-hidden className="text-zi-text2" />
+                      {ORIENTATION_LABEL[ori]}
                     </button>
                   ))}
                 </div>
               </>
             )}
             {(turnActions.movedTo || turnActions.preRotateTo) && (
-              <button
-                onClick={onEndTurn}
-                disabled={locked}
-                className="rounded-lg px-3 py-2 font-bold transition-transform hover:scale-[1.02] disabled:opacity-50"
-                style={{
-                  background: theme.p1AccentBg,
-                  border: `1px solid ${theme.p1AccentBorder}`,
-                  color: theme.p1Color,
-                  fontSize: 13,
-                }}
-              >
-                End turn
+              <button onClick={onEndTurn} disabled={locked} className={PRIMARY}>
+                <Check {...ICON16} />
+                {t('hud.endTurn')}
               </button>
             )}
           </div>
@@ -387,7 +306,7 @@ function PuzzleSession({ puzzle, locale, backHref, isArchive }: PuzzleSessionPro
 
         {status === 'solved' && (
           <SolvedCard
-            onMenu={() => location.assign('/')}
+            onMenu={() => router.push(backHref)}
             onPlayAgain={() => location.reload()}
             wrongCount={wrongCount}
             puzzleDate={puzzle.puzzle_date}
@@ -404,26 +323,14 @@ function PuzzleSession({ puzzle, locale, backHref, isArchive }: PuzzleSessionPro
         )}
 
         {status !== 'solved' && status !== 'wrong' && !revealedLine && (
-          <button
-            onClick={() => setShowGiveUpConfirm(true)}
-            disabled={locked}
-            className="rounded-2xl px-4 py-3 font-bold transition-transform hover:scale-[1.02] disabled:opacity-50"
-            style={{
-              background: theme.panelBg,
-              border: `1px solid ${theme.p2AccentBorder}`,
-              color: theme.p2Color,
-              fontSize: 14,
-            }}
-          >
+          <button onClick={() => setShowGiveUpConfirm(true)} disabled={locked} className={SECONDARY}>
+            <Flag {...ICON16} />
             {t('puzzle.giveUp')}
           </button>
         )}
 
-        <Link
-          href={backHref}
-          className="text-center text-sm rounded-2xl px-4 py-2"
-          style={{ color: theme.textMuted, border: `1px solid ${theme.panelBorder}` }}
-        >
+        <Link href={backHref} className={QUIET}>
+          <Home {...ICON16} />
           {t('puzzle.backToMenu')}
         </Link>
       </aside>
@@ -456,39 +363,22 @@ function PuzzleSession({ puzzle, locale, backHref, isArchive }: PuzzleSessionPro
 // ─── Subcomponents ───────────────────────────────────────────────────────
 
 function CenteredCard({ children }: { children: React.ReactNode }) {
-  const { theme } = useSettings();
   return (
-    <div
-      className="rounded-2xl p-6 max-w-md text-center"
-      style={{
-        background: theme.panelBg,
-        border: `1px solid ${theme.panelBorder}`,
-        color: theme.textPrimary,
-      }}
-    >
+    <div className="rounded-xl p-6 max-w-md w-full flex flex-col items-center gap-4 text-center text-sm text-zi-text2 bg-zi-surface border border-zi-line">
       {children}
     </div>
   );
 }
 
 function StreakChip() {
-  const { theme, t } = useSettings();
+  const { t } = useSettings();
   const { profile } = useUser();
   const streak = profile?.puzzle_current_streak ?? 0;
   if (streak <= 0) return null;
   return (
-    <span
-      style={{
-        background: theme.p1AccentBg,
-        border: `1px solid ${theme.p1AccentBorder}`,
-        color: theme.p1Color,
-        padding: '2px 10px',
-        borderRadius: 999,
-        fontSize: 12,
-        fontWeight: 700,
-      }}
-    >
-      🔥 {format(t('puzzle.streak'), { n: streak })}
+    <span className="inline-flex items-center gap-1 text-sm text-zi-gold tabular-nums">
+      <Flame size={14} strokeWidth={1.75} aria-hidden />
+      {format(t('puzzle.streak'), { n: streak })}
     </span>
   );
 }
@@ -508,72 +398,70 @@ function SolvedCard({
   shareHref: string;
   isArchive: boolean;
 }) {
-  const { theme, t } = useSettings();
+  const { t } = useSettings();
   const [copied, setCopied] = useState(false);
 
-  // Share line. Picks a flavour based on wrongCount so a clean
-  // first-try solve reads differently from a hard-fought one. The
-  // shared URL points at the puzzle that was solved — today's puzzle
-  // for the daily, or the specific archived puzzle's permalink.
+  // Share line. A clean first-try solve reads differently from a
+  // hard-fought one. The URL points at the puzzle that was solved:
+  // today's for the daily, or the archived puzzle's permalink.
   async function handleShare() {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://zaeer-imenet.vercel.app';
     const url = `${origin}${shareHref}`;
     const what = isArchive ? 'a Zaeer Imenet puzzle' : `today's Zaeer Imenet puzzle`;
     const headline = wrongCount === 0
-      ? `🏆 Solved ${what} on the first try!`
-      : `🏆 Solved ${what} (${wrongCount + 1} tries).`;
+      ? `Solved ${what} on the first try.`
+      : `Solved ${what} in ${wrongCount + 1} tries.`;
     const text = `${headline} Try it: ${url}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Zaeer Imenet Puzzle', text, url });
+        await navigator.share({ title: 'Zaeer Imenet puzzle', text, url });
         return;
       }
     } catch {
-      // User cancelled or share unavailable — fall through to copy.
+      // User cancelled or share unavailable; fall through to copy.
     }
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch {
-      /* clipboard blocked — silent */
+      /* clipboard blocked, silent */
     }
   }
 
   return (
     <motion.div
-      initial={{ scale: 0.96, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 0.25 }}
-      className="rounded-2xl p-4 text-center"
-      style={{
-        background: `linear-gradient(180deg, ${theme.p1AccentBg}, ${theme.panelBg})`,
-        border: `1px solid ${theme.p1AccentBorder}`,
-        color: theme.textPrimary,
-      }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      className="rounded-xl p-5 bg-zi-surface border border-zi-lineStrong"
     >
-      <div style={{ fontSize: 32, marginBottom: 4 }}>🏆</div>
-      <div style={{ fontWeight: 800, fontSize: 18, color: theme.p1Color, marginBottom: 4 }}>
-        {t('puzzle.solved')}
+      <div className="flex items-center gap-3">
+        <span aria-hidden className="w-10 h-10 rounded-lg bg-zi-raised inline-flex items-center justify-center text-zi-gold">
+          <Trophy size={20} strokeWidth={1.5} />
+        </span>
+        <div>
+          <div className="text-base font-medium">{t('puzzle.solved')}</div>
+          <div className="text-xs text-zi-text3 font-mono tabular-nums">{puzzleDate}</div>
+        </div>
       </div>
-      <div style={{ fontSize: 11, color: theme.textMuted, marginBottom: 10 }}>
-        {puzzleDate}
-      </div>
-      <div className="flex gap-2 justify-center flex-wrap">
-        <button onClick={handleShare} style={smallBtnAccent(theme)}>
-          {copied ? `✓ ${t('puzzle.shareCopied')}` : `📤 ${t('puzzle.share')}`}
+      <div className="grid grid-cols-[1fr_auto] gap-2 mt-4">
+        <button onClick={handleShare} className={PRIMARY}>
+          {copied ? <Check {...ICON16} /> : <Share2 {...ICON16} />}
+          {copied ? t('puzzle.shareCopied') : t('puzzle.share')}
         </button>
-        <button onClick={onMenu} style={smallBtn(theme)}>{t('puzzle.backToMenu')}</button>
-        <button onClick={onPlayAgain} style={smallBtn(theme)}>↻</button>
+        <button onClick={onPlayAgain} aria-label={t('puzzle.retry')} title={t('puzzle.retry')} className={`${SECONDARY} px-3`}>
+          <RotateCcw {...ICON16} />
+        </button>
+        <button onClick={onMenu} className={`${QUIET} col-span-2`}>{t('puzzle.backToMenu')}</button>
       </div>
     </motion.div>
   );
 }
 
-/** Inline panel shown right after a wrong attacker move, with the
- *  defender's refuting reply already drawn on the board. Two buttons:
- *  Retry (rolls the board back to before the player's move) and I quit
- *  (calls /give-up and reveals the canonical winning line). */
+/** Shown right after a wrong attacker move, with the defender's refuting
+ *  reply already drawn on the board. Retry rolls the board back; Give up
+ *  calls /give-up and reveals the canonical winning line. */
 function WrongMovePanel({
   lionLost,
   onRetry,
@@ -583,56 +471,49 @@ function WrongMovePanel({
   onRetry: () => void;
   onGiveUp: () => void;
 }) {
-  const { theme, t } = useSettings();
+  const { t } = useSettings();
+  const Icon = lionLost ? Skull : TriangleAlert;
   return (
     <motion.div
-      initial={{ scale: 0.96, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 0.22 }}
-      className="rounded-2xl p-4 text-center"
-      style={{
-        background: `linear-gradient(180deg, ${theme.p2AccentBg}, ${theme.panelBg})`,
-        border: `1px solid ${theme.p2AccentBorder}`,
-        color: theme.textPrimary,
-      }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      className="rounded-xl p-5 bg-zi-surface border border-zi-lineStrong"
     >
-      <div style={{ fontSize: 28, marginBottom: 4 }}>{lionLost ? '☠️' : '⚠️'}</div>
-      <div style={{ fontWeight: 800, fontSize: 14, color: theme.p2Color, marginBottom: 12 }}>
-        {lionLost ? t('puzzle.wrongLionLost') : t('puzzle.wrongRefuted')}
+      <div className="flex items-start gap-3">
+        <Icon size={20} strokeWidth={1.75} aria-hidden className="text-zi-negative shrink-0 mt-0.5" />
+        <div className="text-sm font-medium">
+          {lionLost ? t('puzzle.wrongLionLost') : t('puzzle.wrongRefuted')}
+        </div>
       </div>
-      <div className="flex gap-2 justify-center flex-wrap">
-        <button onClick={onRetry} style={smallBtnAccent(theme)}>
+      <div className="grid grid-cols-2 gap-2 mt-4">
+        <button onClick={onRetry} className={PRIMARY}>
+          <RotateCcw {...ICON16} />
           {t('puzzle.retry')}
         </button>
-        <button onClick={onGiveUp} style={smallBtn(theme)}>
-          {t('puzzle.giveUp')}
-        </button>
+        <button onClick={onGiveUp} className={SECONDARY}>{t('puzzle.giveUp')}</button>
       </div>
     </motion.div>
   );
 }
 
 function RevealCard({ line, pieces }: { line: ReplayPly[]; pieces: { id: string; type: string }[] }) {
-  const { theme, t } = useSettings();
+  const { t } = useSettings();
   return (
-    <div
-      className="rounded-2xl p-4"
-      style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}`, color: theme.textPrimary }}
-    >
-      <div style={{ fontWeight: 700, marginBottom: 8, fontSize: 14, color: theme.p1Color }}>
-        {t('puzzle.showingSolution')}
-      </div>
-      <ol style={{ margin: 0, paddingInlineStart: 18, fontSize: 13, color: theme.textPrimary, display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div className="rounded-xl p-5 bg-zi-surface border border-zi-line">
+      <div className="text-sm font-medium mb-3">{t('puzzle.showingSolution')}</div>
+      <ol className="flex flex-col gap-2 text-sm">
         {line.map((ply, i) => {
           const piece = pieces.find(pp => pp.id === ply.move?.pieceId);
           const what = piece?.type ?? ply.move?.pieceId ?? '?';
           const t2 = ply.move?.target;
+          const attacker = ply.side === 'attacker';
           return (
-            <li key={i} style={{ opacity: ply.side === 'attacker' ? 1 : 0.7 }}>
-              <strong style={{ color: ply.side === 'attacker' ? theme.p1Color : theme.p2Color }}>
-                {ply.side === 'attacker' ? '▲' : '▽'}
-              </strong>{' '}
-              {what} → ({t2?.row ?? '?'}, {t2?.col ?? '?'})
+            <li key={i} className={`flex items-center gap-3 ${attacker ? 'text-zi-text' : 'text-zi-text3'}`}>
+              <span className="w-5 font-mono text-xs text-zi-text3 tabular-nums">{i + 1}</span>
+              <span aria-hidden className={`w-1.5 h-1.5 rounded-full ${attacker ? 'bg-zi-gold' : 'bg-zi-text3'}`} />
+              <span className="capitalize">{what}</span>
+              <span className="font-mono text-xs tabular-nums ms-auto">{t2?.row ?? '?'}, {t2?.col ?? '?'}</span>
             </li>
           );
         })}
@@ -647,59 +528,31 @@ function ConfirmDialog({
   text: string; confirmLabel: string; cancelLabel: string;
   onConfirm: () => void; onCancel: () => void;
 }) {
-  const { theme } = useSettings();
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-40 flex items-center justify-center px-4"
-      style={{ background: 'rgba(0,0,0,0.55)' }}
+      style={{ background: 'rgba(10,9,8,0.7)' }}
       onClick={onCancel}
     >
       <motion.div
-        initial={{ scale: 0.94, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.94, opacity: 0 }}
+        role="dialog"
+        aria-modal="true"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 8 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         onClick={e => e.stopPropagation()}
-        className="rounded-2xl p-5 max-w-sm w-full text-center"
-        style={{
-          background: theme.panelBg,
-          border: `1px solid ${theme.panelBorder}`,
-          color: theme.textPrimary,
-        }}
+        className="rounded-2xl p-6 max-w-sm w-full bg-zi-surface border border-zi-lineStrong shadow-[0_24px_64px_rgba(0,0,0,0.6)]"
       >
-        <p style={{ fontSize: 14, marginBottom: 16 }}>{text}</p>
-        <div className="flex gap-2 justify-center">
-          <button onClick={onCancel} style={smallBtn(theme)}>{cancelLabel}</button>
-          <button onClick={onConfirm} style={smallBtnAccent(theme)}>{confirmLabel}</button>
+        <p className="text-sm text-zi-text leading-relaxed">{text}</p>
+        <div className="grid grid-cols-2 gap-2 mt-6">
+          <button onClick={onCancel} className={SECONDARY}>{cancelLabel}</button>
+          <button onClick={onConfirm} className={PRIMARY} autoFocus>{confirmLabel}</button>
         </div>
       </motion.div>
     </motion.div>
   );
-}
-
-function smallBtn(theme: ReturnType<typeof useSettings>['theme']): React.CSSProperties {
-  return {
-    padding: '8px 14px',
-    borderRadius: 12,
-    background: theme.panelBg,
-    border: `1px solid ${theme.panelBorder}`,
-    color: theme.textPrimary,
-    fontWeight: 700,
-    fontSize: 13,
-    cursor: 'pointer',
-  };
-}
-function smallBtnAccent(theme: ReturnType<typeof useSettings>['theme']): React.CSSProperties {
-  return {
-    padding: '8px 14px',
-    borderRadius: 12,
-    background: theme.p1AccentBg,
-    border: `1px solid ${theme.p1AccentBorder}`,
-    color: theme.p1Color,
-    fontWeight: 700,
-    fontSize: 13,
-    cursor: 'pointer',
-  };
 }

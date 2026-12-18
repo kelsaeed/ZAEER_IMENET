@@ -104,7 +104,7 @@ export function usePuzzleSession(puzzle: TodayPuzzle) {
     const sideReserve = sideBySide ? 280 : 0;
     const widthBudget = vw - padX * 2 - sideReserve - (sideBySide ? 12 : 0);
     const maxFromW = Math.floor(widthBudget / BOARD_SPAN_CELLS);
-    const padY = sideBySide ? 60 : 200;
+    const padY = sideBySide ? 56 + 40 : 56 + 200;
     const maxFromH = Math.floor((vh - padY) / BOARD_SPAN_CELLS);
     const minCell = vw < 360 ? 14 : 16;
     const maxCell = sideBySide ? 64 : 56;

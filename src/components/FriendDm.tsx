@@ -84,7 +84,7 @@ export default function FriendDm({ friendId, friendName, friendAvatarUrl, onClos
 
   // For DMs we want a more obvious header with the friend's avatar/name.
   // Build a custom title rendered through ChatPanel's title prop.
-  const title = `💬 ${friendName}`;
+  const title = friendName;
   // Suppress unused — kept in props in case we later show their avatar in
   // the title bar.
   void friendAvatarUrl;
@@ -94,7 +94,7 @@ export default function FriendDm({ friendId, friendName, friendAvatarUrl, onClos
       open
       onClose={onClose}
       title={title}
-      emptyText={`Say hi to ${friendName} 👋`}
+      emptyText={`No messages with ${friendName} yet`}
       messages={messages.map(asPanelMessage)}
       meId={user.id}
       onSend={handleSend}

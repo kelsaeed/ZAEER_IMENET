@@ -149,22 +149,21 @@ input, select, textarea {
   color-scheme: dark;
 }
 
-/* Notification bell jiggle. Applied to the 🔔 emoji when totalUnread > 0
- * via the .animate-bell class on the NotificationBell component. */
-@keyframes zi-bell-jiggle {
-  0%, 100% { transform: rotate(0); }
-  10% { transform: rotate(-12deg); }
-  20% { transform: rotate(10deg); }
-  30% { transform: rotate(-8deg); }
-  40% { transform: rotate(6deg); }
-  50% { transform: rotate(-4deg); }
-  60%, 100% { transform: rotate(0); }
+/* Top-bar icon button: 40px square, quiet until hovered. */
+.zi-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--zi-text-2);
+  transition: background-color 150ms var(--zi-ease), color 150ms var(--zi-ease);
 }
-.animate-bell {
-  display: inline-block;
-  animation: zi-bell-jiggle 1.6s ease-in-out infinite;
-  transform-origin: 50% 10%;
-}
+.zi-icon-btn:hover { background: var(--zi-raised); color: var(--zi-text); }
+.zi-icon-btn:focus-visible,
+.zi-focus:focus-visible { outline: 2px solid var(--zi-gold); outline-offset: 2px; }
 
 /* HUD: full width on small screens (stacked layout), narrower fluid clamp
  * on lg+ so the board can claim more horizontal room and the sidebar
@@ -180,47 +179,66 @@ input, select, textarea {
   }
 }
 
-/* LoadingEmojis "wave" animation — pure CSS so it runs on the compositor
- * instead of being driven by framer-motion's per-frame JS. The previous
- * framer-motion version restarted on every consumer re-render and was the
- * main source of the choppy emoji motion the user kept seeing. */
-@keyframes zi-emoji-bob {
-  0%, 100% {
-    transform: translateY(0) scale(0.92);
-    opacity: 0.35;
-  }
-  50% {
-    transform: translateY(-30%) scale(1);
-    opacity: 1;
-  }
+/* Panels that appear on demand (the selected piece) fade and rise 4px. */
+@keyframes zi-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
 }
-.zi-emoji-bob {
-  display: inline-block;
-  animation: zi-emoji-bob 1.2s ease-in-out infinite;
-  /* Hint to the browser that the transform is animated so it gets its
-   * own compositing layer — keeps the wave smooth at 60fps. */
-  will-change: transform, opacity;
+.zi-fade-in { animation: zi-fade-in 180ms var(--zi-ease) both; }
+
+/* Stone range slider: a hairline track and a bone thumb. */
+.zi-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 16px;
+  background: transparent;
+}
+.zi-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--zi-raised-2);
+}
+.zi-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--zi-raised-2);
+}
+.zi-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--zi-bone);
+  border: 2px solid var(--zi-bg);
+}
+.zi-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--zi-bone);
+  border: 2px solid var(--zi-bg);
+}
+.zi-range:focus-visible { outline: 2px solid var(--zi-gold); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .zi-fade-in { animation: none; }
 }
 
-/* Start-screen crown bob. Used to be a framer-motion `animate={{y:[0,-10,0]}}`
- * with an inline literal that restarted on every parent re-render — visible
- * stutter on PC. Pure CSS keeps it on the compositor and never restarts. */
-@keyframes zi-crown-bob {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-10px); }
+/* LoadingGlyphs: the six piece glyphs brighten in turn. Opacity only, so it
+ * stays on the compositor. */
+@keyframes zi-glyph-wave {
+  0%, 100% { opacity: 0.3; }
+  40%      { opacity: 1; }
 }
-.zi-crown-bob {
+.zi-glyph-wave {
   display: inline-block;
-  animation: zi-crown-bob 2.5s ease-in-out infinite;
-  will-change: transform;
+  animation: zi-glyph-wave 1.1s var(--zi-ease) infinite;
 }
 
 /* Respect a user's reduced-motion preference: kill all infinite-loop
  * decoration so screens reading slowly aren't bombarded with movement. */
 @media (prefers-reduced-motion: reduce) {
-  .zi-emoji-bob,
-  .zi-crown-bob,
-  .animate-bell {
+  .zi-glyph-wave {
     animation: none !important;
   }
 }
@@ -236,33 +254,18 @@ input, select, textarea {
  * board (~75% of viewport height upward from the spawn line near the
  * chat input) on a typical match layout. */
 @keyframes zi-emoji-fly {
-  0% {
-    transform: translate(-50%, 0) scale(0.6) rotate(-10deg);
-    opacity: 0;
-  }
-  10% {
-    transform: translate(-50%, -8vh) scale(1.2) rotate(6deg);
-    opacity: 1;
-  }
-  80% {
-    transform: translate(-50%, -65vh) scale(1) rotate(-4deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, -75vh) scale(0.85) rotate(0deg);
-    opacity: 0;
-  }
+  0%   { transform: translate(-50%, 0) scale(0.8); opacity: 0; }
+  10%  { transform: translate(-50%, -6vh) scale(1); opacity: 1; }
+  80%  { transform: translate(-50%, -60vh) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -70vh) scale(0.9); opacity: 0; }
 }
 .zi-emoji-fly {
   position: absolute;
   bottom: 8vh;
-  font-size: clamp(28px, 5vw, 56px);
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
-  /* translate(-50%, 0) is the "from" — keeps emojis horizontally
-   * centered on their `left` coordinate. */
+  line-height: 0;
+  /* translate(-50%, 0) keeps each reaction centred on its `left`. */
   transform: translate(-50%, 0);
-  animation: zi-emoji-fly 2.6s ease-out forwards;
-  /* Compositor hint so a flurry doesn't hammer the main thread. */
+  animation: zi-emoji-fly 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
   pointer-events: none;
   user-select: none;
@@ -731,7 +734,7 @@ input, select, textarea {
 /* Decorative icons / emojis carry `aria-hidden="true"` by convention.
  * Without this rule, hovering a standalone emoji glyph shows the text
  * I-beam cursor (because emojis are characters), which feels broken on
- * non-interactive icons like the title crown 👑.
+ * non-interactive icons.
  *
  * `pointer-events: none` makes the emoji span transparent to the mouse,
  * so the cursor reflects whatever's underneath:

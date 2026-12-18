@@ -6,7 +6,7 @@ import { isCurrentEngineVersion } from '@/game/puzzleValidator';
 //
 // The puzzle archive: every published puzzle dated on or before today,
 // newest first, annotated with THIS player's attempt status so the list
-// can show ✅ solved / 🏳️ gave up / unsolved badges. Solution-bearing
+// can show solved / gave up / unsolved badges. Solution-bearing
 // fields are never selected.
 //
 // RLS already limits non-admins to published, past-or-today rows, but we

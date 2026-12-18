@@ -2,15 +2,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { useUser } from '@/hooks/useUser';
 import { useSettings } from '@/hooks/useSettings';
 import { findProfileByUsername, sendFriendRequest, listFriendships } from '@/lib/supabase/friends';
-import LoadingEmojis from '@/components/LoadingEmojis';
+import LoadingGlyphs from '@/components/LoadingGlyphs';
 import Avatar from '@/components/Avatar';
-import AuthBadge from '@/components/AuthBadge';
-import NotificationBell from '@/components/NotificationBell';
-import SettingsButton from '@/components/SettingsButton';
+import TopBar from '@/components/TopBar';
+import { ArrowLeft, ShieldCheck, PenLine, Swords, UserPlus, Inbox, Clock, UserX, CircleCheck } from 'lucide-react';
 
 interface PublicProfile {
   id: string;
@@ -31,7 +29,7 @@ export default function PublicProfilePage() {
   const router = useRouter();
   const search = useSearchParams();
   const { user } = useUser();
-  const { theme, isRTL, t } = useSettings();
+  const { isRTL, t } = useSettings();
 
   // Context-aware "back" button. The caller passes ?from=match&gameId=X
   // (from the in-match opponent menu, opens in a new tab) or ?from=friends
@@ -40,12 +38,12 @@ export default function PublicProfilePage() {
     const from = search?.get('from');
     const gameId = search?.get('gameId');
     if (from === 'match' && gameId) {
-      return { label: '← Back to game', href: `/play/${gameId}` };
+      return { label: 'Back to game', href: `/play/${gameId}` };
     }
     if (from === 'friends') {
-      return { label: '← Back to friends', href: '/play?tab=friends' };
+      return { label: 'Back to friends', href: '/play?tab=friends' };
     }
-    return { label: '← Home', href: '/' };
+    return { label: 'Home', href: '/' };
   }, [search]);
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,7 +59,7 @@ export default function PublicProfilePage() {
       .then(p => {
         if (!mounted) return;
         if (!p) {
-          setError(`No user with username @${username}.`);
+          setError(`No player called @${username}`);
         } else {
           setProfile(p as PublicProfile);
         }
@@ -69,7 +67,7 @@ export default function PublicProfilePage() {
       })
       .catch(() => {
         if (mounted) {
-          setError('Could not load profile.');
+          setError('Could not load this profile');
           setLoading(false);
         }
       });
@@ -98,148 +96,127 @@ export default function PublicProfilePage() {
     try {
       await sendFriendRequest({ myId: user.id, addresseeId: profile.id });
       setFriendStatus('pending-out');
-      setMsg('Friend request sent!');
+      setMsg('Friend request sent');
     } catch (e: unknown) {
-      setMsg(e instanceof Error ? e.message : 'Could not send.');
+      setMsg(e instanceof Error ? e.message : 'Could not send the request');
     } finally {
       setBusy(false);
     }
   }
 
+  const backLink = (
+    <Link href={back.href} className="zi-focus inline-flex items-center gap-1 rounded-md hover:text-zi-text transition-colors">
+      <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
+      {back.label}
+    </Link>
+  );
+
   if (loading) {
     return (
-      <main className="min-h-screen flex items-center justify-center" style={{ background: theme.bgGradient, color: theme.textPrimary }}>
-        <LoadingEmojis size={28} />
+      <main dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen flex flex-col bg-zi-bg text-zi-text">
+        <TopBar context={backLink} />
+        <div className="flex-1 flex items-center justify-center"><LoadingGlyphs size={24} /></div>
       </main>
     );
   }
   if (error || !profile) {
     return (
-      <main className="min-h-screen flex items-center justify-center px-4" style={{ background: theme.bgGradient, color: theme.textPrimary }}>
-        <div className="text-center">
-          <div className="text-4xl mb-3">😕</div>
-          <div className="font-bold mb-3">{error}</div>
-          <Link
-            href={back.href}
-            className="rounded-lg px-4 py-2 inline-block font-semibold"
-            style={{ background: theme.buttonRotateBg, border: `1px solid ${theme.buttonRotateBorder}`, color: theme.buttonRotateText }}
-          >
-            {back.label}
-          </Link>
+      <main dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen flex flex-col bg-zi-bg text-zi-text">
+        <TopBar context={backLink} />
+        <div className="flex-1 flex items-center justify-center px-4">
+          <div className="rounded-xl p-6 max-w-sm w-full flex flex-col items-center gap-4 text-center bg-zi-surface border border-zi-line">
+            <UserX size={20} strokeWidth={1.75} aria-hidden className="text-zi-text3" />
+            <div className="text-sm text-zi-text2">{error}</div>
+            <Link href={back.href} className={PRIMARY}>{back.label}</Link>
+          </div>
         </div>
       </main>
     );
   }
 
   return (
-    <main
-      dir={isRTL ? 'rtl' : 'ltr'}
-      className="min-h-screen px-4 py-10"
-      style={{ background: theme.bgGradient, color: theme.textPrimary }}
-    >
-      <div
-        className="fixed top-3 z-30 flex items-center gap-2"
-        style={{ [isRTL ? 'left' : 'right']: 12 } as React.CSSProperties}
-      >
-        <SettingsButton variant="inline" />
-        <NotificationBell />
-        <AuthBadge side={isRTL ? 'left' : 'right'} />
-      </div>
+    <main dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-zi-bg text-zi-text">
+      <TopBar context={backLink} />
 
-      <div className="max-w-xl mx-auto">
-        <Link href={back.href} className="text-sm opacity-70 hover:opacity-100">{back.label}</Link>
-
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl p-6 mt-3"
-          style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}
-        >
-          <div className="flex items-start gap-4 mb-4">
-            <Avatar url={profile.avatar_url} name={profile.display_name} size={80} ring />
-            <div className="min-w-0 flex-1">
-              <h1 className="text-2xl font-extrabold truncate" style={{ color: theme.p1Color }}>
-                {profile.display_name}
-              </h1>
-              <div className="text-sm opacity-70 truncate">@{profile.username}</div>
+      <div className="max-w-xl mx-auto px-4 pt-8 pb-16 zi-fade-in">
+        <div className="flex items-center gap-4">
+          <Avatar url={profile.avatar_url} name={profile.display_name} size={72} ring />
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-3xl truncate">{profile.display_name}</h1>
+            <div className="text-sm text-zi-text3 truncate mt-1 flex items-center gap-2">
+              <span>@{profile.username}</span>
               {profile.is_admin && (
-                <div className="text-xs mt-1" style={{ color: theme.p1Color }}>★ {t('auth.admin')}</div>
+                <span className="inline-flex items-center gap-1 text-zi-gold">
+                  <ShieldCheck size={14} strokeWidth={1.75} aria-hidden />
+                  {t('auth.admin')}
+                </span>
               )}
             </div>
           </div>
+        </div>
 
-          {profile.bio && <div className="text-sm opacity-90 mb-4 whitespace-pre-line">{profile.bio}</div>}
+        {profile.bio && <p className="text-sm text-zi-text2 mt-6 whitespace-pre-line leading-relaxed">{profile.bio}</p>}
 
-          <div className="grid grid-cols-3 gap-3 mb-5">
-            <Stat label="Rating" value={profile.rating} theme={theme} />
-            <Stat label="Wins" value={profile.wins} theme={theme} />
-            <Stat label="Losses" value={profile.losses} theme={theme} />
+        <dl className="grid grid-cols-3 gap-px mt-6 rounded-xl overflow-hidden border border-zi-line bg-zi-line">
+          <Stat label="Rating" value={profile.rating} />
+          <Stat label="Wins" value={profile.wins} />
+          <Stat label="Losses" value={profile.losses} />
+        </dl>
+
+        {msg && (
+          <div className="mt-6 flex items-center gap-2 text-sm text-zi-text2">
+            <CircleCheck size={16} strokeWidth={1.75} aria-hidden className="text-zi-positive" />
+            {msg}
           </div>
+        )}
 
-          {msg && (
-            <div
-              className="text-sm rounded-md px-3 py-2 mb-3"
-              style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.4)', color: '#bbf7d0' }}
-            >
-              {msg}
-            </div>
-          )}
-
+        <div className="mt-6">
           {!user ? (
-            <Link
-              href={`/login?next=/u/${profile.username}`}
-              className="rounded-lg w-full inline-flex items-center justify-center px-4 py-2.5 font-semibold"
-              style={{ background: theme.buttonRotateBg, border: `1px solid ${theme.buttonRotateBorder}`, color: theme.buttonRotateText }}
-            >
-              Sign in to add friend
+            <Link href={`/login?next=/u/${profile.username}`} className={`${PRIMARY} w-full`}>
+              Sign in to add a friend
             </Link>
           ) : friendStatus === 'self' ? (
-            <Link
-              href="/profile"
-              className="rounded-lg w-full inline-flex items-center justify-center px-4 py-2.5 font-semibold"
-              style={{ background: theme.buttonBg, border: `1px solid ${theme.buttonBorder}`, color: theme.textPrimary }}
-            >
-              ✏️ Edit your profile
+            <Link href="/profile" className={`${SECONDARY} w-full`}>
+              <PenLine {...ICON16} />
+              Edit your profile
             </Link>
           ) : friendStatus === 'friends' ? (
-            <button
-              onClick={() => router.push('/play')}
-              className="rounded-lg w-full px-4 py-2.5 font-semibold"
-              style={{ background: theme.buttonRotateBg, border: `1px solid ${theme.buttonRotateBorder}`, color: theme.buttonRotateText }}
-            >
-              🤝 Already friends — Play together
+            <button onClick={() => router.push('/play')} className={`${PRIMARY} w-full`}>
+              <Swords {...ICON16} />
+              Play together
             </button>
           ) : friendStatus === 'pending-out' ? (
-            <div className="text-center text-sm opacity-70 py-2">📤 Request sent — waiting for them to accept</div>
+            <div className="h-11 flex items-center justify-center gap-2 text-sm text-zi-text3">
+              <Clock {...ICON16} />
+              Request sent, waiting for them to accept
+            </div>
           ) : friendStatus === 'pending-in' ? (
-            <Link
-              href="/play"
-              className="rounded-lg w-full inline-flex items-center justify-center px-4 py-2.5 font-semibold"
-              style={{ background: theme.buttonRotateBg, border: `1px solid ${theme.buttonRotateBorder}`, color: theme.buttonRotateText }}
-            >
-              📥 They invited you — accept in Friends tab
+            <Link href="/play?tab=friends" className={`${PRIMARY} w-full`}>
+              <Inbox {...ICON16} />
+              They sent you a request. Accept it in Friends
             </Link>
           ) : (
-            <button
-              onClick={handleAddFriend}
-              disabled={busy}
-              className="rounded-lg w-full px-4 py-2.5 font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50"
-              style={{ background: theme.buttonRotateBg, border: `1px solid ${theme.buttonRotateBorder}`, color: theme.buttonRotateText }}
-            >
-              {busy ? <LoadingEmojis size={14} gap={2} /> : <>🤝 Add as friend</>}
+            <button onClick={handleAddFriend} disabled={busy} className={`${PRIMARY} w-full`}>
+              {busy ? <LoadingGlyphs size={14} gap={2} /> : <><UserPlus {...ICON16} />Add friend</>}
             </button>
           )}
-        </motion.div>
+        </div>
       </div>
     </main>
   );
 }
 
-function Stat({ label, value, theme }: { label: string; value: number; theme: ReturnType<typeof useSettings>['theme'] }) {
+const ICON16 = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
+const PRIMARY =
+  'zi-focus h-11 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium bg-zi-bone text-zi-ink hover:bg-zi-text disabled:opacity-50 transition-colors';
+const SECONDARY =
+  'zi-focus h-11 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium bg-zi-raised hover:bg-zi-raised2 transition-colors';
+
+function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg p-3 text-center" style={{ background: theme.panelBg, border: `1px solid ${theme.panelBorder}` }}>
-      <div className="text-xs opacity-70">{label}</div>
-      <div className="text-xl font-bold" style={{ color: theme.p1Color }}>{value}</div>
+    <div className="bg-zi-surface px-4 py-3">
+      <dt className="text-xs text-zi-text3">{label}</dt>
+      <dd className="text-xl font-mono tabular-nums mt-1">{value}</dd>
     </div>
   );
 }

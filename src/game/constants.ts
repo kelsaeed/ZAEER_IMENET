@@ -47,15 +47,6 @@ export function canPieceKill(attacker: PieceType, target: PieceType): boolean {
   return kt === 'any' || kt === target;
 }
 
-export const PIECE_EMOJI: Record<PieceType, string> = {
-  lion:      '🦁',
-  elephant:  '🐘',
-  ant:       '🐜',
-  butterfly: '🦋',
-  bat:       '🦇',
-  monkey:    '🐒',
-};
-
 /** Order for ant rotation cycle: H → V → diagonal → antidiagonal → H */
 export const ORIENTATION_ORDER: Orientation[] = ['horizontal', 'vertical', 'diagonal', 'antidiagonal'];
 

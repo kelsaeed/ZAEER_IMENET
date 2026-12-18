@@ -5,7 +5,8 @@ import { puzzleSnapshotToState, type PuzzleSnapshotV1, type PuzzleMove } from '@
 import { simulatePuzzleMove } from '@/game/puzzleValidator';
 import { getValidMoves } from '@/game/logic';
 import { chooseAiMove } from '@/game/ai';
-import type { GameState, GamePiece, Orientation, Player, PieceType } from '@/game/types';
+import type { GameState, GamePiece, Orientation, Player } from '@/game/types';
+import { PieceGlyph } from '@/components/PieceArt';
 
 // Defender plays the strongest local AI ('lion' = hard, depth-5
 // iterative deepening, ~1.8s budget). The puzzle's correctness on
@@ -66,9 +67,6 @@ interface Props {
   onChange: (next: PuzzleMove[]) => void;
 }
 
-const EMOJI: Record<PieceType, string> = {
-  lion: '🦁', elephant: '🐘', monkey: '🐒', bat: '🦇', butterfly: '🦋', ant: '🐜',
-};
 
 export default function SolutionRecorder({ snapshot, value, onChange }: Props) {
   const attackerSide = snapshot.sideToMove;
@@ -313,7 +311,7 @@ export default function SolutionRecorder({ snapshot, value, onChange }: Props) {
                           : undefined,
                     }}
                   >
-                    {piece ? EMOJI[piece.type] : ''}
+                    {piece ? <PieceGlyph type={piece.type} size="80%" ink={piece.player === 1 ? '#fde68a' : '#ddd6fe'} cut="rgba(0,0,0,0.6)" /> : ''}
                     {/* Valid-move dot */}
                     {isValidTarget && (
                       <span
@@ -344,10 +342,10 @@ export default function SolutionRecorder({ snapshot, value, onChange }: Props) {
           <div style={{ padding: 10, borderRadius: 6, background: '#f9fafb', border: '1px solid #e5e7eb' }}>
             <div style={{ fontWeight: 600 }}>
               {finished
-                ? '🏆 Puzzle resolves on this line'
+                ? 'Puzzle resolves on this line'
                 : isAttackerTurn
-                  ? `🎯 Attacker (P${attackerSide}) to move`
-                  : `⏳ Defender thinking…`}
+                  ? `Attacker (P${attackerSide}) to move`
+                  : `Defender thinking…`}
             </div>
             {labelOffset > 0 && (
               <div style={{ fontSize: 11, color: '#6b7280', marginTop: 4 }}>
@@ -393,7 +391,7 @@ export default function SolutionRecorder({ snapshot, value, onChange }: Props) {
                   // any prior post-state — fall back to a generic label.
                   const seed = puzzleSnapshotToState(snapshot);
                   const guess = seed.pieces.find(p => p.id === m.pieceId);
-                  const what = guess ? `${EMOJI[guess.type]} ${guess.type}` : m.pieceId.slice(0, 8);
+                  const what = guess ? guess.type : m.pieceId.slice(0, 8);
                   return (
                     <li key={i}>
                       <strong>▲</strong> {what} → ({m.target.row},{m.target.col})
