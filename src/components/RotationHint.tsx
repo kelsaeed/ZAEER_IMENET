@@ -19,6 +19,11 @@ interface Props {
   /** Tapped/clicked → smooth-scroll the page to the rotation section
    *  in the HUD (id="zi-ant-rotation-section"). */
   onClick: () => void;
+  /** True for an on-screen cell the hint must not cover: a legal move
+   *  or a piece. The hint is a button, so wherever it sits it swallows
+   *  taps; it moves to a clear spot, and when the board has none it
+   *  lets taps through instead. */
+  isBusy?: (row: number, col: number) => boolean;
 }
 
 type Direction = 'down' | 'right' | 'left';
@@ -36,7 +41,7 @@ type Direction = 'down' | 'right' | 'left';
  *  Mounted INSIDE GameBoard so the position can be expressed in cell
  *  coordinates against the board's overflow:hidden + position:relative
  *  container — same pattern the tutorial pulse uses. */
-export default function RotationHint({ visible, cellSize, antRow, antCol, onClick }: Props) {
+export default function RotationHint({ visible, cellSize, antRow, antCol, onClick, isBusy }: Props) {
   const { theme, t, isRTL } = useSettings();
 
   // Tailwind's `lg:` breakpoint is 1024 px. Track once on mount + on
@@ -59,15 +64,19 @@ export default function RotationHint({ visible, cellSize, antRow, antCol, onClic
   // eye toward the controls.
   // Positioned inside the playing field (labels live on the frame).
   const labelOffset = 0;
-  let arrowRow: number;
-  let arrowCol: number;
+  let wantRow: number;
+  let wantCol: number;
   if (direction === 'down') {
-    arrowRow = antRow <= 7 ? 13 : 2;
-    arrowCol = Math.max(1, Math.min(14, antCol));
+    wantRow = antRow <= 7 ? 13 : 2;
+    wantCol = Math.max(1, Math.min(14, antCol));
   } else {
-    arrowRow = Math.max(1, Math.min(14, antRow));
-    arrowCol = direction === 'right' ? 14 : 1;
+    wantRow = Math.max(1, Math.min(14, antRow));
+    wantCol = direction === 'right' ? 14 : 1;
   }
+  const spot = clearSpot(wantRow, wantCol, isBusy);
+  const arrowRow = spot?.row ?? wantRow;
+  const arrowCol = spot?.col ?? wantCol;
+  const blocking = !spot;
   const cellCentreX = labelOffset + (arrowCol + 0.5) * cellSize;
   const cellCentreY = (arrowRow + 0.5) * cellSize;
 
@@ -100,7 +109,7 @@ export default function RotationHint({ visible, cellSize, antRow, antCol, onClic
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.6 }}
           transition={{ duration: 0.22 }}
-          className="absolute pointer-events-auto cursor-pointer"
+          className={`absolute ${blocking ? 'pointer-events-none' : 'pointer-events-auto cursor-pointer'}`}
           style={{
             top: cellCentreY - h / 2,
             left: cellCentreX - w / 2,
@@ -167,4 +176,26 @@ export default function RotationHint({ visible, cellSize, antRow, antCol, onClic
       )}
     </AnimatePresence>
   );
+}
+
+/** The free spot nearest (row, col) whose 3x3 block holds no busy cell,
+ *  so the hint covers neither a legal move nor a piece. Null when every
+ *  spot is busy. */
+function clearSpot(
+  row: number, col: number, isBusy?: (r: number, c: number) => boolean,
+): { row: number; col: number } | null {
+  if (!isBusy) return { row, col };
+  const clear = (r: number, c: number) => {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (isBusy(r + dr, c + dc)) return false;
+    return true;
+  };
+  let best: { row: number; col: number; d: number } | null = null;
+  for (let r = 1; r <= 14; r++) {
+    for (let c = 1; c <= 14; c++) {
+      if (!clear(r, c)) continue;
+      const d = (r - row) ** 2 + (c - col) ** 2;
+      if (!best || d < best.d) best = { row: r, col: c, d };
+    }
+  }
+  return best && { row: best.row, col: best.col };
 }

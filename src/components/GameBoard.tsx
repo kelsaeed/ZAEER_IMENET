@@ -550,6 +550,10 @@ export default function GameBoard({
               antRow={dispIndex(rotationHintAt.row)}
               antCol={dispIndex(rotationHintAt.col)}
               onClick={onRotationHintClick}
+              isBusy={(r, c) => {
+                const key = cellKey(dispIndex(r), dispIndex(c));
+                return validMoveSet.has(key) || cellPieceMap.has(key);
+              }}
             />
           )}
         </div>
