@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { useUser } from '@/hooks/useUser';
-import { useSettings, type PieceSkin } from '@/hooks/useSettings';
+import { useSettings, isPieceSkin, type PieceSkin } from '@/hooks/useSettings';
 import { getSupabaseBrowser } from '@/lib/supabase/client';
 import { clampView, type BoardView } from '@/game/boardView';
 
@@ -31,7 +31,7 @@ export default function PrefsAccountSync() {
     const saved = (user.user_metadata?.zi_prefs ?? null) as SavedPrefs | null;
     if (!saved) return;
     const view = saved.boardView ? clampView(saved.boardView) : boardView;
-    const skin = saved.pieceSkin === 'classic' || saved.pieceSkin === 'carved' ? saved.pieceSkin : pieceSkin;
+    const skin = isPieceSkin(saved.pieceSkin) ? saved.pieceSkin : pieceSkin;
     if (!same(view, boardView)) setBoardView(view);
     if (skin !== pieceSkin) setPieceSkin(skin);
     lastPushed.current = JSON.stringify({ boardView: view, pieceSkin: skin });

@@ -2,6 +2,9 @@
 //
 //   carved   free-standing animals in the owner's colour (pieceArtCarved)
 //   classic  the original bold glyphs on hexagonal tokens (this file)
+//   relief, heraldic, statue, emblem
+//            image skins: sprites of masks built from artwork sheets by
+//            scripts/build-piece-skins.py, tinted with the owner's colour
 //
 // <PieceGlyph>  the animal alone (UI lists, HUD, cards)
 // <PieceToken>  the animal as a board piece
@@ -18,7 +21,11 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { PieceType } from '@/game/types';
 import { CARVED, antSegment, type CarvedGlyph, type CarvedPalette } from './pieceArtCarved';
 
-export type Skin = 'carved' | 'classic';
+/** carved / classic are drawn here as SVG; the rest are image skins. */
+export type Skin = 'carved' | 'classic' | ImageSkin;
+export type ImageSkin = 'relief' | 'heraldic' | 'statue' | 'emblem';
+export const IMAGE_SKINS: readonly ImageSkin[] = ['relief', 'heraldic', 'statue', 'emblem'];
+const isImageSkin = (s: Skin): s is ImageSkin => (IMAGE_SKINS as readonly string[]).includes(s);
 
 type GlyphProps = { ink: string; cut: string };
 
@@ -152,6 +159,19 @@ export function PieceGlyph({
   style?: CSSProperties;
   title?: string;
 }) {
+  if (isImageSkin(skin) && typeof size === 'number') {
+    return (
+      <span
+        role={title ? 'img' : undefined}
+        aria-label={title}
+        aria-hidden={title ? undefined : true}
+        className={className}
+        style={{ display: 'inline-block', width: size, height: size, flexShrink: 0, transform: rotate ? `rotate(${rotate}deg)` : undefined, ...style }}
+      >
+        <ImagePiece skin={skin} type={type} height={size} fill={ink} />
+      </span>
+    );
+  }
   const G = GLYPHS[type];
   return (
     <svg
@@ -218,6 +238,12 @@ export function PieceToken({
    *  its wing cells. */
   connectors?: number[];
 }) {
+  if (isImageSkin(skin)) {
+    return (
+      <ImageToken skin={skin} type={type} size={size} fill={fill} selected={selected} ring={ring}
+        dimmed={dimmed} rotate={glyphRotate} connectors={connectors} />
+    );
+  }
   if (skin === 'carved') {
     return (
       <CarvedToken glyph={CARVED[type]} size={size} fill={fill} selected={selected} ring={ring}
@@ -281,6 +307,8 @@ export function PieceToken({
 export function AntSegment({
   size, fill, ink, angle, dimmed = false, skin = 'carved',
 }: { size: number; fill: string; ink: string; angle: number; dimmed?: boolean; skin?: Skin }) {
+  // Image skins draw the whole ant from its centre cell; wings stay empty.
+  if (isImageSkin(skin)) return <div aria-hidden style={{ width: size, height: size }} />;
   if (skin === 'carved') {
     return <CarvedToken glyph={antSegment} size={size} fill={fill} dimmed={dimmed} axis={angle} />;
   }
@@ -396,5 +424,111 @@ export function LionMark({ size = 22, bg = '#141311', className }: { size?: numb
     <svg viewBox="0 0 64 64" width={size} height={size} className={className} aria-hidden>
       {CARVED.lion.paint({ A: '#f1d58e', S: '#e2b553', L: bg, B: bg, D: bg, fine: size >= 40 })}
     </svg>
+  );
+}
+
+// ─── Image skins ────────────────────────────────────────────────────────────
+// One sprite per skin, alpha only (public/pieces/<skin>.webp): a 256px
+// slot per animal plus a 3:1 slot for the ant's three-square body, in
+// four rows: body, shading, outline, selection halo. Each row is a CSS
+// mask over a plain colour, so the owner's colour (any theme, any custom
+// colour) tints the art and one small image serves every piece.
+
+const SLOT = 256;
+const SPRITE_W = SLOT * 6 + SLOT * 3;
+const SPRITE_H = SLOT * 4;
+const SLOT_X: Record<PieceType, number> = { lion: 0, elephant: 1, monkey: 2, bat: 3, butterfly: 4, ant: 5 };
+type Row = 0 | 1 | 2 | 3;
+
+function maskStyle(skin: ImageSkin, slotX: number, row: Row, h: number): CSSProperties {
+  const k = h / SLOT;
+  const url = `url(/pieces/${skin}.webp)`;
+  const size = `${SPRITE_W * k}px ${SPRITE_H * k}px`;
+  const pos = `${-slotX * k}px ${-row * SLOT * k}px`;
+  return {
+    position: 'absolute',
+    inset: 0,
+    maskImage: url, WebkitMaskImage: url,
+    maskSize: size, WebkitMaskSize: size,
+    maskPosition: pos, WebkitMaskPosition: pos,
+    maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat',
+  };
+}
+
+/** The masked layers of one animal, `height` px tall. `long` is the ant's
+ *  3:1 body. With `board` it also gets an outline, a contact shadow and,
+ *  when selected, a halo, so it stands on any square. */
+function ImagePiece({
+  skin, type, height, fill, long = false, board = false, selected = false, ring = '#e2b553',
+}: {
+  skin: ImageSkin;
+  type: PieceType;
+  height: number;
+  fill: string;
+  long?: boolean;
+  board?: boolean;
+  selected?: boolean;
+  ring?: string;
+}) {
+  const x = long ? SLOT * 6 : SLOT_X[type] * SLOT;
+  const m = (row: Row) => maskStyle(skin, x, row, height);
+  const edge = `color-mix(in srgb, black 62%, ${fill})`;
+  return (
+    <span aria-hidden style={{ position: 'relative', display: 'block', width: long ? height * 3 : height, height }}>
+      {board && selected && <span style={{ ...m(3), background: ring }} />}
+      {board && <span style={{ ...m(2), background: 'rgba(0,0,0,0.45)', transform: `translateY(${Math.max(1, height * 0.03)}px)` }} />}
+      {board && <span style={{ ...m(2), background: edge }} />}
+      <span
+        style={{
+          ...m(0),
+          background: board
+            ? `linear-gradient(180deg, color-mix(in srgb, white 16%, ${fill}), color-mix(in srgb, black 12%, ${fill}))`
+            : fill,
+        }}
+      />
+      <span style={{ ...m(1), background: 'rgba(0,0,0,0.85)' }} />
+    </span>
+  );
+}
+
+function ImageToken({
+  skin, type, size, fill, selected, ring, dimmed, rotate, connectors,
+}: {
+  skin: ImageSkin;
+  type: PieceType;
+  size: number;
+  fill: string;
+  selected: boolean;
+  ring: string;
+  dimmed: boolean;
+  rotate: number;
+  connectors?: number[];
+}) {
+  const filter = dimmed ? 'saturate(0.35) brightness(0.8)' : undefined;
+  // The ant's centre cell draws its whole body, laid along the axis of
+  // its three cells and reaching into both wings.
+  if (type === 'ant' && connectors?.length) {
+    const axis = connectors[0];
+    const diagonal = Math.abs(Math.round(axis) % 90) === 45;
+    const h = size * (diagonal ? 1.15 : 1);
+    return (
+      <div style={{ position: 'relative', width: size, height: size, filter }}>
+        <div
+          style={{
+            position: 'absolute',
+            left: size / 2 - h * 1.5,
+            top: size / 2 - h / 2,
+            transform: `rotate(${axis}deg) scaleX(${diagonal ? 1.25 : 1})`,
+          }}
+        >
+          <ImagePiece skin={skin} type="ant" long height={h} fill={fill} board selected={selected} ring={ring} />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div style={{ width: size, height: size, filter, transform: rotate && type !== 'ant' ? `rotate(${rotate}deg)` : undefined }}>
+      <ImagePiece skin={skin} type={type} height={size} fill={fill} board selected={selected} ring={ring} />
+    </div>
   );
 }

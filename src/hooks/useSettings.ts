@@ -11,10 +11,11 @@ import {
 import { isTableMissing } from '@/lib/supabase/missingTable';
 import { BoardView, DEFAULT_BOARD_VIEW, clampView } from '@/game/boardView';
 
-/** How the animals are drawn. 'carved' is the current set, free-standing
- *  silhouettes; 'classic' is the original set on hexagonal tokens. */
-export type PieceSkin = 'carved' | 'classic';
-export const PIECE_SKINS: PieceSkin[] = ['carved', 'classic'];
+/** How the animals are drawn: carved and classic are SVG sets (classic is
+ *  the original, on hexagonal tokens); the rest are image skins. */
+export type PieceSkin = 'carved' | 'classic' | 'relief' | 'heraldic' | 'statue' | 'emblem';
+export const PIECE_SKINS: PieceSkin[] = ['carved', 'relief', 'heraldic', 'statue', 'emblem', 'classic'];
+export const isPieceSkin = (v: unknown): v is PieceSkin => PIECE_SKINS.includes(v as PieceSkin);
 
 // Personal preferences stay in localStorage (theme, language pick, custom
 // theme colours). Custom locales and translation overrides moved to the
@@ -160,7 +161,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     if (stRaw !== null) setSmartTouchState(stRaw !== '0');
     setBoardViewState(clampView(readJSON<Partial<BoardView> | null>(BOARD_VIEW_KEY, null)));
     const skinRaw = localStorage.getItem(PIECE_SKIN_KEY);
-    if (skinRaw === 'classic' || skinRaw === 'carved') setPieceSkinState(skinRaw);
+    if (isPieceSkin(skinRaw)) setPieceSkinState(skinRaw);
     setHydrated(true);
   }, []);
 

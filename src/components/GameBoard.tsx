@@ -378,6 +378,9 @@ export default function GameBoard({
         height: framePx,
         position: 'relative',
         flexShrink: 0,
+        // Keep the board's layers (view button z 60, aim ring z 40) inside
+        // it, so no modal or menu ever ends up underneath them.
+        isolation: 'isolate',
         // Zoomed in, the board is cropped to its own box so it never
         // spills over the panels around it.
         overflow: view.zoom > 1 ? 'hidden' : undefined,
