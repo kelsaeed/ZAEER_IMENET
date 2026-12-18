@@ -1,8 +1,7 @@
 'use client';
-import { BOARD_SPAN_CELLS } from '@/game/constants';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useResponsiveCellSize } from '@/hooks/useResponsiveCellSize';
+import { useGameLayout } from '@/hooks/useGameLayout';
 import { historyReviewState } from '@/game/interactions';
 import dynamic from 'next/dynamic';
 import { useGame } from '@/hooks/useGame';
@@ -56,7 +55,7 @@ export default function Home() {
     dismissWinScreen,
     showWinScreen,
   } = useGame();
-  const { isRTL, t } = useSettings();
+  const { isRTL, t, boardTilt } = useSettings();
 
   // Sound + haptics. Offline play has the human as player 1, so we
   // pass viewerPlayer=1; pass-and-play with two humans on the same
@@ -68,25 +67,9 @@ export default function Home() {
   // Achievements freshly unlocked this session — drives the celebratory toast.
   const [newAchievements, setNewAchievements] = useState<string[]>([]);
 
-  // Responsive board sizing. useLayoutEffect timing (layout:true) keeps the
-  // first measure before paint so the board reservation doesn't reflow (CLS).
-  const cellSize = useResponsiveCellSize((vw, vh) => {
-    // Side-by-side at lg (>=1024). Below that, the sidebar stacks under the board.
-    const sideBySide = vw >= 1024;
-    const padX = vw < 380 ? 8 : vw < 640 ? 12 : sideBySide ? 24 : 20;
-    // .zi-hud is 18rem wide on lg+; the gap between board and sidebar is 24.
-    const hudReserve = sideBySide ? 18 * 16 + 24 : 0;
-    const widthBudget = vw - padX * 2 - hudReserve;
-    const maxFromW = Math.floor(widthBudget / BOARD_SPAN_CELLS);
-    // 56px top bar plus breathing room under the board.
-    const padY = sideBySide ? 56 + 32 : 56 + 16;
-    const maxFromH = Math.floor((vh - padY) / BOARD_SPAN_CELLS);
-    const minCell = vw < 360 ? 14 : 16;
-    const maxCell = sideBySide
-      ? (vw >= 1600 ? 124 : vw >= 1280 ? 104 : 86)
-      : 60;
-    return Math.max(minCell, Math.min(maxCell, maxFromW, maxFromH));
-  }, { initial: 42, layout: true });
+  // Board size and rail layout from the window. The board takes all the
+  // height it can; spare width goes to the rails either side.
+  const { mode: layoutMode, cellSize, railWidth } = useGameLayout({ tilt: boardTilt });
 
   // Tutorial CTA: when the tutorial's "Play vs Easy AI" button routes
   // back to /?ai=easy, auto-launch a fresh untimed easy-AI game so the
@@ -148,6 +131,26 @@ export default function Home() {
     ? `${botName} · ${t(`mode.difficulty.${AI_LEVEL_META[state.aiLevel].difficulty}`)}`
     : t('mode.local');
 
+  const hudProps = {
+    state: displayState,
+    reviewing,
+    historyIndex: state.viewingHistoryIndex,
+    historyLength: state.history.length,
+    onMainMenu: resetGame,
+    onRestartMatch: restartMatch,
+    onRotateTo: rotateAntTo,
+    onEndTurn: endTurn,
+    onSwitchToShieldedPiece: switchToShieldedPiece,
+    onSwitchToShieldingButterfly: switchToShieldingButterfly,
+    onHistoryBack: historyBack,
+    onHistoryForward: historyForward,
+    onHistoryToLive: historyToLive,
+    onHistoryJumpTo: historyJumpTo,
+    p2Name: botName,
+    viewerPlayer: state.aiLevel ? (1 as const) : null,
+    thinking: aiThinking && !reviewing,
+  };
+
   return (
     <PlayerThemesProvider>
     <main
@@ -158,7 +161,8 @@ export default function Home() {
       <SplitBackground />
       <TopBar brandHref={null} context={modeLabel} />
 
-      <div className="flex-1 w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 px-2 sm:px-3 lg:px-6 pt-1 lg:pt-2 pb-4">
+      <div className="flex-1 w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 px-2 sm:px-3 lg:px-6 pt-1 lg:pt-3 pb-4">
+        {layoutMode === 'split' && <GameHUD part="match" width={railWidth} {...hudProps} />}
         <div className="relative flex flex-col items-center lg:shrink-0">
           <GameBoard
             state={displayState}
@@ -179,25 +183,11 @@ export default function Home() {
           {reviewing && <ReviewChip turn={state.viewingHistoryIndex! + 1} total={state.history.length} />}
         </div>
 
-        <GameHUD
-          state={displayState}
-          reviewing={reviewing}
-          historyIndex={state.viewingHistoryIndex}
-          historyLength={state.history.length}
-          onMainMenu={resetGame}
-          onRestartMatch={restartMatch}
-          onRotateTo={rotateAntTo}
-          onEndTurn={endTurn}
-          onSwitchToShieldedPiece={switchToShieldedPiece}
-          onSwitchToShieldingButterfly={switchToShieldingButterfly}
-          onHistoryBack={historyBack}
-          onHistoryForward={historyForward}
-          onHistoryToLive={historyToLive}
-          onHistoryJumpTo={historyJumpTo}
-          p2Name={botName}
-          viewerPlayer={state.aiLevel ? 1 : null}
-          thinking={aiThinking && !reviewing}
-        />
+        {layoutMode === 'split' ? (
+          <GameHUD part="play" width={railWidth} {...hudProps} />
+        ) : (
+          <GameHUD part="all" width={layoutMode === 'side' ? railWidth : undefined} {...hudProps} />
+        )}
       </div>
 
       {state.phase === 'won' && state.winner && !state.winScreenDismissed && (

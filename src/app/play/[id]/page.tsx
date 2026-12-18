@@ -1,8 +1,8 @@
 'use client';
-import { BOARD_SPAN_CELLS } from '@/game/constants';
+import { TILT_HEIGHT } from '@/game/constants';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { useResponsiveCellSize } from '@/hooks/useResponsiveCellSize';
+import { useGameLayout } from '@/hooks/useGameLayout';
 import { historyReviewState } from '@/game/interactions';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -54,26 +54,10 @@ export default function OnlineGamePage() {
   const params = useParams<{ id: string }>();
   const gameId = params?.id ?? null;
   const { user, profile, loading: userLoading } = useUser();
-  const { themeId, isRTL, t } = useSettings();
-  // Responsive board sizing — same math as the local board, with a taller
-  // mobile vertical reserve for the resign/chat float buttons near the bottom.
-  // layout:true measures before paint to avoid the CLS reflow on mobile.
-  const cellSize = useResponsiveCellSize((vw, vh) => {
-    const sideBySide = vw >= 1024;
-    const padX = vw < 380 ? 8 : vw < 640 ? 12 : sideBySide ? 24 : 20;
-    // .zi-hud is 18rem on lg+, plus the 24px gap to the board.
-    const hudReserve = sideBySide ? 18 * 16 + 24 : 0;
-    const widthBudget = vw - padX * 2 - hudReserve;
-    const maxFromW = Math.floor(widthBudget / BOARD_SPAN_CELLS);
-    // 56px top bar; phones also keep room for the chat button.
-    const padY = sideBySide ? 56 + 32 : 56 + 84;
-    const maxFromH = Math.floor((vh - padY) / BOARD_SPAN_CELLS);
-    const minCell = vw < 360 ? 14 : 16;
-    const maxCell = sideBySide
-      ? (vw >= 1600 ? 124 : vw >= 1280 ? 104 : 86)
-      : 60;
-    return Math.max(minCell, Math.min(maxCell, maxFromW, maxFromH));
-  }, { initial: 42, layout: true });
+  const { themeId, isRTL, t, boardTilt } = useSettings();
+  // Board size and rail layout, shared with the offline match. Phones keep
+  // extra room under the board for the chat button.
+  const { mode: layoutMode, cellSize, railWidth } = useGameLayout({ tilt: boardTilt, extraY: 0 });
   const [winDismissed, setWinDismissed] = useState(false);
   // Achievements freshly unlocked this session (online win) — drives the toast.
   const [newAchievements, setNewAchievements] = useState<string[]>([]);
@@ -263,6 +247,28 @@ export default function OnlineGamePage() {
     </span>
   );
 
+  const hudProps = {
+    state: displayState!,
+    reviewing: reviewing,
+    historyIndex: viewingHistoryIndex,
+    historyLength: state.history.length,
+    viewerPlayer: myPlayerNumber,
+    p1Name: p1Name,
+    p2Name: p2Name,
+    onMainMenu: () => router.push('/play'),
+    onRestartMatch: resign,
+    exitLabel: t('hud.lobby'),
+    restartKind: (isSpectator || won ? 'none' : 'resign') as 'none' | 'resign',
+    onRotateTo: rotateAntTo,
+    onEndTurn: endTurn,
+    onSwitchToShieldedPiece: switchToShieldedPiece,
+    onSwitchToShieldingButterfly: switchToShieldingButterfly,
+    onHistoryBack: historyBack,
+    onHistoryForward: historyForward,
+    onHistoryToLive: historyToLive,
+    onHistoryJumpTo: historyJumpTo,
+  };
+
   return (
     <PlayerThemesProvider p1ThemeId={p1ThemeId} p2ThemeId={p2ThemeId}>
     <main
@@ -273,12 +279,18 @@ export default function OnlineGamePage() {
       <SplitBackground />
       <TopBar brandHref="/play" context={context} />
 
-      <div className="flex-1 w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 px-2 sm:px-3 lg:px-6 pt-1 lg:pt-2 pb-24 lg:pb-4">
+      <div className="flex-1 w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 px-2 sm:px-3 lg:px-6 pt-1 lg:pt-3 pb-24 lg:pb-4">
+        {layoutMode === 'split' && <GameHUD part="match" width={railWidth} {...hudProps} />}
         <div className="relative flex flex-col items-center lg:shrink-0">
-          {/* Reserve the board's footprint up front (zi-board-reserve in
-              globals.css) so the dynamic GameBoard chunk paints into a
-              pre-sized box and the page does not shift. */}
-          <div className="flex flex-col items-center zi-board-reserve">
+          {/* Reserve the board's footprint up front so the dynamic GameBoard
+              chunk paints into a pre-sized box and the page does not shift. */}
+          <div
+            className="flex flex-col items-center"
+            style={{
+              minWidth: Math.round(cellSize * 16.9),
+              minHeight: Math.round(cellSize * 16.9 * (boardTilt && layoutMode !== 'stack' ? TILT_HEIGHT : 1)),
+            }}
+          >
             <GameBoard
               state={displayState!}
               cellSize={cellSize}
@@ -302,27 +314,11 @@ export default function OnlineGamePage() {
           {reviewing && <ReviewChip turn={viewingHistoryIndex! + 1} total={state.history.length} />}
         </div>
 
-        <GameHUD
-          state={displayState!}
-          reviewing={reviewing}
-          historyIndex={viewingHistoryIndex}
-          historyLength={state.history.length}
-          viewerPlayer={myPlayerNumber}
-          p1Name={p1Name}
-          p2Name={p2Name}
-          onMainMenu={() => router.push('/play')}
-          onRestartMatch={resign}
-          exitLabel={t('hud.lobby')}
-          restartKind={isSpectator || won ? 'none' : 'resign'}
-          onRotateTo={rotateAntTo}
-          onEndTurn={endTurn}
-          onSwitchToShieldedPiece={switchToShieldedPiece}
-          onSwitchToShieldingButterfly={switchToShieldingButterfly}
-          onHistoryBack={historyBack}
-          onHistoryForward={historyForward}
-          onHistoryToLive={historyToLive}
-          onHistoryJumpTo={historyJumpTo}
-        />
+        {layoutMode === 'split' ? (
+          <GameHUD part="play" width={railWidth} {...hudProps} />
+        ) : (
+          <GameHUD part="all" width={layoutMode === 'side' ? railWidth : undefined} {...hudProps} />
+        )}
       </div>
 
       {won && winner !== null && !winDismissed && (

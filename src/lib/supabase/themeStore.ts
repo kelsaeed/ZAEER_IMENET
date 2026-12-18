@@ -55,7 +55,22 @@ export async function listThemeCatalog(): Promise<ThemeCatalogRow[]> {
     markTableMissing('themes_catalog', error);
     return [];
   }
-  return (data ?? []) as ThemeCatalogRow[];
+  return ((data ?? []) as ThemeCatalogRow[]).map(withCurrentDefaultName);
+}
+
+/** The default board was restyled as basalt after its catalog row was
+ *  seeded as "Royal Sapphire". Until migration 0022 has run, show the
+ *  current name; once it has, the row already matches and this is a no-op.
+ *  A name an admin set by hand is left alone. */
+function withCurrentDefaultName(row: ThemeCatalogRow): ThemeCatalogRow {
+  if (row.id !== 'navy' || row.display_name !== 'Royal Sapphire') return row;
+  return {
+    ...row,
+    display_name: 'Basalt',
+    display_name_ar: 'البازلت',
+    description: 'Carved dark stone with bone and red-lacquer pieces. The default table.',
+    description_ar: 'حجر داكن منحوت مع قطع عاجية وحمراء مطلية. الطاولة الافتراضية.',
+  };
 }
 
 /** Theme ids the signed-in user owns. Returns [] for signed-out users

@@ -85,6 +85,19 @@ export default function GameBoard({
   const tilt: Tilt | null = boardTilt && interactive && cellSize >= 28
     ? { angle: 20, perspective: framePx * 2.4, scale: 0.93 }
     : null;
+  // The leaning frame takes less height than the flat one: measure how far
+  // its near and far edges reach from the centre, and size the layout box
+  // to that so no empty band is left above and below the board.
+  const box = useMemo(() => {
+    if (!tilt) return { height: framePx, centerY: framePx / 2 };
+    const a = (tilt.angle * Math.PI) / 180;
+    const h = (framePx / 2) * tilt.scale;
+    const p = tilt.perspective;
+    const up = (h * Math.cos(a) * p) / (p + h * Math.sin(a));
+    const down = (h * Math.cos(a) * p) / (p - h * Math.sin(a));
+    const pad = 4;
+    return { height: Math.ceil(up + down + pad * 2), centerY: pad + up };
+  }, [tilt?.angle, tilt?.perspective, tilt?.scale, framePx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cellPieceMap = useMemo(() => buildCellPieceMap(pieces), [pieces]);
   const validMoveSet = useMemo(() => buildValidMoveSet(validMoves), [validMoves]);
@@ -98,11 +111,11 @@ export default function GameBoard({
 
   // Latest values for the pointer handlers, so they keep a stable identity
   // and always see the state after a pick-up re-render.
-  const live = useRef({ intents, onCellClick, flip, cellSize, smartTouch, hapticsEnabled, tilt, framePx, rim });
-  live.current = { intents, onCellClick, flip, cellSize, smartTouch, hapticsEnabled, tilt, framePx, rim };
+  const live = useRef({ intents, onCellClick, flip, cellSize, smartTouch, hapticsEnabled, tilt, framePx, rim, centerY: box.centerY });
+  live.current = { intents, onCellClick, flip, cellSize, smartTouch, hapticsEnabled, tilt, framePx, rim, centerY: box.centerY };
 
-  // The wrapper is never transformed, so its box is the flat board's box
-  // even when the frame inside it leans back.
+  // The wrapper is never transformed. With the lean on it is shorter than
+  // the frame, which sits centred on box.centerY inside it.
   const wrapRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<Press | null>(null);
   const [press, setPress] = useState<Press | null>(null);
@@ -111,10 +124,10 @@ export default function GameBoard({
   const locate = useCallback((clientX: number, clientY: number, kind: PointerKind): TargetCell | null => {
     const el = wrapRef.current;
     if (!el) return null;
-    const { intents: map, flip: fl, cellSize: cs, smartTouch: smart, tilt: tl, framePx: fp, rim: rm } = live.current;
+    const { intents: map, flip: fl, cellSize: cs, smartTouch: smart, tilt: tl, framePx: fp, rim: rm, centerY: cy } = live.current;
     const rect = el.getBoundingClientRect();
     let px = clientX - (rect.left + rect.width / 2);
-    let py = clientY - (rect.top + rect.height / 2);
+    let py = clientY - (rect.top + cy);
     if (tl) ({ x: px, y: py } = unprojectTilt(px, py, tl));
     const inset = FRAME_BORDER + rm;
     const x = (px + fp / 2 - inset) / cs;
@@ -266,7 +279,7 @@ export default function GameBoard({
   return (
     // The board is a coordinate grid (A..P / 16..1) and never mirrors in
     // RTL; only the page around it follows the locale direction.
-    <div dir="ltr" ref={wrapRef} style={{ width: framePx, height: framePx, position: 'relative', flexShrink: 0 }}>
+    <div dir="ltr" ref={wrapRef} style={{ width: framePx, height: box.height, position: 'relative', flexShrink: 0 }}>
       <div
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -275,7 +288,10 @@ export default function GameBoard({
         onPointerLeave={() => { if (!pressRef.current) setHover(null); }}
         style={{
           position: 'absolute',
-          inset: 0,
+          left: 0,
+          top: box.centerY - framePx / 2,
+          width: framePx,
+          height: framePx,
           borderRadius: Math.max(10, Math.round(rim * 0.8)),
           border: `${FRAME_BORDER}px solid rgba(0,0,0,0.6)`,
           // Carved basalt rim: a single-hue tone shift plus the stone grain.

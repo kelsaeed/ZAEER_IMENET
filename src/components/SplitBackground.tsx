@@ -31,7 +31,14 @@ export default function SplitBackground() {
         minHeight: '100vh',
         zIndex: -10,
         pointerEvents: 'none',
-        background: themes.viewer.bgGradient,
+        // A lamp over the table: a faint warm pool where the board sits,
+        // falling off to darker edges, so the space around the board reads
+        // as the table it rests on rather than a flat void.
+        background: [
+          'radial-gradient(ellipse 55% 65% at 50% 52%, rgba(255,232,196,0.06) 0%, rgba(255,232,196,0.02) 45%, transparent 70%)',
+          'radial-gradient(ellipse 90% 90% at 50% 50%, transparent 55%, rgba(0,0,0,0.38) 100%)',
+          themes.viewer.bgGradient,
+        ].join(', '),
       }}
     />
   );

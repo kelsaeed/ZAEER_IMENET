@@ -69,7 +69,7 @@ export const THEMES: Theme[] = [
     // bone and red-lacquer tokens, a gilded throne inlay. The id stays
     // 'navy' because the database grants and defaults to that id.
     id: 'navy',
-    name: 'Basalt (Default)',
+    name: 'Basalt',
     bgGradient: '#141311',
     textPrimary: '#efe9de',
     textMuted: '#aaa398',

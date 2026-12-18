@@ -7,6 +7,12 @@ export const BOARD_SIZE = 16;
  *  Pages divide their width/height budget by this to size the cells. */
 export const BOARD_SPAN_CELLS = 17.2;
 
+/** With the tabletop lean on, the board's on-screen height is this share of
+ *  its flat height (the far rows recede). GameBoard shrinks its layout box
+ *  to match, so pages can divide their height budget by
+ *  BOARD_SPAN_CELLS * TILT_HEIGHT and get a bigger board in the same space. */
+export const TILT_HEIGHT = 0.885;
+
 // Throne: 2×2 center (rows 7-8, cols 7-8)
 export function isThrone(row: number, col: number): boolean {
   return row >= 7 && row <= 8 && col >= 7 && col <= 8;

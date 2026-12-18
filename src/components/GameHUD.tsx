@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Check, ChevronLeft, ChevronRight, ChevronsLeft, Compass, HeartCrack, Home, Hourglass,
-  Flag, Lock, Repeat2, RotateCcw, Shield,
+  Flag, Lock, MousePointerClick, Repeat2, RotateCcw, Shield,
 } from 'lucide-react';
 import type { GameState, Orientation, PieceType, Player } from '@/game/types';
 import { squareLabel } from '@/game/constants';
@@ -46,6 +46,12 @@ interface Props {
    *  restart; 'none' hides the second button (spectators, finished games). */
   exitLabel?: string;
   restartKind?: 'restart' | 'resign' | 'none';
+  /** Which half to draw. Wide screens split the HUD into two rails either
+   *  side of the board: 'match' (players, clocks, life cycle, exit) and
+   *  'play' (the piece in hand, last move, replay). 'all' is one column. */
+  part?: 'all' | 'match' | 'play';
+  /** Fixed rail width in px on desktop layouts (from useGameLayout). */
+  width?: number;
 }
 
 /** Life-cycle order: each animal takes the next one. */
@@ -57,10 +63,13 @@ export default function GameHUD({
   onMainMenu, onRestartMatch, onRotateTo, onEndTurn,
   onSwitchToShieldedPiece, onSwitchToShieldingButterfly,
   onHistoryBack, onHistoryForward, onHistoryToLive, onHistoryJumpTo,
-  p1Name, p2Name, viewerPlayer, thinking = false, exitLabel, restartKind = 'restart',
+  p1Name, p2Name, viewerPlayer, thinking = false, exitLabel, restartKind = 'restart', part = 'all', width,
 }: Props) {
   const { t } = useSettings();
   const { pieces, currentPlayer, selectedPieceId, turn, lastAction } = state;
+  // Wide rails (split, or one rail past 380px) sit beside a big board: larger
+  // type and tokens so they read at the same distance as the board.
+  const big = part !== 'all' || (width ?? 0) >= 380;
 
   const nameOf = (p: Player) => (p === 1 ? p1Name : p2Name) ?? t(p === 1 ? 'hud.clockP1' : 'hud.clockP2');
   const headline =
@@ -92,11 +101,10 @@ export default function GameHUD({
     lastMove = format(t(lastAction.key), vars);
   }
 
-  return (
-    <aside className="zi-hud flex flex-col gap-3 w-full max-w-md mx-auto lg:mx-0 lg:max-w-none min-w-0 shrink-0 pb-safe text-zi-text text-sm lg:text-[13px]">
+  const turnPanel = (
       <Panel tourId="turn">
         <div className="flex items-baseline justify-between gap-3 px-4 pt-3 pb-2">
-          <h2 className="text-[15px] font-medium leading-6 truncate">{headline}</h2>
+          <h2 className={`${big ? 'text-base' : 'text-[15px]'} font-medium leading-6 truncate`}>{headline}</h2>
           <span className="font-mono text-xs text-zi-text3 tabular-nums shrink-0">
             {format(t('hud.turnCounter'), { n: turn })}
           </span>
@@ -112,11 +120,14 @@ export default function GameHUD({
               total={counts[p].total}
               byType={counts[p].byType}
               state={state}
+              big={big}
             />
           ))}
         </div>
       </Panel>
-
+  );
+  const selectedPanel = (
+    <>
       {selected && (
         <SelectedPanel
           state={state}
@@ -125,9 +136,13 @@ export default function GameHUD({
           onEndTurn={onEndTurn}
           onSwitchToShieldedPiece={onSwitchToShieldedPiece}
           onSwitchToShieldingButterfly={onSwitchToShieldingButterfly}
+          big={big}
         />
       )}
-
+    </>
+  );
+  const lastPanel = (
+    <>
       {lastMove && (
         <Panel>
           <div className="px-4 py-3">
@@ -136,7 +151,10 @@ export default function GameHUD({
           </div>
         </Panel>
       )}
-
+    </>
+  );
+  const historyPanel = (
+    <>
       {historyLength > 1 && (
         <Panel tourId="history">
           <div className="px-4 py-3 flex flex-col gap-3">
@@ -183,14 +201,16 @@ export default function GameHUD({
           </div>
         </Panel>
       )}
-
+    </>
+  );
+  const cyclePanel = (
       <Panel tourId="killcycle">
         <div className="px-4 py-3">
           <div className="text-xs text-zi-text3 mb-2">{t('hud.killCycle')}</div>
           <div className="flex items-center justify-between text-zi-text2" dir="ltr">
             {CYCLE.map((type, i) => (
               <span key={type} className="flex items-center">
-                <PieceGlyph type={type} size={20} title={t(`piece.${type}`)} cut="var(--zi-surface)" />
+                <PieceGlyph type={type} size={big ? 24 : 20} title={t(`piece.${type}`)} cut="var(--zi-surface)" />
                 {i < CYCLE.length - 1 && <ChevronRight size={12} strokeWidth={1.75} className="text-zi-text3 ms-1" aria-hidden />}
               </span>
             ))}
@@ -200,7 +220,8 @@ export default function GameHUD({
           </p>
         </div>
       </Panel>
-
+  );
+  const actions = (
       <div className={`grid gap-2 ${restartKind === 'none' ? 'grid-cols-1' : 'grid-cols-2'}`}>
         <ActionButton onClick={onMainMenu} icon={<Home size={16} strokeWidth={1.75} />}>
           {exitLabel ?? t('hud.mainMenu')}
@@ -214,6 +235,51 @@ export default function GameHUD({
           </ActionButton>
         )}
       </div>
+  );
+  // An empty right rail at the start of a turn would leave a hole beside
+  // the board, so it says what to do instead.
+  const pickHint = !selected && state.phase === 'playing' && !reviewing ? (
+    <Panel>
+      <div className="px-4 py-4 flex items-center gap-3 text-zi-text2">
+        <MousePointerClick size={18} strokeWidth={1.75} aria-hidden className="text-zi-text3 shrink-0" />
+        <span className="leading-5">{t('hud.pickPiece')}</span>
+      </div>
+    </Panel>
+  ) : null;
+
+  const cls = `zi-hud flex flex-col gap-3 w-full max-w-md mx-auto lg:mx-0 lg:max-w-none min-w-0 shrink-0 pb-safe text-zi-text ${big ? 'text-sm' : 'text-sm lg:text-[13px]'}`;
+
+  const railStyle = width ? { width, minWidth: width } : undefined;
+
+  if (part === 'match') {
+    return (
+      <aside className={`${cls} zi-rail`} style={railStyle}>
+        {turnPanel}
+        {cyclePanel}
+        {actions}
+      </aside>
+    );
+  }
+  if (part === 'play') {
+    return (
+      <aside className={`${cls} zi-rail`} style={railStyle}>
+        {selected ? selectedPanel : pickHint}
+        {lastPanel}
+        {historyPanel}
+      </aside>
+    );
+  }
+
+  // One column: the way out sits right under the players so it never
+  // falls below the fold on a laptop.
+  return (
+    <aside className={cls} style={railStyle}>
+      {turnPanel}
+      {actions}
+      {selectedPanel}
+      {lastPanel}
+      {historyPanel}
+      {cyclePanel}
     </aside>
   );
 }
@@ -261,8 +327,9 @@ function ActionButton({ onClick, icon, children }: { onClick: () => void; icon: 
 /** One side of the table: a lion token in the player's colour, their name,
  *  what is going on with them, their clock, and what they have left. */
 function PlayerRow({
-  player, name, active, thinking, total, byType, state,
+  player, name, active, thinking, total, byType, state, big = false,
 }: {
+  big?: boolean;
   player: Player;
   name: string;
   active: boolean;
@@ -286,20 +353,20 @@ function PlayerRow({
         <span aria-hidden className="absolute inset-y-2 start-0 w-0.5 rounded-full bg-zi-gold" />
       )}
       <div className="flex items-center gap-3 ps-1">
-        <PieceToken type="lion" size={28} fill={fill} ink={inkOn(fill)} />
+        <PieceToken type="lion" size={big ? 36 : 28} fill={fill} ink={inkOn(fill)} />
         <div className="min-w-0 flex-1">
-          <div className="font-medium truncate leading-5">{name}</div>
-          <div className={`text-xs leading-4 truncate ${active ? 'text-zi-gold' : 'text-zi-text3'}`}>{status}</div>
+          <div className={`font-medium truncate leading-5 ${big ? 'text-[15px]' : ''}`}>{name}</div>
+          <div className={`${big ? 'text-[13px] leading-5' : 'text-xs leading-4'} truncate ${active ? 'text-zi-gold' : 'text-zi-text3'}`}>{status}</div>
         </div>
-        {hasClock && <Clock player={player} state={state} />}
+        {hasClock && <Clock player={player} state={state} big={big} />}
       </div>
-      <div className="flex items-center gap-3 mt-2 ps-1 text-zi-text3" aria-label={format(t('hud.piecesLeft'), { n: total })}>
+      <div className={`flex items-center mt-2 ps-1 text-zi-text3 ${big ? 'justify-between pe-1' : 'gap-3'}`} aria-label={format(t('hud.piecesLeft'), { n: total })}>
         {CYCLE.map(type => {
           const n = byType[type] ?? 0;
           return (
             <span key={type} className="inline-flex items-center gap-1" style={{ opacity: n === 0 ? 0.35 : 1 }}>
-              <PieceGlyph type={type} size={14} cut={active ? 'var(--zi-raised)' : 'var(--zi-surface)'} title={t(`piece.${type}`)} />
-              <span className="font-mono text-[11px] tabular-nums text-zi-text2">{n}</span>
+              <PieceGlyph type={type} size={big ? 18 : 14} cut={active ? 'var(--zi-raised)' : 'var(--zi-surface)'} title={t(`piece.${type}`)} />
+              <span className={`font-mono ${big ? 'text-[13px]' : 'text-[11px]'} tabular-nums text-zi-text2`}>{n}</span>
             </span>
           );
         })}
@@ -310,7 +377,7 @@ function PlayerRow({
 
 /** A player's match clock. Only the running side ticks (a 250ms local
  *  redraw); state.clocks itself only changes when the turn flips. */
-function Clock({ player, state }: { player: Player; state: GameState }) {
+function Clock({ player, state, big = false }: { player: Player; state: GameState; big?: boolean }) {
   const [, setTick] = useState(0);
   const running = state.phase === 'playing' && state.currentPlayer === player;
 
@@ -328,7 +395,7 @@ function Clock({ player, state }: { player: Player; state: GameState }) {
 
   return (
     <span
-      className="font-mono text-base tabular-nums px-2 h-7 inline-flex items-center rounded-md transition-colors shrink-0"
+      className={`font-mono ${big ? 'text-xl h-9 px-3' : 'text-base h-7 px-2'} tabular-nums inline-flex items-center rounded-md transition-colors shrink-0`}
       style={{
         color: low ? 'var(--zi-negative)' : running ? 'var(--zi-text)' : 'var(--zi-text-3)',
         background: running ? 'var(--zi-bg)' : 'transparent',
@@ -340,8 +407,9 @@ function Clock({ player, state }: { player: Player; state: GameState }) {
 }
 
 function SelectedPanel({
-  state, selectedId, onRotateTo, onEndTurn, onSwitchToShieldedPiece, onSwitchToShieldingButterfly,
+  state, selectedId, onRotateTo, onEndTurn, onSwitchToShieldedPiece, onSwitchToShieldingButterfly, big = false,
 }: {
+  big?: boolean;
   state: GameState;
   selectedId: string;
   onRotateTo: (o: Orientation) => void;
@@ -377,14 +445,16 @@ function SelectedPanel({
   return (
     <section className="rounded-xl bg-zi-surface border border-zi-lineStrong zi-fade-in">
       <div className="flex items-center gap-3 px-4 pt-4">
-        <PieceToken type={piece.type} size={40} fill={fill} ink={inkOn(fill)} />
+        <PieceToken type={piece.type} size={big ? 52 : 40} fill={fill} ink={inkOn(fill)} />
         <div className="min-w-0">
-          <div className="text-[15px] font-medium leading-6 truncate">{t(`piece.${piece.type}`)}</div>
+          <div className={`${big ? 'text-lg' : 'text-[15px]'} font-medium leading-6 truncate`}>{t(`piece.${piece.type}`)}</div>
           <div className="font-mono text-xs text-zi-text3">
             {format(t('hud.position'), { n: piece.player, sq: squareLabel(piece.row, piece.col) })}
           </div>
         </div>
       </div>
+
+      <PieceRules type={piece.type} big={big} />
 
       {notes.length > 0 && (
         <ul className="flex flex-col gap-1 px-4 pt-3">
@@ -442,6 +512,34 @@ function SelectedPanel({
         )}
       </div>
     </section>
+  );
+}
+
+/** What the piece in hand does, and the two links of the life cycle it
+ *  sits between: what it takes and what takes it. */
+function PieceRules({ type, big }: { type: PieceType; big: boolean }) {
+  const { t } = useSettings();
+  const i = CYCLE.indexOf(type);
+  const isLion = type === 'lion';
+  // Each animal takes the next in the cycle; the lion takes anything and
+  // the elephant is the one that takes the lion.
+  const prey: PieceType[] = isLion ? CYCLE.filter(c => c !== 'lion') : [CYCLE[i + 1]];
+  const hunters: PieceType[] = isLion ? ['elephant'] : i === 0 ? ['lion'] : [CYCLE[i - 1], 'lion'];
+  const g = big ? 18 : 16;
+  const row = (label: string, list: PieceType[]) => (
+    <div className="flex items-center gap-2">
+      <span className="w-16 shrink-0 text-xs text-zi-text3">{label}</span>
+      <span className="flex items-center gap-2 text-zi-text2">
+        {list.map(p => <PieceGlyph key={p} type={p} size={g} title={t(`piece.${p}`)} cut="var(--zi-surface)" />)}
+      </span>
+    </div>
+  );
+  return (
+    <div className="px-4 pt-3 flex flex-col gap-2">
+      <p className={`${big ? 'text-[13px] leading-5' : 'text-xs leading-5'} text-zi-text2`}>{t(`desc.${type}`)}</p>
+      {row(t('hud.takes'), prey)}
+      {row(t('hud.takenBy'), hunters)}
+    </div>
   );
 }
 

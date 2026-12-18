@@ -11,6 +11,9 @@ export interface Locale {
 
 const en: Record<string, string> = {
   'hud.lastMove': 'Last move',
+  'hud.pickPiece': 'Pick one of your pieces to see where it can go',
+  'hud.takes': 'Takes',
+  'hud.takenBy': 'Taken by',
   'hud.toMove': 'To move',
   'hud.resign': 'Resign',
   'hud.lobby': 'Lobby',
@@ -105,10 +108,10 @@ const en: Record<string, string> = {
   // sitting down with someone rather than picking a slider value.
   'bot.butterflyDrift.name': 'Lolo',
   'bot.butterflyDrift.tagline': 'Flutters between moves. Friendly to new players.',
-  'bot.monkeyTrickster.name': 'Rafiki',
-  'bot.monkeyTrickster.tagline': 'Wise but mischievous. Punishes blunders.',
-  'bot.lionElder.name': 'Simba',
-  'bot.lionElder.tagline': 'Future king. Plans far ahead. Hard to break through.',
+  'bot.monkeyTrickster.name': 'Zizo',
+  'bot.monkeyTrickster.tagline': 'Quick and sly. Punishes blunders.',
+  'bot.lionElder.name': 'Sekhem',
+  'bot.lionElder.tagline': 'Old and patient. Plans far ahead. Hard to break through.',
 
   // Offline modal
   'offline.title': 'Play offline',
@@ -281,12 +284,12 @@ const en: Record<string, string> = {
   'piece.monkey': 'Monkey',
 
   // Piece descriptions
-  'desc.lion': 'Moves 1 step cardinal. Kills any piece. Wins by reaching the throne.',
-  'desc.elephant': 'Slides cardinal freely. 2 HP. Kills Lion. Cooldown after attack.',
-  'desc.monkey': 'Moves up to 4 steps any direction. Jumps over pieces and barriers. Kills Bat.',
-  'desc.bat': 'Slides diagonal. Paralyzes enemies by stacking on them. Kills Butterfly.',
-  'desc.butterfly': 'Slides diagonal. Shields allies by stacking on them. Kills Ant.',
-  'desc.ant': 'Occupies 3 squares. Moves up to 4 cardinal steps. Can rotate. Kills Elephant.',
+  'desc.lion': 'Moves one step up, down or sideways. Kills any piece. Wins by reaching the throne.',
+  'desc.elephant': 'Slides any distance in a straight line. Takes two hits. Kills the lion. Rests a turn after attacking.',
+  'desc.monkey': 'Moves up to 4 steps in any direction and jumps over pieces and barriers. Kills the bat.',
+  'desc.bat': 'Slides diagonally. Paralyses an enemy by landing on it. Kills the butterfly.',
+  'desc.butterfly': 'Slides diagonally. Shields an ally by landing on it. Kills the ant.',
+  'desc.ant': 'Covers three squares. Moves up to 4 steps in a straight line and can turn. Kills the elephant.',
 
   // Board legend
   'legend.throne': 'Throne (goal)',
@@ -336,8 +339,8 @@ const en: Record<string, string> = {
   'action.gameReady': 'Game ready — Player 1 starts',
   'action.player1Turn': "Player 1's turn",
   'action.butterflyShields': 'Butterfly shields the {name}',
-  'action.elephantDamaged': 'Elephant damaged. (Broken Heart — 1 HP left)',
-  'action.paralyzedElephantDamaged': 'Paralyzed Elephant damaged. (Broken Heart — 1 HP left)',
+  'action.elephantDamaged': 'Elephant hit. One more hit takes it',
+  'action.paralyzedElephantDamaged': 'Paralysed elephant hit. One more hit takes it',
   'action.batParalyzes': 'Bat paralyzes the {name}',
   'action.batKillsButterfly': 'Bat kills butterfly and paralyzes the {name}',
   'action.eliminated': '{target} eliminated by {attacker}',
@@ -540,6 +543,9 @@ const en: Record<string, string> = {
 
 const ar: Record<string, string> = {
   'hud.lastMove': 'آخر نقلة',
+  'hud.pickPiece': 'اختر إحدى قطعك لترى أين يمكنها التحرك',
+  'hud.takes': 'يقتل',
+  'hud.takenBy': 'يُقتل بـ',
   'hud.toMove': 'دوره الآن',
   'hud.resign': 'استسلام',
   'hud.lobby': 'الردهة',
@@ -629,10 +635,10 @@ const ar: Record<string, string> = {
 
   'bot.butterflyDrift.name': 'لولو',
   'bot.butterflyDrift.tagline': 'ترفرف بين النقلات. لطيفة مع المبتدئين.',
-  'bot.monkeyTrickster.name': 'رافيكي',
-  'bot.monkeyTrickster.tagline': 'حكيم لكنه مشاكس. يعاقب الأخطاء.',
-  'bot.lionElder.name': 'سيمبا',
-  'bot.lionElder.tagline': 'الملك القادم. يخطط بعيداً. صعب اختراقه.',
+  'bot.monkeyTrickster.name': 'زيزو',
+  'bot.monkeyTrickster.tagline': 'سريع وماكر. يعاقب الأخطاء.',
+  'bot.lionElder.name': 'سخم',
+  'bot.lionElder.tagline': 'عجوز وصبور. يخطط بعيداً. صعب اختراقه.',
 
   'offline.title': 'لعبة محلية',
   'offline.subtitle': 'اختر نمط اللعب، وبشكل اختياري الوقت.',
@@ -792,7 +798,7 @@ const ar: Record<string, string> = {
   'piece.monkey': 'القرد',
 
   'desc.lion': 'يتحرك خطوة واحدة في الاتجاهات الأربعة. يقتل أي قطعة. يفوز بالوصول إلى العرش.',
-  'desc.elephant': 'ينزلق في الاتجاهات الأربعة. نقطتا حياة. يقتل الأسد. يخضع لـ cooldown بعد الهجوم.',
+  'desc.elephant': 'ينزلق في الاتجاهات الأربعة. يتحمل ضربتين. يقتل الأسد. يرتاح دوراً بعد الهجوم.',
   'desc.monkey': 'يتحرك حتى 4 خطوات في أي اتجاه. يقفز فوق القطع والحواجز. يقتل الخفاش.',
   'desc.bat': 'ينزلق قطرياً. يشلّ الأعداء بالوقوف فوقهم. يقتل الفراشة.',
   'desc.butterfly': 'تنزلق قطرياً. تحمي الحلفاء بالوقوف فوقهم. تقتل النملة.',
@@ -842,8 +848,8 @@ const ar: Record<string, string> = {
   'action.gameReady': 'اللعبة جاهزة — اللاعب 1 يبدأ',
   'action.player1Turn': 'دور اللاعب 1',
   'action.butterflyShields': 'الفراشة تحمي {name}',
-  'action.elephantDamaged': 'إصابة الفيل. (قلب مكسور — نقطة حياة واحدة)',
-  'action.paralyzedElephantDamaged': 'إصابة الفيل المشلول. (قلب مكسور — نقطة حياة واحدة)',
+  'action.elephantDamaged': 'أُصيب الفيل. ضربة أخرى تقضي عليه',
+  'action.paralyzedElephantDamaged': 'أُصيب الفيل المشلول. ضربة أخرى تقضي عليه',
   'action.batParalyzes': 'الخفاش يشلّ {name}',
   'action.batKillsButterfly': 'الخفاش يقتل الفراشة ويشلّ {name}',
   'action.eliminated': 'تمّ القضاء على {target} بواسطة {attacker}',
