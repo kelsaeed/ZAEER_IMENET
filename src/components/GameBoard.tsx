@@ -250,8 +250,9 @@ export default function GameBoard({
     if (!target) return;
     try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ }
     // Picking up one of your pieces happens on press, so its moves light up
-    // while the finger is still down and the player can drag straight to a
-    // destination. Everything else commits on release.
+    // while the finger is still down. Placing it always takes a second tap:
+    // no drag-to-move, a finger that slips while lifting never plays a move.
+    // Everything else commits on release.
     let committedAt: string | null = null;
     if (target.intent === 'own') {
       commit(target);
@@ -274,6 +275,8 @@ export default function GameBoard({
       frame.current = 0;
       const p = pressRef.current;
       if (p && p.pointerId === pointerId) {
+        // A pick-up stays aimed at the piece: sliding off it does nothing.
+        if (p.committedAt) return;
         const target = locate(clientX, clientY, kind);
         if (keyOf(target) !== keyOf(p.target) && kind !== 'mouse') tick();
         const next = { ...p, clientX, clientY, target };
@@ -295,8 +298,8 @@ export default function GameBoard({
     if (cancelled) return;
     const target = locate(e.clientX, e.clientY, p.kind) ?? p.target;
     if (!target) return;
-    // Released where the piece was picked up: the pick-up was the action.
-    if (p.committedAt && keyOf(target) === p.committedAt) return;
+    // A press that picked up a piece was the whole action, wherever it lifts.
+    if (p.committedAt) return;
     commit(target);
     if (p.kind === 'mouse') setHover(target);
   }, [locate, commit, viewUp]);
