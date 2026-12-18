@@ -39,6 +39,8 @@ export interface OnlineGameView {
 
   // Actions
   clickCell: (row: number, col: number) => void;
+  /** Cancel the ant turn in progress (snap a move back, undo a turn). */
+  cancelAnt: () => void;
   rotateAntTo: (orientation: Orientation) => void;
   endTurn: () => void;
   switchToShieldedPiece: () => void;
@@ -539,6 +541,11 @@ export function useOnlineGame(gameId: string | null): OnlineGameView {
     });
   }, [state, isMyTurn, commit, updateLocal]);
 
+  /** Cancel the ant's turn in progress: the same as tapping away from it
+   *  (an off-board tap). A committed move is reverted through the server
+   *  (revertAnt); an uncommitted turn is undone locally. */
+  const cancelAnt = useCallback(() => clickCell(-1, -1), [clickCell]);
+
   const rotateAntTo = useCallback((orientation: Orientation) => {
     if (!state || !isMyTurn || !state.selectedPieceId) return;
     const piece = state.pieces.find(p => p.id === state.selectedPieceId);
@@ -705,6 +712,7 @@ export function useOnlineGame(gameId: string | null): OnlineGameView {
     isMyTurn,
     viewingHistoryIndex,
     clickCell,
+    cancelAnt,
     rotateAntTo,
     endTurn,
     switchToShieldedPiece,

@@ -9,6 +9,7 @@ import { useGameAudio } from '@/hooks/useGameAudio';
 import { useSettings } from '@/hooks/useSettings';
 import { AI_LEVEL_META } from '@/game/ai';
 import StartScreen from '@/components/StartScreen';
+import AntActionBar from '@/components/AntActionBar';
 import TopBar from '@/components/TopBar';
 import { Trophy } from 'lucide-react';
 import ReviewChip from '@/components/ReviewChip';
@@ -48,6 +49,7 @@ export default function Home() {
     switchToShieldedPiece,
     switchToShieldingButterfly,
     clickCell,
+    cancelAnt,
     historyBack,
     historyForward,
     historyToLive,
@@ -169,7 +171,7 @@ export default function Home() {
             cellSize={cellSize}
             onCellClick={clickCell}
             rotationHintAt={
-              state.canRotate && state.phase === 'playing' && !aiThinking && state.selectedPieceId
+              layoutMode !== 'stack' && state.canRotate && state.phase === 'playing' && !aiThinking && state.selectedPieceId
                 ? (() => {
                     const ant = state.pieces.find(
                       p => p.id === state.selectedPieceId && p.type === 'ant',
@@ -189,6 +191,10 @@ export default function Home() {
           <GameHUD part="all" width={layoutMode === 'side' ? railWidth : undefined} {...hudProps} />
         )}
       </div>
+
+      {layoutMode === 'stack' && !reviewing && !aiThinking && !(state.aiLevel && state.currentPlayer === 2) && (
+        <AntActionBar state={state} onRotateTo={rotateAntTo} onEndTurn={endTurn} onCancel={cancelAnt} />
+      )}
 
       {state.phase === 'won' && state.winner && !state.winScreenDismissed && (
         <WinScreen

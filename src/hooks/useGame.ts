@@ -278,6 +278,13 @@ export function useGame() {
     setState(prev => reduceCellClick(prev, row, col));
   }, []);
 
+  /** Cancel the ant's turn in progress: the same as tapping away from it
+   *  (an off-board tap): a move snaps back, a turn is undone, the ant is
+   *  put down. Refused after the ant attacked. */
+  const cancelAnt = useCallback(() => {
+    setState(prev => reduceCellClick(prev, -1, -1));
+  }, []);
+
   return {
     state,
     aiThinking,
@@ -289,6 +296,7 @@ export function useGame() {
     switchToShieldedPiece,
     switchToShieldingButterfly,
     clickCell,
+    cancelAnt,
     // History review
     historyBack,
     historyForward,

@@ -13,6 +13,7 @@ import { useGameAudio } from '@/hooks/useGameAudio';
 import { PlayerThemesProvider } from '@/hooks/usePlayerThemes';
 import SplitBackground from '@/components/SplitBackground';
 import TopBar from '@/components/TopBar';
+import AntActionBar from '@/components/AntActionBar';
 import ReviewChip from '@/components/ReviewChip';
 import { PieceToken } from '@/components/Pieces';
 import { inkOn } from '@/game/themes';
@@ -78,6 +79,7 @@ export default function OnlineGamePage() {
     viewingHistoryIndex,
     clickCell,
     rotateAntTo,
+    cancelAnt,
     endTurn,
     switchToShieldedPiece,
     switchToShieldingButterfly,
@@ -298,7 +300,7 @@ export default function OnlineGamePage() {
               flip={myPlayerNumber === 2}
               onCellClick={isSpectator ? () => {} : clickCell}
               rotationHintAt={
-                state.canRotate && state.phase === 'playing' && isMyTurn && state.selectedPieceId
+                layoutMode !== 'stack' && state.canRotate && state.phase === 'playing' && isMyTurn && state.selectedPieceId
                   ? (() => {
                       const ant = state.pieces.find(
                         p => p.id === state.selectedPieceId && p.type === 'ant',
@@ -319,6 +321,10 @@ export default function OnlineGamePage() {
           <GameHUD part="all" width={layoutMode === 'side' ? railWidth : undefined} {...hudProps} />
         )}
       </div>
+
+      {layoutMode === 'stack' && isMyTurn && !isSpectator && !reviewing && !won && (
+        <AntActionBar state={state} onRotateTo={rotateAntTo} onEndTurn={endTurn} onCancel={cancelAnt} />
+      )}
 
       {won && winner !== null && !winDismissed && (
         <RematchModal
