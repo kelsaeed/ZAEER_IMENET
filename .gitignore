@@ -39,7 +39,7 @@ yarn-error.log*
 *.swp
 *.swo
 
-# Claude Code workspace metadata (project-local, not for sharing)
+# Local tooling workspace (project-local, not for sharing)
 .claude/
 
 # OS
