@@ -9,6 +9,12 @@ import {
   upsertOverride, deleteOverride,
 } from '@/lib/supabase/locales';
 import { isTableMissing } from '@/lib/supabase/missingTable';
+import { BoardView, DEFAULT_BOARD_VIEW, clampView } from '@/game/boardView';
+
+/** How the animals are drawn. 'carved' is the current set, free-standing
+ *  silhouettes; 'classic' is the original set on hexagonal tokens. */
+export type PieceSkin = 'carved' | 'classic';
+export const PIECE_SKINS: PieceSkin[] = ['carved', 'classic'];
 
 // Personal preferences stay in localStorage (theme, language pick, custom
 // theme colours). Custom locales and translation overrides moved to the
@@ -26,8 +32,11 @@ const MUSIC_KEY = 'zaeer-imenet-music';
 const HAPTICS_KEY = 'zaeer-imenet-haptics';
 // Smart touch (snap a near-miss tap to the intended cell) defaults on.
 const SMART_TOUCH_KEY = 'zaeer-imenet-smart-touch';
-// Tabletop view: the board tilts back like a real table. Defaults on.
-const BOARD_TILT_KEY = 'zaeer-imenet-board-tilt';
+// The player's board camera (lean, zoom, pan). Flat and whole by default.
+// The old on-by-default tilt key is ignored on purpose: everyone starts
+// flat again and leans the board only if they want to.
+const BOARD_VIEW_KEY = 'zaeer-imenet-board-view';
+const PIECE_SKIN_KEY = 'zaeer-imenet-piece-skin';
 
 type Overrides = Record<string, Record<string, string>>; // localeId → key → value
 
@@ -80,8 +89,10 @@ interface SettingsValue {
   setHapticsEnabled: (next: boolean) => void;
   smartTouch: boolean;
   setSmartTouch: (next: boolean) => void;
-  boardTilt: boolean;
-  setBoardTilt: (next: boolean) => void;
+  boardView: BoardView;
+  setBoardView: (next: BoardView) => void;
+  pieceSkin: PieceSkin;
+  setPieceSkin: (next: PieceSkin) => void;
 }
 
 const Ctx = createContext<SettingsValue | null>(null);
@@ -124,7 +135,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [musicEnabled, setMusicEnabledState] = useState<boolean>(false);
   const [hapticsEnabled, setHapticsEnabledState] = useState<boolean>(true);
   const [smartTouch, setSmartTouchState] = useState<boolean>(true);
-  const [boardTilt, setBoardTiltState] = useState<boolean>(true);
+  const [boardView, setBoardViewState] = useState<BoardView>(DEFAULT_BOARD_VIEW);
+  const [pieceSkin, setPieceSkinState] = useState<PieceSkin>('carved');
   const [hydrated, setHydrated] = useState(false);
 
   // Hydrate personal prefs from localStorage on mount. The profile-side
@@ -146,8 +158,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     if (hapRaw !== null) setHapticsEnabledState(hapRaw !== '0');
     const stRaw = localStorage.getItem(SMART_TOUCH_KEY);
     if (stRaw !== null) setSmartTouchState(stRaw !== '0');
-    const btRaw = localStorage.getItem(BOARD_TILT_KEY);
-    if (btRaw !== null) setBoardTiltState(btRaw !== '0');
+    setBoardViewState(clampView(readJSON<Partial<BoardView> | null>(BOARD_VIEW_KEY, null)));
+    const skinRaw = localStorage.getItem(PIECE_SKIN_KEY);
+    if (skinRaw === 'classic' || skinRaw === 'carved') setPieceSkinState(skinRaw);
     setHydrated(true);
   }, []);
 
@@ -160,7 +173,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (hydrated) localStorage.setItem(MUSIC_KEY, musicEnabled ? '1' : '0'); }, [musicEnabled, hydrated]);
   useEffect(() => { if (hydrated) localStorage.setItem(HAPTICS_KEY, hapticsEnabled ? '1' : '0'); }, [hapticsEnabled, hydrated]);
   useEffect(() => { if (hydrated) localStorage.setItem(SMART_TOUCH_KEY, smartTouch ? '1' : '0'); }, [smartTouch, hydrated]);
-  useEffect(() => { if (hydrated) localStorage.setItem(BOARD_TILT_KEY, boardTilt ? '1' : '0'); }, [boardTilt, hydrated]);
+  useEffect(() => { if (hydrated) localStorage.setItem(BOARD_VIEW_KEY, JSON.stringify(boardView)); }, [boardView, hydrated]);
+  useEffect(() => { if (hydrated) localStorage.setItem(PIECE_SKIN_KEY, pieceSkin); }, [pieceSkin, hydrated]);
 
   // ── Hydrate shared content from the database ────────────────────────────
   // Custom locales and translation overrides are admin-edited and visible
@@ -417,7 +431,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const setMusicEnabled = useCallback((next: boolean) => setMusicEnabledState(next), []);
   const setHapticsEnabled = useCallback((next: boolean) => setHapticsEnabledState(next), []);
   const setSmartTouch = useCallback((next: boolean) => setSmartTouchState(next), []);
-  const setBoardTilt = useCallback((next: boolean) => setBoardTiltState(next), []);
+  const setBoardView = useCallback((next: BoardView) => setBoardViewState(clampView(next)), []);
+  const setPieceSkin = useCallback((next: PieceSkin) => setPieceSkinState(next), []);
 
   // Memoize the context value. Without this, every render of SettingsProvider
   // produces a fresh `value` object reference, which forces every consumer of
@@ -457,8 +472,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setHapticsEnabled,
       smartTouch,
       setSmartTouch,
-      boardTilt,
-      setBoardTilt,
+      boardView,
+      setBoardView,
+      pieceSkin,
+      setPieceSkin,
     }),
     [
       theme, themeId, themesList, activeThemeId, previewThemeId, setPreviewThemeId,
@@ -470,7 +487,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       musicEnabled, setMusicEnabled,
       hapticsEnabled, setHapticsEnabled,
       smartTouch, setSmartTouch,
-      boardTilt, setBoardTilt,
+      boardView, setBoardView,
+      pieceSkin, setPieceSkin,
     ],
   );
 

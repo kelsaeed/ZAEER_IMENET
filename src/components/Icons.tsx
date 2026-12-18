@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import type { AchievementIconKey } from '@/game/achievements';
 import type { RankTier } from '@/game/ranks';
-import { PieceGlyph } from './PieceArt';
+import { PieceGlyph } from './Pieces';
 
 type IconProps = { size?: number; className?: string };
 

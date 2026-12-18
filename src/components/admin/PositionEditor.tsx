@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { BOARD_SIZE, isThrone, isBarrier } from '@/game/constants';
 import type { PuzzleSnapshotV1 } from '@/game/puzzleTypes';
 import type { GamePiece, PieceType, Player, Orientation } from '@/game/types';
-import { PieceGlyph } from '@/components/PieceArt';
+import { PieceGlyph } from '@/components/Pieces';
 import { RotateCw, Eraser } from 'lucide-react';
 
 // Visual click-to-place editor for a PuzzleSnapshot. Replaces the

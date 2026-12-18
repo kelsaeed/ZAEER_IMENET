@@ -55,7 +55,7 @@ export default function Home() {
     dismissWinScreen,
     showWinScreen,
   } = useGame();
-  const { isRTL, t, boardTilt } = useSettings();
+  const { isRTL, t } = useSettings();
 
   // Sound + haptics. Offline play has the human as player 1, so we
   // pass viewerPlayer=1; pass-and-play with two humans on the same
@@ -69,7 +69,7 @@ export default function Home() {
 
   // Board size and rail layout from the window. The board takes all the
   // height it can; spare width goes to the rails either side.
-  const { mode: layoutMode, cellSize, railWidth } = useGameLayout({ tilt: boardTilt });
+  const { mode: layoutMode, cellSize, railWidth } = useGameLayout({ tilt: false });
 
   // Tutorial CTA: when the tutorial's "Play vs Easy AI" button routes
   // back to /?ai=easy, auto-launch a fresh untimed easy-AI game so the

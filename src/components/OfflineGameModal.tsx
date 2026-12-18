@@ -6,7 +6,7 @@ import { AI_LEVEL_META } from '@/game/ai';
 import type { AiLevel, TimeControl } from '@/game/types';
 import TimerSettings from './TimerSettings';
 import { ChevronRight, Users, X } from 'lucide-react';
-import { PieceGlyph } from './PieceArt';
+import { PieceGlyph } from './Pieces';
 
 interface Props {
   open: boolean;

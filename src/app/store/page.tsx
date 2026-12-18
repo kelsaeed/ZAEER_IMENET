@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSettings } from '@/hooks/useSettings';
 import { useUser } from '@/hooks/useUser';
 import TopBar from '@/components/TopBar';
-import { PieceToken } from '@/components/PieceArt';
+import { PieceToken } from '@/components/Pieces';
 import { inkOn } from '@/game/themes';
 import { ShieldCheck, Ticket, Eye, X, Check, Gift, Percent, Sparkles, Lock } from 'lucide-react';
 import {

@@ -6,7 +6,7 @@ import { simulatePuzzleMove } from '@/game/puzzleValidator';
 import { getValidMoves } from '@/game/logic';
 import { chooseAiMove } from '@/game/ai';
 import type { GameState, GamePiece, Orientation, Player } from '@/game/types';
-import { PieceGlyph } from '@/components/PieceArt';
+import { PieceGlyph } from '@/components/Pieces';
 
 // Defender plays the strongest local AI ('lion' = hard, depth-5
 // iterative deepening, ~1.8s budget). The puzzle's correctness on

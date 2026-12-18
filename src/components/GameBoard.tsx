@@ -7,7 +7,12 @@ import BoardDecor from './BoardDecor';
 import RotationHint from './RotationHint';
 import { BOARD_SIZE, colLabel, rowLabel, squareLabel } from '@/game/constants';
 import { cellKey, buildCellPieceMap, buildValidMoveSet, pickMainPiece, NO_PIECES } from '@/game/boardLayout';
-import { buildIntentMap, pickTarget, unprojectTilt, type PointerKind, type TargetCell, type Tilt } from '@/game/targeting';
+import { buildIntentMap, pickTarget, type PointerKind, type TargetCell } from '@/game/targeting';
+import {
+  DEFAULT_BOARD_VIEW, TILT_MAX, ZOOM_MAX, ZOOM_MIN, clampView, isDefaultView, unprojectView, viewTransform, zoomAt,
+  type BoardView,
+} from '@/game/boardView';
+import { Check, Move3d, Rotate3d, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { PERF_ENABLED, readCellRenderCount } from './boardRenderCount';
 import { useSettings } from '@/hooks/useSettings';
 
@@ -69,7 +74,7 @@ export default function GameBoard({
   actingPlayer, interactive = true,
 }: Props) {
   const { pieces, selectedPieceId, validMoves, bounceEffect } = state;
-  const { theme, hapticsEnabled, smartTouch, boardTilt } = useSettings();
+  const { theme, hapticsEnabled, smartTouch, boardView, setBoardView } = useSettings();
 
   const order = flip ? REV_INDEXES : CELL_INDEXES;
   const dispIndex = (i: number) => (flip ? BOARD_SIZE - 1 - i : i);
@@ -80,24 +85,21 @@ export default function GameBoard({
   // Labels on all four sides when there is room, like a real board;
   // phones keep the left and bottom ones only.
   const allSides = cellSize >= 30;
-  // Tabletop lean. Skipped on tiny cells, where every pixel of the far
-  // rows matters more than the look.
-  const tilt: Tilt | null = boardTilt && interactive && cellSize >= 28
-    ? { angle: 20, perspective: framePx * 2.4, scale: 0.93 }
-    : null;
-  // The leaning frame takes less height than the flat one: measure how far
-  // its near and far edges reach from the centre, and size the layout box
-  // to that so no empty band is left above and below the board.
-  const box = useMemo(() => {
-    if (!tilt) return { height: framePx, centerY: framePx / 2 };
-    const a = (tilt.angle * Math.PI) / 180;
-    const h = (framePx / 2) * tilt.scale;
-    const p = tilt.perspective;
-    const up = (h * Math.cos(a) * p) / (p + h * Math.sin(a));
-    const down = (h * Math.cos(a) * p) / (p - h * Math.sin(a));
-    const pad = 4;
-    return { height: Math.ceil(up + down + pad * 2), centerY: pad + up };
-  }, [tilt?.angle, tilt?.perspective, tilt?.scale, framePx]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The player's own camera: lean, zoom and pan, saved with their
+  // settings. Read-only boards (previews, tours) always show it flat.
+  // While a gesture runs the view lives here and is saved once it settles,
+  // so the 256 cells reading settings don't re-render every frame.
+  const [liveView, setLiveView] = useState<BoardView>(boardView);
+  useEffect(() => { setLiveView(boardView); }, [boardView]);
+  const view = interactive ? liveView : DEFAULT_BOARD_VIEW;
+  const [viewMode, setViewMode] = useState(false);
+  useEffect(() => {
+    if (!interactive) return;
+    const id = window.setTimeout(() => {
+      if (JSON.stringify(liveView) !== JSON.stringify(boardView)) setBoardView(liveView);
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [liveView, boardView, setBoardView, interactive]);
 
   const cellPieceMap = useMemo(() => buildCellPieceMap(pieces), [pieces]);
   const validMoveSet = useMemo(() => buildValidMoveSet(validMoves), [validMoves]);
@@ -111,11 +113,10 @@ export default function GameBoard({
 
   // Latest values for the pointer handlers, so they keep a stable identity
   // and always see the state after a pick-up re-render.
-  const live = useRef({ intents, onCellClick, flip, cellSize, smartTouch, hapticsEnabled, tilt, framePx, rim, centerY: box.centerY });
-  live.current = { intents, onCellClick, flip, cellSize, smartTouch, hapticsEnabled, tilt, framePx, rim, centerY: box.centerY };
+  const live = useRef({ intents, onCellClick, flip, cellSize, smartTouch, hapticsEnabled, view, framePx, rim });
+  live.current = { intents, onCellClick, flip, cellSize, smartTouch, hapticsEnabled, view, framePx, rim };
 
-  // The wrapper is never transformed. With the lean on it is shorter than
-  // the frame, which sits centred on box.centerY inside it.
+  // The wrapper is never transformed; the frame inside it carries the view.
   const wrapRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<Press | null>(null);
   const [press, setPress] = useState<Press | null>(null);
@@ -124,11 +125,13 @@ export default function GameBoard({
   const locate = useCallback((clientX: number, clientY: number, kind: PointerKind): TargetCell | null => {
     const el = wrapRef.current;
     if (!el) return null;
-    const { intents: map, flip: fl, cellSize: cs, smartTouch: smart, tilt: tl, framePx: fp, rim: rm, centerY: cy } = live.current;
+    const { intents: map, flip: fl, cellSize: cs, smartTouch: smart, view: v, framePx: fp, rim: rm } = live.current;
     const rect = el.getBoundingClientRect();
-    let px = clientX - (rect.left + rect.width / 2);
-    let py = clientY - (rect.top + cy);
-    if (tl) ({ x: px, y: py } = unprojectTilt(px, py, tl));
+    const { x: px, y: py } = unprojectView(
+      clientX - (rect.left + rect.width / 2),
+      clientY - (rect.top + rect.height / 2),
+      v, fp,
+    );
     const inset = FRAME_BORDER + rm;
     const x = (px + fp / 2 - inset) / cs;
     const y = (py + fp / 2 - inset) / cs;
@@ -153,8 +156,94 @@ export default function GameBoard({
 
   const keyOf = (t: TargetCell | null) => (t ? `${t.row},${t.col}` : '');
 
+  // ── View mode gestures ────────────────────────────────────────────────
+  // One finger or the mouse drags the board around, two fingers pinch to
+  // zoom, the wheel zooms at the cursor, and a right- or shift-drag leans
+  // it. Taps do nothing to the game while view mode is on.
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const viewModeRef = useRef(viewMode);
+  viewModeRef.current = viewMode;
+  const pts = useRef(new Map<number, { x: number; y: number }>());
+  const tiltDrag = useRef(false);
+  const viewFrame = useRef(0);
+  const pushView = useCallback((next: BoardView) => {
+    viewRef.current = clampView(next);
+    if (viewFrame.current) return;
+    viewFrame.current = requestAnimationFrame(() => {
+      viewFrame.current = 0;
+      setLiveView(viewRef.current);
+    });
+  }, []);
+
+  const centreOf = useCallback((clientX: number, clientY: number) => {
+    const rect = wrapRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 0, y: 0 };
+    return { x: clientX - (rect.left + rect.width / 2), y: clientY - (rect.top + rect.height / 2) };
+  }, []);
+
+  const viewDown = useCallback((e: React.PointerEvent) => {
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    tiltDrag.current = e.pointerType === 'mouse' && (e.button === 2 || e.shiftKey);
+  }, []);
+
+  const viewMove = useCallback((e: React.PointerEvent) => {
+    const prev = pts.current.get(e.pointerId);
+    if (!prev) return;
+    const fp = live.current.framePx;
+    const v = viewRef.current;
+    let other: { x: number; y: number } | undefined;
+    pts.current.forEach((p, id) => { if (id !== e.pointerId) other = p; });
+    if (other) {
+      // Pinch: zoom by the change in finger spread around their midpoint,
+      // and follow the midpoint as it moves.
+      const mx0 = (other.x + prev.x) / 2;
+      const my0 = (other.y + prev.y) / 2;
+      const mx1 = (other.x + e.clientX) / 2;
+      const my1 = (other.y + e.clientY) / 2;
+      const d0 = Math.hypot(other.x - prev.x, other.y - prev.y);
+      const d1 = Math.hypot(other.x - e.clientX, other.y - e.clientY);
+      const c = centreOf(mx1, my1);
+      const zoomed = d0 > 4 ? zoomAt(v, d1 / d0, c.x, c.y, fp) : v;
+      pushView({ ...zoomed, panX: zoomed.panX + (mx1 - mx0) / fp, panY: zoomed.panY + (my1 - my0) / fp });
+    } else if (tiltDrag.current) {
+      pushView({ ...v, tilt: v.tilt - (e.clientY - prev.y) * 0.25 });
+    } else {
+      pushView({ ...v, panX: v.panX + (e.clientX - prev.x) / fp, panY: v.panY + (e.clientY - prev.y) / fp });
+    }
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }, [centreOf, pushView]);
+
+  const viewUp = useCallback((e: React.PointerEvent) => {
+    pts.current.delete(e.pointerId);
+    if (pts.current.size === 0) tiltDrag.current = false;
+  }, []);
+
+  // Wheel / trackpad pinch. A native listener, since React's is passive and
+  // can't stop the page from scrolling. Outside view mode only a pinch
+  // (ctrl + wheel) zooms, so plain scrolling still moves the page.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || !interactive) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!viewMode && !e.ctrlKey) return;
+      e.preventDefault();
+      const c = centreOf(e.clientX, e.clientY);
+      const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
+      pushView(zoomAt(viewRef.current, factor, c.x, c.y, live.current.framePx));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [viewMode, interactive, pushView, centreOf]);
+
+  useEffect(() => () => { if (viewFrame.current) cancelAnimationFrame(viewFrame.current); }, []);
+  // Leaving view mode drops any half-finished gesture.
+  useEffect(() => { if (!viewMode) { pts.current.clear(); tiltDrag.current = false; } }, [viewMode]);
+
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     if (!interactive) return;
+    if (viewModeRef.current) { viewDown(e); return; }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const kind = (e.pointerType || 'mouse') as PointerKind;
     const target = locate(e.clientX, e.clientY, kind);
@@ -172,11 +261,12 @@ export default function GameBoard({
     pressRef.current = next;
     setPress(next);
     setHover(null);
-  }, [interactive, locate, commit]);
+  }, [interactive, locate, commit, viewDown]);
 
   const frame = useRef(0);
   const onPointerMove = useCallback((e: React.PointerEvent) => {
     if (!interactive) return;
+    if (viewModeRef.current) { viewMove(e); return; }
     const kind = (e.pointerType || 'mouse') as PointerKind;
     const { clientX, clientY, pointerId } = e;
     if (frame.current) return;
@@ -194,9 +284,10 @@ export default function GameBoard({
         setHover(prev => (keyOf(prev) === keyOf(target) ? prev : target));
       }
     });
-  }, [interactive, locate, tick]);
+  }, [interactive, locate, tick, viewMove]);
 
   const endPress = useCallback((e: React.PointerEvent, cancelled: boolean) => {
+    if (viewModeRef.current) { viewUp(e); return; }
     const p = pressRef.current;
     if (!p || p.pointerId !== e.pointerId) return;
     pressRef.current = null;
@@ -208,7 +299,7 @@ export default function GameBoard({
     if (p.committedAt && keyOf(target) === p.committedAt) return;
     commit(target);
     if (p.kind === 'mouse') setHover(target);
-  }, [locate, commit]);
+  }, [locate, commit, viewUp]);
 
   useEffect(() => () => { if (frame.current) cancelAnimationFrame(frame.current); }, []);
 
@@ -226,7 +317,7 @@ export default function GameBoard({
   });
 
   const aim = press?.target ?? hover;
-  const aimRing = aim && interactive ? (
+  const aimRing = aim && interactive && !viewMode ? (
     <div
       aria-hidden
       className="absolute pointer-events-none"
@@ -279,17 +370,31 @@ export default function GameBoard({
   return (
     // The board is a coordinate grid (A..P / 16..1) and never mirrors in
     // RTL; only the page around it follows the locale direction.
-    <div dir="ltr" ref={wrapRef} style={{ width: framePx, height: box.height, position: 'relative', flexShrink: 0 }}>
+    <div
+      dir="ltr"
+      ref={wrapRef}
+      style={{
+        width: framePx,
+        height: framePx,
+        position: 'relative',
+        flexShrink: 0,
+        // Zoomed in, the board is cropped to its own box so it never
+        // spills over the panels around it.
+        overflow: view.zoom > 1 ? 'hidden' : undefined,
+        borderRadius: view.zoom > 1 ? Math.max(10, Math.round(rim * 0.8)) : undefined,
+      }}
+    >
       <div
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={e => endPress(e, false)}
         onPointerCancel={e => endPress(e, true)}
         onPointerLeave={() => { if (!pressRef.current) setHover(null); }}
+        onContextMenu={viewMode ? e => e.preventDefault() : undefined}
         style={{
           position: 'absolute',
           left: 0,
-          top: box.centerY - framePx / 2,
+          top: 0,
           width: framePx,
           height: framePx,
           borderRadius: Math.max(10, Math.round(rim * 0.8)),
@@ -299,16 +404,16 @@ export default function GameBoard({
           boxShadow: [
             'inset 0 1px 0 rgba(255,240,215,0.08)',
             'inset 0 -2px 0 rgba(0,0,0,0.35)',
-            tilt ? '0 40px 60px -20px rgba(0,0,0,0.7)' : '0 18px 44px rgba(0,0,0,0.55)',
+            view.tilt > 0 ? '0 40px 60px -20px rgba(0,0,0,0.7)' : '0 18px 44px rgba(0,0,0,0.55)',
           ].join(', '),
-          transform: tilt ? `perspective(${tilt.perspective}px) rotateX(${tilt.angle}deg) scale(${tilt.scale})` : undefined,
+          transform: viewTransform(view, framePx),
           transformOrigin: '50% 50%',
           // The board owns all touch gestures: no scroll or zoom while a
           // finger is on it. The page around it still scrolls normally.
           touchAction: 'none',
           WebkitUserSelect: 'none',
           userSelect: 'none',
-          cursor: interactive ? 'pointer' : 'default',
+          cursor: !interactive ? 'default' : viewMode ? 'grab' : 'pointer',
         }}
       >
         {colLabels('bottom')}
@@ -444,6 +549,24 @@ export default function GameBoard({
         </div>
       </div>
 
+      {interactive && (
+        <ViewControls
+          view={view}
+          viewMode={viewMode}
+          rim={rim}
+          framePx={framePx}
+          onToggle={() => setViewMode(m => !m)}
+          onChange={next => { viewRef.current = clampView(next); setLiveView(viewRef.current); }}
+        />
+      )}
+      {viewMode && (
+        <div
+          aria-hidden
+          className="absolute inset-0 pointer-events-none"
+          style={{ borderRadius: Math.max(10, Math.round(rim * 0.8)), boxShadow: 'inset 0 0 0 2px var(--zi-gold)', zIndex: 55 }}
+        />
+      )}
+
       {press && press.kind !== 'mouse' && press.target && (
         <Loupe
           press={press}
@@ -453,6 +576,110 @@ export default function GameBoard({
           validMoveSet={validMoveSet}
           selectedPieceId={selectedPieceId}
         />
+      )}
+    </div>
+  );
+}
+
+// ─── View controls ──────────────────────────────────────────────────────────
+// A small button on the board's top-right corner opens view mode: drag to
+// move the board, pinch or scroll to zoom, a slider (or right-drag) to
+// lean it back. The view is the player's own and is kept between games.
+
+function ViewControls({
+  view, viewMode, rim, framePx, onToggle, onChange,
+}: {
+  view: BoardView;
+  viewMode: boolean;
+  rim: number;
+  framePx: number;
+  onToggle: () => void;
+  onChange: (next: BoardView) => void;
+}) {
+  const { t } = useSettings();
+  const size = Math.max(26, Math.min(34, rim + 8));
+  const btn = 'zi-focus inline-flex items-center justify-center rounded-md text-zi-text hover:bg-zi-raised2 disabled:opacity-40 disabled:hover:bg-transparent';
+  const zoomBy = (f: number) => onChange(zoomAt(view, f, 0, 0, framePx));
+  const changed = !isDefaultView(view);
+
+  if (!viewMode) {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={t('board.view.adjust')}
+        title={t('board.view.adjust')}
+        className="zi-focus absolute flex items-center justify-center rounded-full bg-zi-surface text-zi-text2 hover:text-zi-text"
+        style={{
+          top: Math.round((rim - size) / 2) + FRAME_BORDER,
+          right: Math.round((rim - size) / 2) + FRAME_BORDER,
+          width: size,
+          height: size,
+          zIndex: 60,
+          border: '1px solid var(--zi-line-strong)',
+          boxShadow: '0 2px 6px rgba(0,0,0,0.5)',
+        }}
+      >
+        <Move3d size={Math.round(size * 0.52)} strokeWidth={1.9} aria-hidden />
+        {changed && (
+          <span aria-hidden className="absolute rounded-full bg-zi-gold" style={{ width: 6, height: 6, top: 2, right: 2 }} />
+        )}
+      </button>
+    );
+  }
+
+  // Phones get one tight row with no hint; the toolbar sits on the near
+  // edge, where thumbs reach and the player's own pieces are.
+  const compact = framePx < 520;
+  return (
+    <div
+      role="toolbar"
+      aria-label={t('board.view.adjust')}
+      className="absolute flex flex-col-reverse items-center gap-1 pointer-events-none"
+      style={{ bottom: 8, left: 6, right: 6, zIndex: 60 }}
+    >
+      <div
+        className="pointer-events-auto flex items-center gap-0.5 rounded-xl bg-zi-surface p-1"
+        style={{ border: '1px solid var(--zi-line-strong)', boxShadow: '0 8px 24px rgba(0,0,0,0.55)' }}
+      >
+        <button type="button" className={`${btn} w-9 h-9`} onClick={() => zoomBy(1 / 1.25)} disabled={view.zoom <= ZOOM_MIN} aria-label={t('board.view.zoomOut')} title={t('board.view.zoomOut')}>
+          <ZoomOut size={18} strokeWidth={1.9} aria-hidden />
+        </button>
+        {!compact && <span className="font-mono text-xs text-zi-text2 w-10 text-center tabular-nums">{Math.round(view.zoom * 100)}%</span>}
+        <button type="button" className={`${btn} w-9 h-9`} onClick={() => zoomBy(1.25)} disabled={view.zoom >= ZOOM_MAX} aria-label={t('board.view.zoomIn')} title={t('board.view.zoomIn')}>
+          <ZoomIn size={18} strokeWidth={1.9} aria-hidden />
+        </button>
+        <span aria-hidden className="h-5 w-px bg-zi-lineStrong mx-1" />
+        <label className="flex items-center gap-1.5 px-1 text-zi-text2" title={t('board.view.tilt')}>
+          <Rotate3d size={17} strokeWidth={1.9} aria-hidden />
+          <span className="sr-only">{t('board.view.tilt')}</span>
+          <input
+            type="range"
+            min={0}
+            max={TILT_MAX}
+            step={1}
+            value={Math.round(view.tilt)}
+            onChange={e => onChange({ ...view, tilt: Number(e.target.value) })}
+            className={`${compact ? 'w-16' : 'w-24'} accent-[var(--zi-gold)]`}
+          />
+        </label>
+        <span aria-hidden className="h-5 w-px bg-zi-lineStrong mx-1" />
+        <button type="button" className={`${btn} w-9 h-9`} onClick={() => onChange(DEFAULT_BOARD_VIEW)} disabled={!changed} aria-label={t('board.view.reset')} title={t('board.view.reset')}>
+          <RotateCcw size={17} strokeWidth={1.9} aria-hidden />
+        </button>
+        <button
+          type="button"
+          onClick={onToggle}
+          className="zi-focus inline-flex items-center gap-1.5 h-9 px-3 ms-1 rounded-md bg-zi-bone text-zi-ink text-sm font-medium"
+        >
+          <Check size={16} strokeWidth={2.2} aria-hidden />
+          {t('board.view.done')}
+        </button>
+      </div>
+      {!compact && (
+        <span className="rounded-md px-2 py-0.5 text-[11px] text-zi-text2 text-center" style={{ background: 'rgba(20,19,17,0.85)' }}>
+          {t('board.view.hint')}
+        </span>
       )}
     </div>
   );

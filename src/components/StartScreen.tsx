@@ -14,7 +14,7 @@ import type { AiLevel, PieceType, TimeControl } from '@/game/types';
 import TopBar from './TopBar';
 import OfflineGameModal from './OfflineGameModal';
 import StoryModal from './StoryModal';
-import { PieceToken } from './PieceArt';
+import { PieceToken } from './Pieces';
 import { CHROME, inkOn } from '@/game/themes';
 
 const GameBoard = dynamic(() => import('./GameBoard'), { ssr: false });

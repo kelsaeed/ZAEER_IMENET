@@ -1,6 +1,6 @@
 'use client';
 import { CHROME, inkOn } from '@/game/themes';
-import { PieceToken } from './PieceArt';
+import { PieceToken } from './Pieces';
 
 /** "Who beats who" — the kill cycle, drawn as a fixed diagram that
  *  holds still. No clicking, no hover, no two-colour

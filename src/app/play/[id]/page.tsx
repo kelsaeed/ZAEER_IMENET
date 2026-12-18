@@ -1,5 +1,4 @@
 'use client';
-import { TILT_HEIGHT } from '@/game/constants';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useGameLayout } from '@/hooks/useGameLayout';
@@ -15,7 +14,7 @@ import { PlayerThemesProvider } from '@/hooks/usePlayerThemes';
 import SplitBackground from '@/components/SplitBackground';
 import TopBar from '@/components/TopBar';
 import ReviewChip from '@/components/ReviewChip';
-import { PieceToken } from '@/components/PieceArt';
+import { PieceToken } from '@/components/Pieces';
 import { inkOn } from '@/game/themes';
 import { usePlayerThemes } from '@/hooks/usePlayerThemes';
 import {
@@ -54,10 +53,10 @@ export default function OnlineGamePage() {
   const params = useParams<{ id: string }>();
   const gameId = params?.id ?? null;
   const { user, profile, loading: userLoading } = useUser();
-  const { themeId, isRTL, t, boardTilt } = useSettings();
+  const { themeId, isRTL, t } = useSettings();
   // Board size and rail layout, shared with the offline match. Phones keep
   // extra room under the board for the chat button.
-  const { mode: layoutMode, cellSize, railWidth } = useGameLayout({ tilt: boardTilt, extraY: 0 });
+  const { mode: layoutMode, cellSize, railWidth } = useGameLayout({ tilt: false, extraY: 0 });
   const [winDismissed, setWinDismissed] = useState(false);
   // Achievements freshly unlocked this session (online win) — drives the toast.
   const [newAchievements, setNewAchievements] = useState<string[]>([]);
@@ -288,7 +287,7 @@ export default function OnlineGamePage() {
             className="flex flex-col items-center"
             style={{
               minWidth: Math.round(cellSize * 16.9),
-              minHeight: Math.round(cellSize * 16.9 * (boardTilt && layoutMode !== 'stack' ? TILT_HEIGHT : 1)),
+              minHeight: Math.round(cellSize * 16.9),
             }}
           >
             <GameBoard

@@ -4,6 +4,7 @@ import './globals.css';
 import { SettingsProvider } from '@/hooks/useSettings';
 import { UserProvider } from '@/hooks/useUser';
 import ThemeProfileSync from '@/components/ThemeProfileSync';
+import PrefsAccountSync from '@/components/PrefsAccountSync';
 import ThemeDecor from '@/components/ThemeDecor';
 import PreviewBanner from '@/components/PreviewBanner';
 import PerfOverlay from '@/components/PerfOverlay';
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SettingsProvider>
           <UserProvider>
             <ThemeProfileSync />
+            <PrefsAccountSync />
             {children}
             <ThemeDecor />
             <PreviewBanner />

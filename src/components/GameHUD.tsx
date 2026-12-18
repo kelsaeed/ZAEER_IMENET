@@ -11,7 +11,7 @@ import { usePlayerThemes } from '@/hooks/usePlayerThemes';
 import { inkOn } from '@/game/themes';
 import { format } from '@/game/locales';
 import { formatClockMmSs } from '@/game/timeControl';
-import { PieceGlyph, PieceToken } from './PieceArt';
+import { PieceGlyph, PieceToken } from './Pieces';
 
 // The in-game sidebar. One column of quiet stone panels: who is to move
 // (with clocks and what each side has left), the piece in hand and what it

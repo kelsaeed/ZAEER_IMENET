@@ -3,13 +3,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useMemo, useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Check, Lock, Plus, RotateCcw, Store, X } from 'lucide-react';
-import { useSettings } from '@/hooks/useSettings';
+import { useSettings, PIECE_SKINS, type PieceSkin } from '@/hooks/useSettings';
+import { DEFAULT_BOARD_VIEW, isDefaultView } from '@/game/boardView';
+import { CHROME } from '@/game/themes';
 import { useUser } from '@/hooks/useUser';
 import { builtInLocale } from '@/game/locales';
 import { inkOn } from '@/game/themes';
 import type { Theme } from '@/game/themes';
 import Switch from './Switch';
-import { PieceToken } from './PieceArt';
+import { PieceToken } from './Pieces';
+import { PieceToken as PieceTokenArt } from './PieceArt';
 
 interface Props {
   onClose: () => void;
@@ -30,7 +33,9 @@ export default function SettingsPanel({ onClose }: Props) {
     musicEnabled, setMusicEnabled,
     hapticsEnabled, setHapticsEnabled,
     smartTouch, setSmartTouch,
-    boardTilt, setBoardTilt,
+    boardView, setBoardView,
+    pieceSkin, setPieceSkin,
+    theme,
   } = useSettings();
   // Adding languages and editing translations write shared content to
   // Supabase, so only admins see those. Signed-out players skip the theme
@@ -136,6 +141,22 @@ export default function SettingsPanel({ onClose }: Props) {
           <div className="flex-1 overflow-y-auto p-5">
             {tab === 'theme' && (
               <div className="flex flex-col gap-5">
+                <Group title={t('settings.pieceGroup')}>
+                  <div role="radiogroup" aria-label={t('settings.pieceGroup')} className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2">
+                    {PIECE_SKINS.map(skin => (
+                      <SkinCard
+                        key={skin}
+                        skin={skin}
+                        name={t(`settings.skin.${skin}`)}
+                        hint={t(`settings.skin.${skin}Hint`)}
+                        active={pieceSkin === skin}
+                        p1={theme.p1Color}
+                        p2={theme.p2Color}
+                        onPick={() => setPieceSkin(skin)}
+                      />
+                    ))}
+                  </div>
+                </Group>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {themes.map(th => {
                     const locked = gateThemes && !ownedThemeIds.has(th.id);
@@ -226,7 +247,21 @@ export default function SettingsPanel({ onClose }: Props) {
               <div className="flex flex-col gap-5">
                 <Group title={t('settings.boardGroup')}>
                   <ToggleRow label={t('settings.smartTouch')} hint={t('settings.smartTouchHint')} checked={smartTouch} onChange={setSmartTouch} />
-                  <ToggleRow label={t('settings.boardTilt')} hint={t('settings.boardTiltHint')} checked={boardTilt} onChange={setBoardTilt} />
+                  <div className="flex items-center gap-4 px-4 py-3">
+                    <span className="flex-1 min-w-0">
+                      <span className="text-sm text-zi-text block">{t('settings.boardView')}</span>
+                      <span className="text-xs leading-5 text-zi-text3 block mt-0.5">{t('settings.boardViewHint')}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setBoardView(DEFAULT_BOARD_VIEW)}
+                      disabled={isDefaultView(boardView)}
+                      className="zi-focus inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-zi-raised text-sm text-zi-text border border-zi-line disabled:opacity-40"
+                    >
+                      <RotateCcw size={14} strokeWidth={1.9} aria-hidden />
+                      {t('settings.boardViewReset')}
+                    </button>
+                  </div>
                 </Group>
                 <Group title={t('settings.audio')}>
                   <ToggleRow label={t('settings.soundEffects')} checked={soundEnabled} onChange={setSoundEnabled} />
@@ -406,6 +441,39 @@ function ThemeCard({
         ? <Lock size={14} strokeWidth={1.75} className="text-zi-text3 shrink-0" aria-label="Locked" />
         : active && <Check size={16} strokeWidth={1.75} className="text-zi-gold shrink-0" />}
     </span>
+  );
+}
+
+/** A piece style, shown as three of its animals in both players' colours. */
+function SkinCard({
+  skin, name, hint, active, p1, p2, onPick,
+}: { skin: PieceSkin; name: string; hint: string; active: boolean; p1: string; p2: string; onPick: () => void }) {
+  const sample = [
+    { type: 'lion' as const, fill: p1 },
+    { type: 'elephant' as const, fill: p2 },
+    { type: 'butterfly' as const, fill: p1 },
+  ];
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onPick}
+      className={`zi-focus flex flex-col gap-2 p-3 rounded-xl border text-start transition-colors ${
+        active ? 'bg-zi-raised border-zi-gold' : 'bg-zi-surface border-zi-line hover:bg-zi-raised'
+      }`}
+    >
+      <span className="flex items-center justify-center gap-2 h-14 rounded-lg" style={{ background: CHROME.raised2 }} aria-hidden>
+        {sample.map(s => (
+          <PieceTokenArt key={s.type} skin={skin} type={s.type} size={40} fill={s.fill} ink={inkOn(s.fill)} />
+        ))}
+      </span>
+      <span className="flex items-center gap-2">
+        <span className="flex-1 text-sm font-medium text-zi-text">{name}</span>
+        {active && <Check size={16} strokeWidth={1.75} className="text-zi-gold shrink-0" aria-hidden />}
+      </span>
+      <span className="text-xs leading-5 text-zi-text3">{hint}</span>
+    </button>
   );
 }
 

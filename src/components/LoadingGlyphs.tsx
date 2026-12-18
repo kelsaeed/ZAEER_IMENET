@@ -1,6 +1,6 @@
 'use client';
 import type { PieceType } from '@/game/types';
-import { PieceGlyph } from './PieceArt';
+import { PieceGlyph } from './Pieces';
 
 const ORDER: PieceType[] = ['lion', 'elephant', 'ant', 'butterfly', 'bat', 'monkey'];
 

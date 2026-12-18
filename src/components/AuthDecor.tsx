@@ -1,7 +1,7 @@
 'use client';
 import type { ReactNode } from 'react';
 import type { PieceType } from '@/game/types';
-import { PieceGlyph } from './PieceArt';
+import { PieceGlyph } from './Pieces';
 
 const PARADE_ORDER: PieceType[] = ['lion', 'elephant', 'monkey', 'butterfly', 'bat', 'ant'];
 

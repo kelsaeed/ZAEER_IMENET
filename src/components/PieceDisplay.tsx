@@ -4,7 +4,7 @@ import { GamePiece, BounceEffect } from '@/game/types';
 import { inkOn } from '@/game/themes';
 import { useSettings } from '@/hooks/useSettings';
 import { usePlayerThemes } from '@/hooks/usePlayerThemes';
-import { AntSegment, PieceToken } from './PieceArt';
+import { AntSegment, PieceToken } from './Pieces';
 
 // A piece on the board: the owner's hexagonal token with the animal glyph
 // (see PieceArt). Status is carried by small pips on the token's corners:

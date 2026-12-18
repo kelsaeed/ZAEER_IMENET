@@ -1,14 +1,24 @@
-// Piece emblems. One drawing language for all six animals: bold geometric
-// glyphs on a 24-unit grid, filled in a single ink, with "cutouts" painted
-// in the token colour so the same glyph works on a bone token, a red token
-// or a plain UI row. Shapes are kept chunky so they still read on a 22px
-// phone cell.
+// Piece art, in two skins the player picks in settings:
+//
+//   carved   free-standing animals in the owner's colour (pieceArtCarved)
+//   classic  the original bold glyphs on hexagonal tokens (this file)
 //
 // <PieceGlyph>  the animal alone (UI lists, HUD, cards)
-// <PieceToken>  the animal on its hexagonal board token
+// <PieceToken>  the animal as a board piece
+// <AntSegment>  an ant's wing cell
+//
+// These are pure: the skin is a prop (default carved). Client code uses
+// the wrappers in ./Pieces, which fill it in from settings; server code
+// (the OG image) imports these directly.
+//
+// Classic glyphs: one drawing language on a 24-unit grid, filled in a
+// single ink, with "cutouts" painted in the token colour.
 
 import type { CSSProperties, ReactNode } from 'react';
 import type { PieceType } from '@/game/types';
+import { CARVED, antSegment, type CarvedGlyph, type CarvedPalette } from './pieceArtCarved';
+
+export type Skin = 'carved' | 'classic';
 
 type GlyphProps = { ink: string; cut: string };
 
@@ -130,9 +140,10 @@ const GLYPHS: Record<PieceType, (p: GlyphProps) => ReactNode> = {
 
 /** The animal alone, for UI. `cut` is the colour behind it (eyes, gaps). */
 export function PieceGlyph({
-  type, size = 20, ink = 'currentColor', cut = 'var(--zi-surface)', rotate = 0, className, style, title,
+  type, size = 20, ink = 'currentColor', cut = 'var(--zi-surface)', rotate = 0, className, style, title, skin = 'carved',
 }: {
   type: PieceType;
+  skin?: Skin;
   size?: number | string;
   ink?: string;
   cut?: string;
@@ -154,7 +165,13 @@ export function PieceGlyph({
       aria-hidden={title ? undefined : true}
     >
       <g transform={rotate ? `rotate(${rotate} 12 12)` : undefined}>
-        <G ink={ink} cut={cut} />
+        {skin === 'carved' ? (
+          <g transform="scale(0.375)">
+            {CARVED[type].paint({ A: ink, S: ink, L: cut, B: cut, D: ink, fine: typeof size !== 'number' || size >= 40 })}
+          </g>
+        ) : (
+          <G ink={ink} cut={cut} />
+        )}
       </g>
     </svg>
   );
@@ -185,9 +202,10 @@ const HEX_RING = hexPath(12.7);
  *  scaled to `size` px. */
 export function PieceToken({
   type, size, fill, ink, selected = false, ring = '#e2b553', dimmed = false, glyphRotate = 0, glyphScale = 0.76,
-  connectors,
+  connectors, skin = 'carved',
 }: {
   type: PieceType;
+  skin?: Skin;
   size: number;
   fill: string;
   ink: string;
@@ -200,6 +218,12 @@ export function PieceToken({
    *  its wing cells. */
   connectors?: number[];
 }) {
+  if (skin === 'carved') {
+    return (
+      <CarvedToken glyph={CARVED[type]} size={size} fill={fill} selected={selected} ring={ring}
+        dimmed={dimmed} rotate={glyphRotate} connectors={connectors} />
+    );
+  }
   const G = GLYPHS[type];
   const top = `color-mix(in srgb, white 14%, ${fill})`;
   const bottom = `color-mix(in srgb, black 16%, ${fill})`;
@@ -255,8 +279,11 @@ export function PieceToken({
  *  read as one long creature. `angle` points from the wing toward the
  *  centre cell, in degrees (0 = toward the right). */
 export function AntSegment({
-  size, fill, ink, angle, dimmed = false,
-}: { size: number; fill: string; ink: string; angle: number; dimmed?: boolean }) {
+  size, fill, ink, angle, dimmed = false, skin = 'carved',
+}: { size: number; fill: string; ink: string; angle: number; dimmed?: boolean; skin?: Skin }) {
+  if (skin === 'carved') {
+    return <CarvedToken glyph={antSegment} size={size} fill={fill} dimmed={dimmed} axis={angle} />;
+  }
   const edge = `color-mix(in srgb, black 42%, ${fill})`;
   return (
     <svg
@@ -274,6 +301,100 @@ export function AntSegment({
         {/* Body bands across the axis, like the ringed abdomen of the ant. */}
         <path d="M8.6 7.6V16.4M12 6.6V17.4M15.4 7.6V16.4" stroke={ink} strokeWidth={1.7} strokeLinecap="round" fill="none" />
       </g>
+    </svg>
+  );
+}
+
+// ─── Carved board piece ─────────────────────────────────────────────────────
+
+/** The owner's palette for a carved piece: body in their colour with a
+ *  soft top-lit gradient, darker shaded planes, paler inlays, and dark
+ *  carved lines that match the outline. */
+function carvedPalette(fill: string, gradId: string, fine: boolean): CarvedPalette & { edge: string } {
+  const edge = `color-mix(in srgb, black 62%, ${fill})`;
+  return {
+    A: `url(#${gradId})`,
+    S: `color-mix(in srgb, black 24%, ${fill})`,
+    L: `color-mix(in srgb, white 55%, ${fill})`,
+    B: edge,
+    D: edge,
+    fine,
+    edge,
+  };
+}
+
+function CarvedToken({
+  glyph, size, fill, selected = false, ring = '#e2b553', dimmed = false, rotate = 0, connectors, axis,
+}: {
+  glyph: CarvedGlyph;
+  size: number;
+  fill: string;
+  selected?: boolean;
+  ring?: string;
+  dimmed?: boolean;
+  /** Turn the animal (degrees, about its centre). */
+  rotate?: number;
+  /** Ant centre: bars toward its wing cells (deg, 0 = right). */
+  connectors?: number[];
+  /** Ant wing: the segment's axis and the bar toward the centre cell. */
+  axis?: number;
+}) {
+  const gid = `zi-cv-${fill.replace(/[^a-z0-9]/gi, '')}`;
+  const pal = carvedPalette(fill, gid, size >= 40);
+  const turn = axis ?? rotate;
+  const bars = axis !== undefined ? [axis] : connectors ?? [];
+  // The art spans 64 units; 0.375 maps it onto the 24-unit token box.
+  const art = `scale(0.375)${turn ? ` rotate(${turn} 32 32)` : ''}`;
+  return (
+    <svg
+      viewBox="-1 -1 26 26"
+      width={size}
+      height={size}
+      aria-hidden
+      style={{
+        overflow: 'visible',
+        display: 'block',
+        filter: dimmed ? 'saturate(0.35) brightness(0.8)' : undefined,
+      }}
+    >
+      <defs>
+        <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="60">
+          <stop offset="0" stopColor={`color-mix(in srgb, white 16%, ${fill})`} />
+          <stop offset="1" stopColor={`color-mix(in srgb, black 14%, ${fill})`} />
+        </linearGradient>
+      </defs>
+      {/* Ant bars: a thin waist joining the cells, under the body. */}
+      {bars.map(a => (
+        <rect
+          key={a}
+          x={12}
+          y={10.9}
+          width={connectorLength(a)}
+          height={2.2}
+          rx={1.1}
+          fill={fill}
+          stroke={pal.edge}
+          strokeWidth={0.6}
+          transform={`rotate(${a} 12 12)`}
+        />
+      ))}
+      <g transform={art}>
+        {selected && glyph.body(ring, 9)}
+        {/* Contact shadow, then the outline, then the animal. */}
+        <g opacity={0.5} transform="translate(0 2.2)">{glyph.body('#000', 4.4)}</g>
+        {glyph.body(pal.edge, 4.4)}
+        {glyph.paint(pal)}
+      </g>
+    </svg>
+  );
+}
+
+/** The brand mark: the carved lion in two golds, mane darker than the
+ *  face, carved lines in the background colour. */
+export function LionMark({ size = 22, bg = '#141311', className }: { size?: number; bg?: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" width={size} height={size} className={className} aria-hidden>
+      {CARVED.lion.paint({ A: '#f1d58e', S: '#e2b553', L: bg, B: bg, D: bg, fine: size >= 40 })}
     </svg>
   );
 }

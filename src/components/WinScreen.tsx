@@ -8,7 +8,7 @@ import { usePlayerThemes } from '@/hooks/usePlayerThemes';
 import { CHROME, inkOn } from '@/game/themes';
 import { format } from '@/game/locales';
 import Confetti from './Confetti';
-import { PieceToken } from './PieceArt';
+import { PieceToken } from './Pieces';
 
 interface Props {
   winner: Player;

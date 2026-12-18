@@ -5,7 +5,7 @@ import { useSettings } from '@/hooks/useSettings';
 import SettingsButton from './SettingsButton';
 import NotificationBell from './NotificationBell';
 import AuthBadge from './AuthBadge';
-import { PieceGlyph } from './PieceArt';
+import { LionMark } from './PieceArt';
 
 /** The one top bar for the home and match screens: the wordmark and an
  *  optional context line (game mode, match code) on the start side;
@@ -28,7 +28,7 @@ export default function TopBar({
   const { t, isRTL } = useSettings();
   const brand = (
     <span className="inline-flex items-center gap-2">
-      <PieceGlyph type="lion" size={22} ink="var(--zi-gold)" cut="var(--zi-bg)" />
+      <LionMark size={26} bg="var(--zi-bg)" />
       <span className="font-display text-lg leading-none text-zi-text whitespace-nowrap">{t('app.title')}</span>
     </span>
   );
