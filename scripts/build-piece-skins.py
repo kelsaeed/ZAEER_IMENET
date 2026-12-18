@@ -18,10 +18,10 @@ For each sheet this writes public/pieces/<skin>.webp, a sprite of masks
 
 The ant is not taken from the sheets: it is drawn for its three squares
 (art/piece-skins/ant/ant-gen.mjs writes the SVGs, rendered to the PNGs
-next to them at 2x in any browser), one faceted segment per square: head,
-thorax with all six legs (the middle square, the one that acts), abdomen.
-`lit` (carved relief) serves relief, heraldic and statue; `flat`
-(outlined) serves emblem.
+next to them at 2x in any browser), one segment per square: head, thorax
+with all six legs (the middle square, the one that acts), abdomen. Each
+skin has its own ant, ant-<skin>-long.png and ant-<skin>-compact.png,
+drawn to match that sheet's look.
 
 Run:  python scripts/build-piece-skins.py
 """
@@ -40,7 +40,6 @@ OUT = ROOT / "public" / "pieces"
 # sprite is never served from a stale cache.
 VERSIONS = ROOT / "src" / "components" / "pieceSpriteVersions.ts"
 SKINS = ["relief", "heraldic", "statue", "emblem"]
-ANT_FINISH = {"relief": "lit", "heraldic": "lit", "statue": "lit", "emblem": "flat"}
 
 SLOT = 256                      # px per square slot
 LONG = SLOT * 3                 # ant body slot width
@@ -83,10 +82,10 @@ def split_sheet(lum: np.ndarray, bg: float):
     return pieces
 
 
-def ant_art(finish: str, layout: str, crop: bool):
+def ant_art(skin: str, layout: str, crop: bool):
     """Alpha and darkness of a rendered ant. The long one keeps its full
     frame so its waists stay on the square edges."""
-    rgb = np.asarray(Image.open(SRC / "ant" / f"ant-{finish}-{layout}.png").convert("RGB"), np.float32)
+    rgb = np.asarray(Image.open(SRC / "ant" / f"ant-{skin}-{layout}.png").convert("RGB"), np.float32)
     lum = rgb @ np.array([0.299, 0.587, 0.114], np.float32)
     bg = float(np.median(lum[:4].ravel()))
     ramp = np.clip((lum - (bg + 10)) / 38.0, 0, 1)
@@ -133,9 +132,8 @@ def build(skin: str) -> None:
     for i, (name, (alpha, dark)) in enumerate(zip(ORDER, split_sheet(lum, bg))):
         slots = [(i * SLOT, SLOT, 0.1, (alpha, dark))]
         if name == "ant":
-            finish = ANT_FINISH[skin]
-            slots = [(i * SLOT, SLOT, 0.08, ant_art(finish, "compact", True)),
-                     (SLOT * 6, LONG, 0.0, ant_art(finish, "long", False))]
+            slots = [(i * SLOT, SLOT, 0.08, ant_art(skin, "compact", True)),
+                     (SLOT * 6, LONG, 0.0, ant_art(skin, "long", False))]
         for x0, w, margin, (al, dk) in slots:
             a, d = fit([al, dk], w, SLOT, margin)
             sheet[0, :, x0:x0 + w] = a
