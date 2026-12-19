@@ -79,6 +79,10 @@ function applyClockTick(
   return { ...next, clocks: tick.clocks };
 }
 
+/** A move that hit nothing. Keeping the message before it would repeat the
+ *  last capture's text and sound. */
+const MOVED: ActionMessage = { key: 'action.moved' };
+
 function pushHistory(
   state: GameState,
   pieces: GamePiece[],
@@ -944,7 +948,7 @@ export function applyMove(state: GameState, pieceId: string, targetRow: number, 
   if (piece.type === 'ant' && phase !== 'won') {
     const movedAnt = pieces.find(p => p.id === pieceId)!;
     const { validRotations } = getValidMoves(movedAnt, pieces);
-    const finalAction = lastAction ?? state.lastAction;
+    const finalAction = lastAction ?? MOVED;
     const newTurn = state.turn + 1;
     // An "attack" is any move that resolved combat (kill OR damage). Once
     // it's flagged, clickCell must refuse every cell click so the player
@@ -982,7 +986,7 @@ export function applyMove(state: GameState, pieceId: string, targetRow: number, 
   );
 
   const newPlayer = phase === 'won' ? state.currentPlayer : (state.currentPlayer === 1 ? 2 : 1);
-  const finalAction = lastAction || state.lastAction;
+  const finalAction = lastAction ?? MOVED;
   const newTurn = state.turn + 1;
 
   // Only tick the clock when the turn actually flips (a winning move

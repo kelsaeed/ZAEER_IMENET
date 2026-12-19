@@ -1,11 +1,12 @@
 'use client';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Check, ChevronLeft, ChevronRight, ChevronsLeft, Compass, HeartCrack, Home, Hourglass,
   Flag, Lock, MousePointerClick, Repeat2, RotateCcw, Shield,
 } from 'lucide-react';
 import type { GameState, Orientation, PieceType, Player } from '@/game/types';
 import { squareLabel } from '@/game/constants';
+import { lastMove, type LastMove } from '@/game/lastMove';
 import { useSettings } from '@/hooks/useSettings';
 import { usePlayerThemes } from '@/hooks/usePlayerThemes';
 import { inkOn } from '@/game/themes';
@@ -60,6 +61,33 @@ interface Props {
 const CYCLE: PieceType[] = ['monkey', 'bat', 'butterfly', 'ant', 'elephant', 'lion'];
 const ARROW_FLIP = 'rtl:-scale-x-100';
 
+/** "Elephant A14 to P14", with the piece in its player's colour and, below,
+ *  what it took or hit. */
+function MoveLine({ move, won, big }: { move: LastMove; won: string; big: boolean }) {
+  const { t } = useSettings();
+  const themes = usePlayerThemes();
+  const fill = move.player === 1 ? themes.p1.p1Color : themes.p2.p2Color;
+  const piece = t(`piece.${move.type}`);
+  const square = (p: { row: number; col: number }) => squareLabel(p.row, p.col);
+  // The middle square: an ant stands on three.
+  const at = square(move.to[move.to.length >> 1]);
+  const line = move.path
+    ? format(t('move.went'), { piece, from: square(move.path.from), to: square(move.path.to) })
+    : format(t(move.from.length ? 'move.turned' : 'move.stayed'), { piece, at });
+  return (
+    <div className="flex items-center gap-3" data-last-move-text>
+      <PieceToken type={move.type} size={big ? 36 : 28} fill={fill} ink={inkOn(fill)} />
+      <div className="min-w-0 leading-5">
+        <div className="text-zi-text">{line}</div>
+        {move.did.map((d, i) => (
+          <div key={i} className="text-sm text-zi-text2">{format(t(`move.${d.what}`), { name: t(`piece.${d.type}`) })}</div>
+        ))}
+        {won && <div className="text-sm text-zi-text2">{won}</div>}
+      </div>
+    </div>
+  );
+}
+
 export default function GameHUD({
   state, reviewing, historyIndex, historyLength,
   onMainMenu, onRestartMatch, onRotateTo, onEndTurn,
@@ -93,15 +121,14 @@ export default function GameHUD({
 
   const selected = selectedPieceId ? pieces.find(p => p.id === selectedPieceId) ?? null : null;
 
-  let lastMove = '';
-  // The opening 'Player 1 to move' line only repeats the headline.
-  if (lastAction?.key && lastAction.key !== 'action.gameReady' && lastAction.key !== 'action.player1Turn') {
-    const vars: Record<string, string | number> = {};
-    for (const [k, v] of Object.entries(lastAction.vars ?? {})) {
-      vars[k] = typeof v === 'string' && k.toLowerCase().endsWith('name') ? t(`piece.${v}`) : v;
-    }
-    lastMove = format(t(lastAction.key), vars);
-  }
+  const { history } = state;
+  const move = useMemo(() => lastMove({ history, pieces }), [history, pieces]);
+  // Before anyone has moved there is only a message, and the opening
+  // 'Player 1 to move' line only repeats the headline.
+  const message = !lastAction?.key || ['action.gameReady', 'action.player1Turn', 'action.moved'].includes(lastAction.key)
+    ? ''
+    : format(t(lastAction.key), lastAction.vars ?? {});
+  const ended = state.phase === 'won' && !reviewing && /^action\.(lionWins|timeout)/.test(lastAction?.key ?? '');
 
   const turnPanel = (
       <Panel tourId="turn">
@@ -145,11 +172,12 @@ export default function GameHUD({
   );
   const lastPanel = (
     <>
-      {lastMove && (
+      {(move || message) && (
         <Panel>
           <div className="px-4 py-3">
             <div className="text-xs text-zi-text3 mb-1">{t('hud.lastMove')}</div>
-            <div className="text-zi-text2 leading-5">{lastMove}</div>
+            {move ? <MoveLine move={move} won={ended ? message : ''} big={big} />
+              : <div className="text-zi-text2 leading-5">{message}</div>}
           </div>
         </Panel>
       )}

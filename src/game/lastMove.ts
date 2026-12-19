@@ -2,11 +2,12 @@
 // piece came from, where it stands now, and what it hit. Read from the move
 // history, which every mode already keeps (offline, online, puzzles, review).
 
-import type { GamePiece, GameState, Player, Position } from './types';
+import type { GamePiece, GameState, PieceType, Player, Position } from './types';
 import { getAntCells } from './logic';
 
 export interface LastMove {
   player: Player;
+  type: PieceType;
   /** Squares the piece left. Empty when it struck without moving. */
   from: Position[];
   /** Squares the piece stands on now. */
@@ -15,6 +16,8 @@ export interface LastMove {
   hit: Position[];
   /** Centre to centre, when the piece travelled. */
   path: { from: Position; to: Position } | null;
+  /** What it did on the way, in the order worth telling. */
+  did: { what: 'took' | 'damaged' | 'froze' | 'shielded'; type: PieceType }[];
 }
 
 const cellsOf = (p: GamePiece): Position[] =>
@@ -38,12 +41,26 @@ function compare(before: GamePiece[], after: GamePiece[], player: Player, movedI
     to,
   );
   if (!changed(was, now) && !hit.length) return null;
+
+  const did: LastMove['did'] = [];
+  for (const p of before) {
+    if (p.player === player) continue;
+    const q = left.get(p.id);
+    if (!q) did.push({ what: 'took', type: p.type });
+    else if (q.hp < p.hp) did.push({ what: 'damaged', type: p.type });
+    else if (now.paralyzing === p.id && was.paralyzing !== p.id) did.push({ what: 'froze', type: p.type });
+  }
+  const friend = now.shielding && now.shielding !== was.shielding ? left.get(now.shielding) : undefined;
+  if (friend) did.push({ what: 'shielded', type: friend.type });
+
   return {
     player,
+    type: now.type,
     from: without(cellsOf(was), to),
     to,
     hit,
     path: same(was, now) ? null : { from: { row: was.row, col: was.col }, to: { row: now.row, col: now.col } },
+    did,
   };
 }
 

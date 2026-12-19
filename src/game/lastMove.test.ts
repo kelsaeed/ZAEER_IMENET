@@ -18,7 +18,7 @@ test('nothing to show before the first move', () => {
 
 test('a move shows where it came from and where it went', () => {
   assert.deepEqual(lastMove(applyMove(makeState(lions()), 'L1', 14, 0)), {
-    player: 1, from: [at(15, 0)], to: [at(14, 0)], hit: [], path: { from: at(15, 0), to: at(14, 0) },
+    player: 1, type: 'lion', did: [], from: [at(15, 0)], to: [at(14, 0)], hit: [], path: { from: at(15, 0), to: at(14, 0) },
   });
 });
 
@@ -96,6 +96,32 @@ test('taking an ant step back brings back the move before it', () => {
   const back = reduceCellClick(moved, 7, 0);
   assert.equal(back.antMovedThisTurn, false);
   assert.deepEqual(lastMove(back), lastMove(start));
+});
+
+test('it tells what the piece did: took, damaged, paralysed, shielded', () => {
+  const s = makeState([
+    ...lions(),
+    piece({ id: 'E1', type: 'elephant', player: 1, row: 5, col: 2 }),
+    piece({ id: 'B1', type: 'bat', player: 1, row: 12, col: 12 }),
+    piece({ id: 'U1', type: 'butterfly', player: 1, row: 13, col: 2 }),
+    piece({ id: 'M2', type: 'monkey', player: 2, row: 5, col: 9 }),
+    piece({ id: 'E2', type: 'elephant', player: 2, row: 11, col: 2 }),
+    piece({ id: 'A2', type: 'monkey', player: 2, row: 10, col: 10 }),
+  ]);
+  const did = (id: string, r: number, c: number) => lastMove(applyMove(s, id, r, c))?.did;
+  assert.deepEqual(did('E1', 5, 9), [{ what: 'took', type: 'monkey' }]);
+  assert.deepEqual(did('E1', 11, 2), [{ what: 'damaged', type: 'elephant' }]);
+  assert.deepEqual(did('B1', 10, 10), [{ what: 'froze', type: 'monkey' }]);
+  assert.deepEqual(did('U1', 15, 0), [{ what: 'shielded', type: 'lion' }]);
+});
+
+test('a quiet move after a capture does not repeat the capture', () => {
+  const s = makeState([...lions(), piece({ id: 'E1', type: 'elephant', player: 1, row: 5, col: 2 }), piece({ id: 'M2', type: 'monkey', player: 2, row: 5, col: 9 })]);
+  const took = applyMove(s, 'E1', 5, 9);
+  assert.equal(took.lastAction.key, 'action.eliminated');
+  const quiet = applyMove(took, 'L2', 1, 15);
+  assert.equal(quiet.lastAction.key, 'action.moved');
+  assert.deepEqual(lastMove(quiet)?.did, []);
 });
 
 test('games saved before the mover was recorded still work', () => {

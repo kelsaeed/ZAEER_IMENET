@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import type { GameState, Position } from '@/game/types';
 import { lastMove } from '@/game/lastMove';
 import { BOARD_SIZE } from '@/game/constants';
+import { luminance } from '@/game/themes';
 import { usePlayerThemes } from '@/hooks/usePlayerThemes';
 
 interface Props {
@@ -21,6 +22,9 @@ export default function LastMoveMark({ state, cellSize, flip }: Props) {
   if (!move) return null;
 
   const color = move.player === 1 ? themes.p1.p1Color : themes.p2.p2Color;
+  // The piece is this colour too, so its square goes deep (or pale, for a
+  // dark side) and the piece stands out on it.
+  const ground = `color-mix(in srgb, ${color} 24%, ${(luminance(color) ?? 1) > 0.08 ? '#101010' : '#ffffff'})`;
   // Drawn in squares: one unit is one cell.
   const at = (p: Position) => (flip
     ? { x: BOARD_SIZE - 1 - p.col, y: BOARD_SIZE - 1 - p.row }
@@ -48,7 +52,7 @@ export default function LastMoveMark({ state, cellSize, flip }: Props) {
       {/* Quieter while choosing a move, so the legal squares lead. */}
       <g opacity={state.selectedPieceId ? 0.45 : 1} fill="none" strokeLinecap="round" strokeLinejoin="round">
         {move.from.map(p => <rect key={key(p)} {...at(p)} width={1} height={1} fill={color} opacity={0.3} />)}
-        {move.to.map(p => <rect key={key(p)} {...at(p)} width={1} height={1} fill={color} opacity={0.45} />)}
+        {move.to.map(p => <rect key={key(p)} {...at(p)} width={1} height={1} fill={ground} />)}
         {strokes.map(({ stroke, extra }) => (
           <g key={stroke} stroke={stroke}>
             {move.path && (() => {
@@ -65,7 +69,7 @@ export default function LastMoveMark({ state, cellSize, flip }: Props) {
             })()}
             {move.to.map(p => {
               const { x, y } = at(p);
-              return <rect key={key(p)} x={x + 0.06} y={y + 0.06} width={0.88} height={0.88} rx={0.08} strokeWidth={0.07 + extra} />;
+              return <rect key={key(p)} x={x + 0.07} y={y + 0.07} width={0.86} height={0.86} rx={0.08} strokeWidth={0.11 + extra} />;
             })}
             {move.hit.map(p => {
               const { x, y } = at(p);
