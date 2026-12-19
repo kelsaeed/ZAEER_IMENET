@@ -120,8 +120,6 @@ export async function POST(req: Request) {
     title_ar: typeof b.title_ar === 'string' ? b.title_ar : null,
     flavour_en: typeof b.flavour_en === 'string' ? b.flavour_en : null,
     flavour_ar: typeof b.flavour_ar === 'string' ? b.flavour_ar : null,
-    validated_at: new Date().toISOString(),
-    engine_version: result.engineVersion,
     author_id: user.id,
   };
 
@@ -160,10 +158,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'failed to save solution', detail: solErr.message }, { status: 500 });
   }
 
+  // Stamp the proof last and on its own: the database clears the stamp in
+  // any update that changes the position (migration 0012).
+  const validatedAt = new Date().toISOString();
+  const { error: stampErr } = await admin
+    .from('daily_puzzles')
+    .update({ validated_at: validatedAt, engine_version: result.engineVersion })
+    .eq('id', savedPuzzleId);
+  if (stampErr) {
+    return NextResponse.json({ error: 'failed to mark puzzle as validated', detail: stampErr.message }, { status: 500 });
+  }
+
   return NextResponse.json({
     ok: true,
     puzzleId: savedPuzzleId,
-    validatedAt: meta.validated_at,
+    validatedAt,
     engineVersion: result.engineVersion,
     principalLine: result.principalLine,
   });
