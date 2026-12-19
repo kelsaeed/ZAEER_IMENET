@@ -12,7 +12,7 @@ import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { useGameAudio } from '@/hooks/useGameAudio';
 import { PlayerThemesProvider } from '@/hooks/usePlayerThemes';
 import SplitBackground from '@/components/SplitBackground';
-import TopBar from '@/components/TopBar';
+import MatchLayout from '@/components/MatchLayout';
 import AntActionBar from '@/components/AntActionBar';
 import ReviewChip from '@/components/ReviewChip';
 import { PieceToken } from '@/components/Pieces';
@@ -44,7 +44,6 @@ function scrollToRotationSection() {
 // /play/[id] was 5.2s on slow-4G Moto G; bringing this set out of
 // the critical path is the single biggest win.
 const GameBoard = dynamic(() => import('@/components/GameBoard'), { ssr: false });
-const GameHUD = dynamic(() => import('@/components/GameHUD'), { ssr: false });
 const MatchChat = dynamic(() => import('@/components/MatchChat'), { ssr: false });
 const OpponentMenu = dynamic(() => import('@/components/OpponentMenu'), { ssr: false });
 const AchievementToast = dynamic(() => import('@/components/AchievementToast'), { ssr: false });
@@ -55,9 +54,9 @@ export default function OnlineGamePage() {
   const gameId = params?.id ?? null;
   const { user, profile, loading: userLoading } = useUser();
   const { themeId, isRTL, t } = useSettings();
-  // Board size and rail layout, shared with the offline match. Phones keep
-  // extra room under the board for the chat button.
-  const { mode: layoutMode, cellSize, railWidth } = useGameLayout({ tilt: false, extraY: 0 });
+  // Board size and rail layout, shared with the offline match.
+  const layout = useGameLayout();
+  const { mode: layoutMode, cellSize } = layout;
   const [winDismissed, setWinDismissed] = useState(false);
   // Achievements freshly unlocked this session (online win) — drives the toast.
   const [newAchievements, setNewAchievements] = useState<string[]>([]);
@@ -219,7 +218,8 @@ export default function OnlineGamePage() {
 
   const status = isSpectator && !won
     ? 'Spectating'
-    : !won && !isMyTurn && !isSpectator
+    // Beside the board, the panel right below already says whose turn it is.
+    : layoutMode === 'stack' && !won && !isMyTurn && !isSpectator
       ? `Waiting for ${opponentName}`
       : null;
   const hasSeries = game.series_p1_wins + game.series_p2_wins > 0;
@@ -278,20 +278,15 @@ export default function OnlineGamePage() {
       style={{ minHeight: '100dvh' }}
     >
       <SplitBackground />
-      <TopBar brandHref="/play" context={context} />
-
-      <div className="flex-1 w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 px-2 sm:px-3 lg:px-6 pt-1 lg:pt-3 pb-24 lg:pb-4">
-        {layoutMode === 'split' && <GameHUD part="match" width={railWidth} {...hudProps} />}
-        <div className="relative flex flex-col items-center lg:shrink-0">
-          {/* Reserve the board's footprint up front so the dynamic GameBoard
-              chunk paints into a pre-sized box and the page does not shift. */}
-          <div
-            className="flex flex-col items-center"
-            style={{
-              minWidth: Math.round(cellSize * 16.9),
-              minHeight: Math.round(cellSize * 16.9),
-            }}
-          >
+      <MatchLayout
+        layout={layout}
+        brandHref="/play"
+        context={context}
+        wideContext
+        chatRoom
+        hud={hudProps}
+        board={
+          <>
             <GameBoard
               state={displayState!}
               cellSize={cellSize}
@@ -311,16 +306,10 @@ export default function OnlineGamePage() {
               }
               onRotationHintClick={scrollToRotationSection}
             />
-          </div>
-          {reviewing && <ReviewChip turn={viewingHistoryIndex! + 1} total={state.history.length} />}
-        </div>
-
-        {layoutMode === 'split' ? (
-          <GameHUD part="play" width={railWidth} {...hudProps} />
-        ) : (
-          <GameHUD part="all" width={layoutMode === 'side' ? railWidth : undefined} {...hudProps} />
-        )}
-      </div>
+            {reviewing && <ReviewChip turn={viewingHistoryIndex! + 1} total={state.history.length} />}
+          </>
+        }
+      />
 
       {layoutMode === 'stack' && isMyTurn && !isSpectator && !reviewing && !won && (
         <AntActionBar state={state} onRotateTo={rotateAntTo} onEndTurn={endTurn} onCancel={cancelAnt} />

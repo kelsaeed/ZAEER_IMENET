@@ -11,9 +11,11 @@ import { UserRound } from 'lucide-react';
 interface Props {
   /** Render position. The page positions us absolutely; we just need the side. */
   side: 'left' | 'right';
+  /** Icon or picture only, no name. */
+  compact?: boolean;
 }
 
-export default function AuthBadge({ side }: Props) {
+export default function AuthBadge({ side, compact = false }: Props) {
   const { user, profile, signOut, loading } = useUser();
   const { t } = useSettings();
   const [open, setOpen] = useState(false);
@@ -50,7 +52,7 @@ export default function AuthBadge({ side }: Props) {
         aria-label={t('auth.signIn')}
       >
         <UserRound size={18} strokeWidth={1.75} aria-hidden />
-        <span className="hidden sm:inline">{t('auth.signIn')}</span>
+        {!compact && <span className="hidden sm:inline">{t('auth.signIn')}</span>}
       </Link>
     );
   }
@@ -63,7 +65,7 @@ export default function AuthBadge({ side }: Props) {
         className="zi-focus rounded-lg h-10 px-1.5 inline-flex items-center gap-2 font-medium text-sm transition-colors text-zi-text hover:bg-zi-raised"
       >
         <Avatar url={profile?.avatar_url} name={profile?.display_name} email={user.email} size={28} />
-        <span className="hidden sm:inline pe-1.5 max-w-[140px] truncate">{profile?.display_name ?? user.email}</span>
+        {!compact && <span className="hidden sm:inline pe-1.5 max-w-[140px] truncate">{profile?.display_name ?? user.email}</span>}
       </button>
 
       <AnimatePresence>

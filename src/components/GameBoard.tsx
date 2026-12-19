@@ -12,6 +12,7 @@ import {
   DEFAULT_BOARD_VIEW, TILT_MAX, ZOOM_MAX, ZOOM_MIN, clampView, isDefaultView, unprojectView, viewTransform, zoomAt,
   type BoardView,
 } from '@/game/boardView';
+import { FRAME_BORDER, boardPx, rimFor } from '@/game/gameLayout';
 import { Check, Move3d, Rotate3d, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { PERF_ENABLED, readCellRenderCount } from './boardRenderCount';
 import { useSettings } from '@/hooks/useSettings';
@@ -21,10 +22,6 @@ const CELL_INDEXES = Array.from({ length: BOARD_SIZE }, (_, i) => i);
 // Reversed order for the flipped view (online player 2 sees their pieces
 // at the bottom, like sitting across a physical board).
 const REV_INDEXES = [...CELL_INDEXES].reverse();
-
-/** Rim width in px for a cell size: room for the coordinate labels. */
-const rimFor = (cs: number) => Math.max(10, Math.round(cs * 0.5));
-const FRAME_BORDER = 1;
 
 // Stone grain: fractal noise rendered once by the browser and tiled. It
 // gives the squares and the rim a carved-stone surface at almost no cost.
@@ -80,7 +77,7 @@ export default function GameBoard({
   const dispIndex = (i: number) => (flip ? BOARD_SIZE - 1 - i : i);
   const rim = rimFor(cellSize);
   const fieldPx = cellSize * BOARD_SIZE;
-  const framePx = fieldPx + rim * 2 + FRAME_BORDER * 2;
+  const framePx = boardPx(cellSize);
   const labelSize = Math.max(9, Math.min(13, Math.round(cellSize * 0.24)));
   // Labels on all four sides when there is room, like a real board;
   // phones keep the left and bottom ones only.

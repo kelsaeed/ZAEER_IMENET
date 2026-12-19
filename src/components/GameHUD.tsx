@@ -50,8 +50,10 @@ interface Props {
    *  side of the board: 'match' (players, clocks, life cycle, exit) and
    *  'play' (the piece in hand, last move, replay). 'all' is one column. */
   part?: 'all' | 'match' | 'play';
-  /** Fixed rail width in px on desktop layouts (from useGameLayout). */
+  /** Width in px of the rail it fills (from useGameLayout); unset when stacked. */
   width?: number;
+  /** Put the piece in hand at the top of the column (short screens). */
+  pieceFirst?: boolean;
 }
 
 /** Life-cycle order: each animal takes the next one. */
@@ -63,7 +65,7 @@ export default function GameHUD({
   onMainMenu, onRestartMatch, onRotateTo, onEndTurn,
   onSwitchToShieldedPiece, onSwitchToShieldingButterfly,
   onHistoryBack, onHistoryForward, onHistoryToLive, onHistoryJumpTo,
-  p1Name, p2Name, viewerPlayer, thinking = false, exitLabel, restartKind = 'restart', part = 'all', width,
+  p1Name, p2Name, viewerPlayer, thinking = false, exitLabel, restartKind = 'restart', part = 'all', width, pieceFirst = false,
 }: Props) {
   const { t } = useSettings();
   const { pieces, currentPlayer, selectedPieceId, turn, lastAction } = state;
@@ -249,7 +251,7 @@ export default function GameHUD({
 
   const cls = `zi-hud flex flex-col gap-3 w-full max-w-md mx-auto lg:mx-0 lg:max-w-none min-w-0 shrink-0 pb-safe text-zi-text ${big ? 'text-sm' : 'text-sm lg:text-[13px]'}`;
 
-  const railStyle = width ? { width, minWidth: width } : undefined;
+  const railStyle = width ? { width: '100%', minWidth: 0, maxWidth: 'none' } : undefined;
 
   if (part === 'match') {
     return (
@@ -274,9 +276,10 @@ export default function GameHUD({
   // falls below the fold on a laptop.
   return (
     <aside className={cls} style={railStyle}>
+      {pieceFirst && selectedPanel}
       {turnPanel}
       {actions}
-      {selectedPanel}
+      {!pieceFirst && selectedPanel}
       {lastPanel}
       {historyPanel}
       {cyclePanel}

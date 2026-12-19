@@ -10,7 +10,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { AI_LEVEL_META } from '@/game/ai';
 import StartScreen from '@/components/StartScreen';
 import AntActionBar from '@/components/AntActionBar';
-import TopBar from '@/components/TopBar';
+import MatchLayout from '@/components/MatchLayout';
 import { Trophy } from 'lucide-react';
 import ReviewChip from '@/components/ReviewChip';
 import SplitBackground from '@/components/SplitBackground';
@@ -33,7 +33,6 @@ function scrollToRotationSection() {
 // We preload them in the background once the menu mounts (see useEffect below)
 // so by the time the player clicks Start, the chunks are already cached.
 const GameBoard = dynamic(() => import('@/components/GameBoard'), { ssr: false });
-const GameHUD = dynamic(() => import('@/components/GameHUD'), { ssr: false });
 const WinScreen = dynamic(() => import('@/components/WinScreen'), { ssr: false });
 const AchievementToast = dynamic(() => import('@/components/AchievementToast'), { ssr: false });
 
@@ -71,7 +70,8 @@ export default function Home() {
 
   // Board size and rail layout from the window. The board takes all the
   // height it can; spare width goes to the rails either side.
-  const { mode: layoutMode, cellSize, railWidth } = useGameLayout({ tilt: false });
+  const layout = useGameLayout();
+  const { mode: layoutMode, cellSize } = layout;
 
   // Tutorial CTA: when the tutorial's "Play vs Easy AI" button routes
   // back to /?ai=easy, auto-launch a fresh untimed easy-AI game so the
@@ -161,36 +161,33 @@ export default function Home() {
       style={{ minHeight: '100dvh' }}
     >
       <SplitBackground />
-      <TopBar brandHref={null} context={modeLabel} />
-
-      <div className="flex-1 w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6 px-2 sm:px-3 lg:px-6 pt-1 lg:pt-3 pb-4">
-        {layoutMode === 'split' && <GameHUD part="match" width={railWidth} {...hudProps} />}
-        <div className="relative flex flex-col items-center lg:shrink-0">
-          <GameBoard
-            state={displayState}
-            cellSize={cellSize}
-            onCellClick={clickCell}
-            rotationHintAt={
-              layoutMode !== 'stack' && state.canRotate && state.phase === 'playing' && !aiThinking && state.selectedPieceId
-                ? (() => {
-                    const ant = state.pieces.find(
-                      p => p.id === state.selectedPieceId && p.type === 'ant',
-                    );
-                    return ant ? { row: ant.row, col: ant.col } : null;
-                  })()
-                : null
-            }
-            onRotationHintClick={scrollToRotationSection}
-          />
-          {reviewing && <ReviewChip turn={state.viewingHistoryIndex! + 1} total={state.history.length} />}
-        </div>
-
-        {layoutMode === 'split' ? (
-          <GameHUD part="play" width={railWidth} {...hudProps} />
-        ) : (
-          <GameHUD part="all" width={layoutMode === 'side' ? railWidth : undefined} {...hudProps} />
-        )}
-      </div>
+      <MatchLayout
+        layout={layout}
+        brandHref={null}
+        context={modeLabel}
+        hud={hudProps}
+        board={
+          <>
+            <GameBoard
+              state={displayState}
+              cellSize={cellSize}
+              onCellClick={clickCell}
+              rotationHintAt={
+                layoutMode !== 'stack' && state.canRotate && state.phase === 'playing' && !aiThinking && state.selectedPieceId
+                  ? (() => {
+                      const ant = state.pieces.find(
+                        p => p.id === state.selectedPieceId && p.type === 'ant',
+                      );
+                      return ant ? { row: ant.row, col: ant.col } : null;
+                    })()
+                  : null
+              }
+              onRotationHintClick={scrollToRotationSection}
+            />
+            {reviewing && <ReviewChip turn={state.viewingHistoryIndex! + 1} total={state.history.length} />}
+          </>
+        }
+      />
 
       {layoutMode === 'stack' && !reviewing && !aiThinking && !(state.aiLevel && state.currentPlayer === 2) && (
         <AntActionBar state={state} onRotateTo={rotateAntTo} onEndTurn={endTurn} onCancel={cancelAnt} />

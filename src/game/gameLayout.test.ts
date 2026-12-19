@@ -1,42 +1,41 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeGameLayout } from './gameLayout';
-import { BOARD_SPAN_CELLS, TILT_HEIGHT } from './constants';
+import { boardPx, computeGameLayout } from './gameLayout';
 
-test('wide desktop splits the HUD into two rails and fills the height', () => {
-  const l = computeGameLayout(1917, 877, { tilt: true });
-  assert.equal(l.mode, 'split');
-  // The board is height-bound: its leaned height fits under the top bar.
-  assert.ok(l.cellSize * BOARD_SPAN_CELLS * TILT_HEIGHT <= 877 - 56 - 24);
-  assert.ok(l.cellSize >= 50, `cell ${l.cellSize} should be at least 50 on a 1917x877 window`);
-  // Leftover width goes to the rails, within their bounds.
-  assert.ok(l.railWidth >= 288 && l.railWidth <= 420);
-});
-
-test('everything fits across the width on desktop layouts', () => {
-  for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440]]) {
-    const l = computeGameLayout(w, h, { tilt: true });
-    const rails = l.mode === 'split' ? 2 : 1;
-    const used = 24 * 2 + l.cellSize * BOARD_SPAN_CELLS + (l.railWidth + 24) * rails;
-    assert.ok(used <= w + 1, `${w}x${h}: ${used} > ${w}`);
+test('landscape screens give the board the full height', () => {
+  for (const [w, h] of [[1280, 720], [1366, 650], [1440, 900], [1536, 695], [1917, 877], [2560, 1440], [844, 390], [740, 360]]) {
+    const l = computeGameLayout(w, h);
+    assert.notEqual(l.mode, 'stack', `${w}x${h}`);
+    const used = boardPx(l.cellSize);
+    // One more pixel per cell is 17px of board, so this is as full as whole
+    // cells allow.
+    assert.ok(used <= h - 12 && used > h - 12 - 18, `${w}x${h}: board ${used}`);
   }
 });
 
-test('the lean buys a bigger board in the same height', () => {
-  const flat = computeGameLayout(1600, 900, { tilt: false });
-  const lean = computeGameLayout(1600, 900, { tilt: true });
-  assert.ok(lean.cellSize > flat.cellSize);
+test('portrait screens give the board the full width', () => {
+  for (const [w, h] of [[320, 568], [360, 740], [375, 667], [390, 844], [430, 932], [768, 1024], [1024, 1366]]) {
+    const l = computeGameLayout(w, h);
+    assert.equal(l.mode, 'stack', `${w}x${h}`);
+    const used = boardPx(l.cellSize);
+    assert.ok(used <= w - 14 && used > w - 14 - 18, `${w}x${h}: board ${used}`);
+  }
 });
 
-test('laptops get one rail, phones stack', () => {
-  assert.equal(computeGameLayout(1100, 800, { tilt: true }).mode, 'side');
-  const phone = computeGameLayout(390, 844, { tilt: true });
-  assert.equal(phone.mode, 'stack');
-  assert.ok(phone.cellSize * BOARD_SPAN_CELLS <= 390);
+test('the board and its rails always fit across the window', () => {
+  for (let w = 560; w <= 3440; w += 40) {
+    for (let h = 320; h < w; h += 40) {
+      const l = computeGameLayout(w, h);
+      const rails = l.mode === 'split' ? 2 : l.mode === 'side' ? 1 : 0;
+      const used = l.padX * 2 + boardPx(l.cellSize) + (l.railWidth + l.gap) * rails;
+      assert.ok(used <= w, `${w}x${h}: ${used}`);
+      if (rails) assert.ok(l.railWidth >= 280 && l.railWidth <= 420, `${w}x${h}: rail ${l.railWidth}`);
+    }
+  }
 });
 
-test('short-wide laptops trade the second rail for a bigger board', () => {
-  const l = computeGameLayout(1280, 720, { tilt: true });
-  assert.equal(l.mode, 'side');
-  assert.ok(l.cellSize >= 40);
+test('wide windows get two rails, laptops short on width get one', () => {
+  assert.equal(computeGameLayout(1917, 877).mode, 'split');
+  assert.equal(computeGameLayout(1280, 720).mode, 'side');
+  assert.equal(computeGameLayout(1100, 800).mode, 'side');
 });

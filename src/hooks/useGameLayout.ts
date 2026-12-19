@@ -4,15 +4,14 @@ import { computeGameLayout, type GameLayout } from '@/game/gameLayout';
 
 export type { GameLayout, GameLayoutMode } from '@/game/gameLayout';
 
-export function useGameLayout(opts: { tilt: boolean; extraY?: number }): GameLayout {
-  const [layout, setLayout] = useState<GameLayout>({ mode: 'stack', cellSize: 42, railWidth: 0 });
-  const { tilt, extraY } = opts;
+export function useGameLayout(): GameLayout {
+  const [layout, setLayout] = useState<GameLayout>(() => computeGameLayout(390, 844));
 
   useLayoutEffect(() => {
     function calc() {
-      const next = computeGameLayout(window.innerWidth, window.innerHeight, { tilt, extraY });
+      const next = computeGameLayout(window.innerWidth, window.innerHeight);
       setLayout(prev =>
-        prev.mode === next.mode && prev.cellSize === next.cellSize && prev.railWidth === next.railWidth ? prev : next,
+        prev.mode === next.mode && prev.cellSize === next.cellSize && prev.railWidth === next.railWidth && prev.gap === next.gap ? prev : next,
       );
     }
     // RAF-throttle resizes: one measure per frame, not one per event.
@@ -29,7 +28,7 @@ export function useGameLayout(opts: { tilt: boolean; extraY?: number }): GameLay
       window.removeEventListener('resize', schedule);
       window.removeEventListener('orientationchange', schedule);
     };
-  }, [tilt, extraY]);
+  }, []);
 
   return layout;
 }
