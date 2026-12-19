@@ -28,22 +28,21 @@ export const alt = 'Zaeer Imenet daily puzzle';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-// The default Basalt table: carved stone cells, a gilded throne, bone and
-// red-lacquer tokens. Pulled from the theme so the card matches the game.
-const BASALT = THEMES[0];
+// The default table, pulled from the theme so the card matches the game.
+const BOARD = THEMES[0];
 const PALETTE = {
   bg:        CHROME.bg,
-  frame:     BASALT.boardBg,
-  cellLight: BASALT.cellLight,
-  cellDark:  BASALT.cellDark,
-  throneBg:  BASALT.throneBg,
-  barrier:   BASALT.barrierBg,
+  frame:     BOARD.boardBg,
+  cellLight: BOARD.cellLight,
+  cellDark:  BOARD.cellDark,
+  throneBg:  BOARD.throneBg,
+  barrier:   BOARD.barrierBg,
   line:      CHROME.lineStrong,
   text:      CHROME.text,
   muted:     CHROME.text2,
   accent:    CHROME.gold,
-  p1:        BASALT.p1Color,
-  p2:        BASALT.p2Color,
+  p1:        BOARD.p1Color,
+  p2:        BOARD.p2Color,
 };
 
 interface PuzzleRow {

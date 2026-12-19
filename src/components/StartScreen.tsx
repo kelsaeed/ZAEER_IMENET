@@ -132,8 +132,8 @@ export default function StartScreen({ onStart }: Props) {
             </div>
             <figcaption className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-zi-text3">
               <LegendSwatch style={{ background: theme.throneBg, border: `1px solid ${theme.throneBorder}` }}>{t('legend.throne')}</LegendSwatch>
-              <LegendSwatch style={{ background: `repeating-linear-gradient(45deg, ${CHROME.raised2} 0 2px, ${CHROME.bgDeep} 2px 5px)` }}>{t('legend.barrier')}</LegendSwatch>
-              <LegendSwatch round style={{ background: CHROME.gold }}>{t('legend.validMove')}</LegendSwatch>
+              <LegendSwatch style={{ background: `repeating-linear-gradient(135deg, rgba(255,255,255,0.16) 0 1.5px, transparent 1.5px 5px), ${theme.barrierBg}` }}>{t('legend.barrier')}</LegendSwatch>
+              <LegendSwatch round style={{ background: theme.attackBorder }}>{t('legend.validMove')}</LegendSwatch>
             </figcaption>
           </motion.figure>
         </section>

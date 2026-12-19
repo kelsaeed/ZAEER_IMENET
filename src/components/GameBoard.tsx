@@ -15,6 +15,7 @@ import {
 import { FRAME_BORDER, boardPx, rimFor } from '@/game/gameLayout';
 import { Check, Move3d, Rotate3d, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { PERF_ENABLED, readCellRenderCount } from './boardRenderCount';
+import { luminance } from '@/game/themes';
 import { useSettings } from '@/hooks/useSettings';
 
 // 0..BOARD_SIZE-1, built once at module load.
@@ -460,11 +461,12 @@ export default function GameBoard({
             </div>
           ))}
 
-          {/* Stone grain over the squares, under the pieces. */}
+          {/* Stone grain over the squares, under the pieces. On white
+              squares the full grain reads as dirt, so they get a trace. */}
           <div
             aria-hidden
             className="absolute inset-0 pointer-events-none"
-            style={{ background: GRAIN, opacity: 0.5, mixBlendMode: 'multiply', zIndex: 1 }}
+            style={{ background: GRAIN, opacity: (luminance(theme.cellLight) ?? 0) > 0.6 ? 0.1 : 0.5, mixBlendMode: 'multiply', zIndex: 1 }}
           />
 
           <div
