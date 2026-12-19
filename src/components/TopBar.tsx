@@ -6,7 +6,6 @@ import SettingsButton from './SettingsButton';
 import NotificationBell from './NotificationBell';
 import AuthBadge from './AuthBadge';
 import { LionMark } from './PieceArt';
-import { logoColor } from '@/game/palette';
 
 /** The one top bar for the home and match screens: the wordmark and an
  *  optional context line (game mode, match code) on the start side;
@@ -29,7 +28,7 @@ export default function TopBar({
   const { t, isRTL, theme } = useSettings();
   const brand = (
     <span className="inline-flex items-center gap-2">
-      <LionMark size={28} color={logoColor(theme.cellLight)} />
+      <LionMark size={28} color={theme.logoColor} />
       <span className="font-display text-lg leading-none text-zi-text whitespace-nowrap">{t('app.title')}</span>
     </span>
   );

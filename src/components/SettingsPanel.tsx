@@ -12,8 +12,9 @@ import { builtInLocale } from '@/game/locales';
 import { inkOn } from '@/game/themes';
 import type { Theme } from '@/game/themes';
 import Switch from './Switch';
+import BoardSwatch from './BoardSwatch';
 import { PieceToken } from './Pieces';
-import { PieceToken as PieceTokenArt } from './PieceArt';
+import { LionMark, PieceToken as PieceTokenArt } from './PieceArt';
 
 interface Props {
   onClose: () => void;
@@ -36,8 +37,9 @@ export default function SettingsPanel({ onClose }: Props) {
     smartTouch, setSmartTouch,
     boardView, setBoardView,
     pieceSkin, setPieceSkin,
-    theme,
+    theme, resolveThemeById,
   } = useSettings();
+  const customTheme = resolveThemeById('custom')!;
   const customClash = useMemo(
     () => paletteIssues({ ...buildCustomTheme(customColors), validMoveFill: undefined }).length > 0,
     [customColors],
@@ -214,34 +216,45 @@ export default function SettingsPanel({ onClose }: Props) {
                       </button>
                     }
                   >
-                    <div className="grid grid-cols-2 gap-2 p-3">
-                      {([
-                        ['bg', t('settings.customBg')],
-                        ['cellLight', t('settings.customCellLight')],
-                        ['cellDark', t('settings.customCellDark')],
-                        ['throne', t('settings.customThrone')],
-                        ['p1', t('settings.customP1')],
-                        ['p2', t('settings.customP2')],
-                      ] as const).map(([key, label]) => (
-                        <label key={key} className="flex items-center gap-3 rounded-lg p-2 bg-zi-raised">
-                          <input
-                            type="color"
-                            value={customColors[key]}
-                            onChange={e => setCustomColor(key, e.target.value)}
-                            className="rounded-md cursor-pointer shrink-0"
-                            style={{ width: 32, height: 32, padding: 0, border: 'none', background: 'transparent' }}
-                          />
-                          <span className="flex-1 min-w-0">
-                            <span className="text-xs text-zi-text2 block truncate">{label}</span>
+                    <div className="grid sm:grid-cols-2 gap-3 p-3">
+                      {/* The panel covers the board, so the colours show here as you pick them. */}
+                      <div className="flex flex-col gap-3 self-center" data-testid="custom-preview">
+                        <span className="flex items-center justify-center gap-2">
+                          <LionMark size={28} color={customTheme.logoColor} />
+                          <span className="font-display text-lg leading-none">{t('app.title')}</span>
+                        </span>
+                        <BoardSwatch theme={customTheme} layout="table" pieceSize={30} />
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
+                        {([
+                          ['bg', t('settings.customBg')],
+                          ['cellLight', t('settings.customCellLight')],
+                          ['cellDark', t('settings.customCellDark')],
+                          ['throne', t('settings.customThrone')],
+                          ['p1', t('settings.customP1')],
+                          ['p2', t('settings.customP2')],
+                        ] as const).map(([key, label]) => (
+                          <label key={key} className="flex items-center gap-3 rounded-lg p-2 bg-zi-raised">
                             <input
-                              type="text"
+                              type="color"
                               value={customColors[key]}
                               onChange={e => setCustomColor(key, e.target.value)}
-                              className="w-full font-mono text-xs bg-transparent text-zi-text outline-none"
+                              className="rounded-md cursor-pointer shrink-0"
+                              style={{ width: 32, height: 32, padding: 0, border: 'none', background: 'transparent' }}
                             />
-                          </span>
-                        </label>
-                      ))}
+                            <span className="flex-1 min-w-0">
+                              <span className="text-xs text-zi-text2 block truncate">{label}</span>
+                              <input
+                                type="text"
+                                value={customColors[key]}
+                                onChange={e => setCustomColor(key, e.target.value)}
+                                dir="ltr"
+                                className="w-full font-mono text-xs bg-transparent text-zi-text outline-none rtl:text-right"
+                              />
+                            </span>
+                          </label>
+                        ))}
+                      </div>
                     </div>
                     {customClash && (
                       <p className="px-4 pb-3 -mt-1 text-xs text-zi-text2">{t('settings.customClash')}</p>

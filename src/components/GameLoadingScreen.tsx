@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { useSettings } from '@/hooks/useSettings';
 import LoadingGlyphs from './LoadingGlyphs';
 import { LionMark } from './PieceArt';
-import { logoColor } from '@/game/palette';
 
 interface Props {
   /** Optional small line of text under the glyphs, e.g. "Loading lobby". */
@@ -19,7 +18,7 @@ export default function GameLoadingScreen({ message, title, compact }: Props) {
   const { t, theme } = useSettings();
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 px-6 bg-zi-bg text-zi-text">
-      {!compact && <LionMark size={64} color={logoColor(theme.cellLight)} />}
+      {!compact && <LionMark size={64} color={theme.logoColor} />}
       {!compact && (
         <motion.h1
           initial={{ opacity: 0, y: 6 }}

@@ -185,11 +185,34 @@ export function fromLch({ L, C, h }: Lch): string {
   return '#' + rgb.map(v => Math.round(Math.min(1, Math.max(0, gamma(v))) * 255).toString(16).padStart(2, '0')).join('');
 }
 
-/** The logo in a theme's colours: the board's hue, lifted bright and
- *  clear so the mark stays strong on the dark interface. A grey board
- *  gives a light grey mark; Basalt's warm stone comes out gold. */
-export function logoColor(cellLight: string): string {
-  const c = lch(cellLight);
-  if (!c) return '#e2b553';
-  return fromLch({ L: 0.8, C: c.C < 0.006 ? 0 : 0.125, h: c.h });
+/** Turn chroma down until a colour fits in sRGB, so its hue survives. */
+function fitChroma({ L, C, h }: Lch): Lch {
+  let c = C;
+  while (c > 0) {
+    const back = lch(fromLch({ L, C: c, h }));
+    if (back && Math.abs(back.L - L) < 0.01 && Math.abs(back.C - c) < 0.01) break;
+    c = Math.max(0, c - 0.005);
+  }
+  return { L, C: c, h };
+}
+
+/** The logo in a theme's background colour. `background` is any CSS
+ *  background; in a gradient the most colourful stop counts. A colour
+ *  bright enough to read on the dark interface is used exactly as it is.
+ *  A darker one keeps its hue and is lifted until it reads, and the
+ *  near-black ones also gain some colour so they don't all turn grey. */
+export function logoColor(background: string): string | undefined {
+  const stops = background.match(/#(?:[0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-f])|rgba?\([^()]*\)/gi) ?? [];
+  let base: string | undefined;
+  let c: Lch | null = null;
+  for (const stop of stops) {
+    const x = lch(stop);
+    if (x && (!c || x.C > c.C)) { c = x; base = stop; }
+  }
+  if (!c) return undefined;
+  // Vivid colours read at a lower lightness than muted ones.
+  const readable = 0.78 - 0.7 * c.C;
+  if (c.L >= readable) return base;
+  const tint = 0.125 * Math.min(1, (readable - c.L) / 0.2) * Math.min(1, c.C / 0.003);
+  return fromLch(fitChroma({ L: readable, C: Math.max(c.C, tint), h: c.h }));
 }

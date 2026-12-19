@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { useSettings } from '@/hooks/useSettings';
 import { useUser } from '@/hooks/useUser';
 import TopBar from '@/components/TopBar';
-import { PieceToken } from '@/components/Pieces';
-import { inkOn } from '@/game/themes';
+import BoardSwatch from '@/components/BoardSwatch';
 import { ShieldCheck, Ticket, Eye, X, Check, Gift, Percent, Sparkles, Lock } from 'lucide-react';
 import {
   listThemeCatalog,
@@ -229,34 +228,6 @@ interface CardProps {
   onPreview: () => void;
 }
 
-/** A 7x3 corner of the theme's board: stone cells, the throne, a barrier,
- *  and one token per side, so a card shows the table itself rather than
- *  loose colour swatches. */
-function BoardSwatch({ preview }: { preview: ReturnType<typeof useSettings>['theme'] }) {
-  const COLS = 7, ROWS = 3;
-  return (
-    <div
-      aria-hidden
-      className="grid gap-px p-1 rounded-lg"
-      style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)`, background: preview.boardBg, border: `1px solid ${preview.boardBorder}` }}
-    >
-      {Array.from({ length: ROWS * COLS }, (_, i) => {
-        const r = Math.floor(i / COLS), c = i % COLS;
-        const throne = r === 1 && c === 3;
-        const barrier = r === 1 && (c === 2 || c === 4);
-        const bg = throne ? preview.throneBg : barrier ? preview.barrierBg : (r + c) % 2 === 0 ? preview.cellLight : preview.cellDark;
-        const token = r === 0 && c === 1 ? 1 : r === 2 && c === 5 ? 2 : 0;
-        const fill = token === 1 ? preview.p1Color : preview.p2Color;
-        return (
-          <div key={i} className="aspect-square rounded-[2px] flex items-center justify-center" style={{ background: bg }}>
-            {token > 0 && <PieceToken type="lion" size={26} fill={fill} ink={inkOn(fill)} />}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function ThemeCard({
   row, now, isArabic, isEquipped, isPreviewing, isOwned, isAdmin, isSignedIn,
   isPending, hasError, onClaim, onEquip, onPreview,
@@ -283,7 +254,7 @@ function ThemeCard({
       }`}
     >
       <div className="p-4 pb-0">
-        <BoardSwatch preview={preview} />
+        <BoardSwatch theme={preview} />
       </div>
 
       <div className="p-4 flex flex-col gap-3 flex-1">

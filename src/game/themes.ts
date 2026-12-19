@@ -6,7 +6,7 @@
 // that stand clear of both squares). palette.test.ts checks them all, so a
 // new theme that breaks one fails the tests.
 
-import { ACCENT_GAP, distance } from './palette';
+import { ACCENT_GAP, distance, logoColor } from './palette';
 
 export interface Theme {
   id: string;
@@ -63,6 +63,8 @@ export interface Theme {
   buttonSwitchBorder: string;
   buttonSwitchText: string;
   selectedRing: string;
+  /** The logo, derived from the theme's own background by chromeFor(). */
+  logoColor?: string;
 }
 
 export const THEMES: Theme[] = [
@@ -663,6 +665,7 @@ export function chromeFor(t: Theme): Theme {
   const p2 = readableOnChrome(t.p2Color);
   return {
     ...t,
+    logoColor: logoColor(t.bgGradient),
     bgGradient: CHROME.bg,
     textPrimary: CHROME.text,
     textMuted: CHROME.text2,
