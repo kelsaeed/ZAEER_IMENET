@@ -1,7 +1,5 @@
 'use client';
-import { BOARD_SPAN_CELLS } from '@/game/constants';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useResponsiveCellSize } from '@/hooks/useResponsiveCellSize';
 import { useSettings } from '@/hooks/useSettings';
 import { useUser } from '@/hooks/useUser';
 import {
@@ -11,7 +9,7 @@ import {
 } from '@/game/puzzleTypes';
 import { simulatePuzzleMove } from '@/game/puzzleValidator';
 import { applyMove, applyEndTurn, getValidMoves } from '@/game/logic';
-import { chooseAiMove } from '@/game/ai';
+import { requestAiMove } from '@/lib/ai/aiWorkerClient';
 import type { GameState, Orientation, Player, Position } from '@/game/types';
 import { markNewPuzzleNotificationsRead } from '@/lib/supabase/notifications';
 import type { ReplayPly } from '@/components/PuzzleReplayer';
@@ -97,20 +95,6 @@ export function usePuzzleSession(puzzle: TodayPuzzle) {
     setAntTurnInProgress(false);
   }, []);
 
-  // Cell-size sizing to match the main game's responsive math.
-  const cellSize = useResponsiveCellSize((vw, vh) => {
-    const sideBySide = vw >= 1024;
-    const padX = vw < 380 ? 6 : sideBySide ? 12 : 20;
-    const sideReserve = sideBySide ? 280 : 0;
-    const widthBudget = vw - padX * 2 - sideReserve - (sideBySide ? 12 : 0);
-    const maxFromW = Math.floor(widthBudget / BOARD_SPAN_CELLS);
-    const padY = sideBySide ? 56 + 40 : 56 + 200;
-    const maxFromH = Math.floor((vh - padY) / BOARD_SPAN_CELLS);
-    const minCell = vw < 360 ? 14 : 16;
-    const maxCell = sideBySide ? 64 : 56;
-    return Math.max(minCell, Math.min(maxCell, maxFromW, maxFromH));
-  }, { initial: 36, layout: false });
-
   // Make sure /start has been called so started_at reflects open-time.
   useEffect(() => {
     void fetch(`/api/puzzles/${puzzle.id}/start`, { method: 'POST' }).catch(() => {});
@@ -181,15 +165,11 @@ export function usePuzzleSession(puzzle: TodayPuzzle) {
         // Quick "showing reply" feedback; replaced once the AI returns.
         setFeedback(t('puzzle.thinkingReply'));
         const defenderSide = (3 - sideToMove) as Player;
-        // Yield once so React paints the optimistic state + feedback
-        // toast before chooseAiMove blocks for ~1.8s.
-        await new Promise(r => setTimeout(r, 0));
         let refuted: GameState = optimisticState;
         let reply: PuzzleMove | null = null;
         try {
-          const ai = chooseAiMove(optimisticState, defenderSide, 'lion');
-          if (ai) {
-            reply = { pieceId: ai.pieceId, target: ai.target, rotateTo: ai.rotateTo };
+          reply = await requestAiMove(optimisticState, defenderSide, 'lion').promise;
+          if (reply) {
             refuted = simulatePuzzleMove(optimisticState, reply);
           }
         } catch {
@@ -423,7 +403,7 @@ export function usePuzzleSession(puzzle: TodayPuzzle) {
   }, [savedState, resetTurn]);
 
   return {
-    state, displayState, cellSize, onCellClick,
+    state, displayState, onCellClick,
     revealedLine, feedback, status, wrongCount,
     isPlayerTurn, selectedPieceId, validRotations, turnActions,
     onRotateAntTo, onEndTurn, locked,

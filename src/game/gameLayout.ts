@@ -41,11 +41,16 @@ function cellFor(px: number): number {
   return cell;
 }
 
+export interface LayoutOptions {
+  /** Height to keep free above the board when stacked (lesson text). */
+  above?: number;
+}
+
 /** Pure sizing so it can be tested and shared by the offline and online
  *  match pages. The board takes all the height it can; whatever width is
  *  left over goes to the rails. */
-export function computeGameLayout(vw: number, vh: number): GameLayout {
-  const stack = stackLayout(vw, vh);
+export function computeGameLayout(vw: number, vh: number, { above = 0 }: LayoutOptions = {}): GameLayout {
+  const stack = stackLayout(vw, vh - above);
   if (vh >= vw) return stack;
   const side = railLayout('side', vw, vh);
   // Landscape phones and tablets: a rail whenever it doesn't cost board size.

@@ -9,22 +9,21 @@ import { useSettings } from '@/hooks/useSettings';
 import { useGameAudio } from '@/hooks/useGameAudio';
 import { format } from '@/game/locales';
 import { parsePuzzleSnapshot } from '@/game/puzzleTypes';
-import { ORIENTATION_LABEL } from '@/game/constants';
+import { squareLabel } from '@/game/constants';
 import TopBar from '@/components/TopBar';
 import { DifficultyPips } from '@/components/Icons';
 import { CHROME } from '@/game/themes';
 import { ArrowLeft, ShieldCheck, Flame, Share2, Check, RotateCcw, Skull, TriangleAlert, Trophy, RotateCw, Flag, Home } from 'lucide-react';
 import LoadingGlyphs from '@/components/LoadingGlyphs';
-// Type-only import — erased at build, so it doesn't pull the replayer chunk
-// into the main bundle. Describes one ply of the revealed principal line.
-import type { ReplayPly } from '@/components/PuzzleReplayer';
+import BoardLayout from '@/components/BoardLayout';
+import { ReplayControls, usePuzzleReplay, type Replay, type ReplayPly } from '@/components/PuzzleReplayer';
+import { useGameLayout } from '@/hooks/useGameLayout';
 import { usePuzzleSession, type TodayPuzzle } from './usePuzzleSession';
 import { earnedFromPuzzle } from '@/game/achievements';
 import { unlock } from '@/lib/achievements';
 
 // Heavy chunks are only loaded once we know we have a puzzle to render.
 const GameBoard = dynamic(() => import('@/components/GameBoard'), { ssr: false });
-const PuzzleReplayer = dynamic(() => import('@/components/PuzzleReplayer'), { ssr: false });
 const AchievementToast = dynamic(() => import('@/components/AchievementToast'), { ssr: false });
 // Only pulled in once a puzzle is solved — the celebration burst.
 const Confetti = dynamic(() => import('@/components/Confetti'), { ssr: false });
@@ -96,54 +95,56 @@ export default function PuzzleView({ endpoint, backHref = '/', isArchive = false
     </Link>
   ) : null;
 
+  const context = (
+    <Link href={backHref} className="zi-focus inline-flex items-center gap-1 rounded-md hover:text-zi-text transition-colors">
+      <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
+      {isArchive ? t('puzzle.archive.title') : t('app.dailyPuzzle')}
+    </Link>
+  );
+  const playing = load.kind === 'ready' && !!user;
+
   return (
     <main
       dir={isRTL ? 'rtl' : 'ltr'}
       className="min-h-screen w-full flex flex-col bg-zi-bg text-zi-text"
       style={{ minHeight: '100dvh' }}
     >
-      <TopBar
-        context={
-          <Link href={backHref} className="zi-focus inline-flex items-center gap-1 rounded-md hover:text-zi-text transition-colors">
-            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="rtl:-scale-x-100" />
-            {isArchive ? t('puzzle.archive.title') : t('app.dailyPuzzle')}
-          </Link>
-        }
-        actions={adminLink}
-      />
-
-      <div className="flex-1 w-full flex flex-col items-center justify-center px-3 sm:px-6 pb-8">
-        {load.kind === 'loading' && <LoadingGlyphs />}
-        {load.kind === 'no-puzzle' && (
-          <CenteredCard>
-            <p>{t('puzzle.noToday')}</p>
-            {isAdmin && (
-              <Link href="/admin/puzzles/new" className={PRIMARY}>
-                <ShieldCheck size={16} strokeWidth={1.75} aria-hidden />
-                {t('puzzle.createToday')}
-              </Link>
-            )}
-          </CenteredCard>
-        )}
-        {load.kind === 'unavailable' && <CenteredCard><p>{t('puzzle.unavailable')}</p></CenteredCard>}
-        {load.kind === 'error' && <CenteredCard><p>{load.message}</p></CenteredCard>}
-
-        {load.kind === 'ready' && !userLoading && !user && (
-          <CenteredCard>
-            <p>{t('puzzle.signInToPlay')}</p>
-            <Link href="/login" className={PRIMARY}>{t('puzzle.signIn')}</Link>
-          </CenteredCard>
-        )}
-
-        {load.kind === 'ready' && user && (
-          <PuzzleSession
-            puzzle={load.puzzle}
-            locale={localeId}
-            backHref={backHref}
-            isArchive={isArchive}
-          />
-        )}
-      </div>
+      {playing ? (
+        <PuzzleSession
+          puzzle={load.puzzle}
+          locale={localeId}
+          backHref={backHref}
+          isArchive={isArchive}
+          context={context}
+          actions={adminLink}
+        />
+      ) : (
+        <>
+        <TopBar context={context} actions={adminLink} />
+        <div className="flex-1 w-full flex flex-col items-center justify-center px-3 sm:px-6 pb-8">
+          {load.kind === 'loading' && <LoadingGlyphs />}
+          {load.kind === 'no-puzzle' && (
+            <CenteredCard>
+              <p>{t('puzzle.noToday')}</p>
+              {isAdmin && (
+                <Link href="/admin/puzzles/new" className={PRIMARY}>
+                  <ShieldCheck size={16} strokeWidth={1.75} aria-hidden />
+                  {t('puzzle.createToday')}
+                </Link>
+              )}
+            </CenteredCard>
+          )}
+          {load.kind === 'unavailable' && <CenteredCard><p>{t('puzzle.unavailable')}</p></CenteredCard>}
+          {load.kind === 'error' && <CenteredCard><p>{load.message}</p></CenteredCard>}
+          {load.kind === 'ready' && !userLoading && !user && (
+            <CenteredCard>
+              <p>{t('puzzle.signInToPlay')}</p>
+              <Link href="/login" className={PRIMARY}>{t('puzzle.signIn')}</Link>
+            </CenteredCard>
+          )}
+        </div>
+        </>
+      )}
     </main>
   );
 }
@@ -154,6 +155,7 @@ const SECONDARY =
   'zi-focus h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium bg-zi-raised hover:bg-zi-raised2 disabled:opacity-50 transition-colors';
 const QUIET =
   'zi-focus h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-sm text-zi-text2 hover:bg-zi-raised hover:text-zi-text disabled:opacity-50 transition-colors';
+const noop = () => {};
 const ICON16 = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 // ─── Session ─────────────────────────────────────────────────────────────
@@ -163,21 +165,26 @@ interface PuzzleSessionProps {
   locale: string;
   backHref: string;
   isArchive: boolean;
+  context: React.ReactNode;
+  actions: React.ReactNode;
 }
 
-function PuzzleSession({ puzzle, locale, backHref, isArchive }: PuzzleSessionProps) {
+function PuzzleSession({ puzzle, locale, backHref, isArchive, context, actions }: PuzzleSessionProps) {
   const { theme, t } = useSettings();
   const router = useRouter();
   const sideToMove = puzzle.side_to_move;
 
   const {
-    state, displayState, cellSize, onCellClick,
+    state, displayState, onCellClick,
     revealedLine, feedback, status, wrongCount,
     isPlayerTurn, selectedPieceId, validRotations, turnActions,
     onRotateAntTo, onEndTurn, locked,
     wrongDetail, onRetry,
     showGiveUpConfirm, setShowGiveUpConfirm, onGiveUp,
   } = usePuzzleSession(puzzle);
+  const layout = useGameLayout();
+  // Once the answer is out, the board walks through it.
+  const replay = usePuzzleReplay(puzzle.position, revealedLine);
 
   // Reuse the main game's audio/haptics engine off the puzzle's engine
   // state: selecting a piece, moving, capturing, and the optimistic
@@ -209,131 +216,139 @@ function PuzzleSession({ puzzle, locale, backHref, isArchive }: PuzzleSessionPro
     : (puzzle.flavour_en ?? '');
   const turnLabel = sideToMove === 1 ? t('puzzle.yourTurnP1') : t('puzzle.yourTurnP2');
 
-  return (
-    <div className="w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6">
-      <div className="flex flex-col items-center gap-2 relative">
-        {/* The replayer takes over the board area whenever there's a
-            principal line to walk through (after solve OR after give-up).
-            The text-list reveal in the side panel stays as a fallback so
-            anyone with reduced motion / no JS-y animation still gets the
-            full answer. */}
-        {revealedLine && revealedLine.length > 0 ? (
-          <PuzzleReplayer
-            snapshot={puzzle.position}
-            line={revealedLine}
-            cellSize={cellSize}
-          />
-        ) : (
-          <GameBoard state={displayState} cellSize={cellSize} onCellClick={onCellClick} />
-        )}
-        {/* Status banner above the board so feedback never collides with
-            the corner buttons. */}
-        <AnimatePresence>
-          {feedback && (
-            <motion.div
-              key={feedback}
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
-              className={`absolute top-2 left-1/2 -translate-x-1/2 z-20 rounded-lg px-3 h-9 inline-flex items-center text-sm font-medium pointer-events-none whitespace-nowrap bg-zi-surface border border-zi-lineStrong shadow-[0_8px_24px_rgba(0,0,0,0.4)] ${status === 'wrong' ? 'text-zi-negative' : 'text-zi-text'}`}
-            >
-              {feedback}
-            </motion.div>
-          )}
-        </AnimatePresence>
+  const info = (
+    <header className="rounded-xl p-5 bg-zi-surface border border-zi-line">
+      <div className="flex items-center gap-2 text-xs text-zi-text3 font-mono tabular-nums">
+        <span>{puzzle.puzzle_date}</span>
+        <DifficultyPips n={puzzle.difficulty} />
+        {puzzle.theme && <span className="font-ui truncate">{puzzle.theme}</span>}
       </div>
+      <h1 className="font-display text-2xl mt-3">{title}</h1>
+      <div className="text-sm text-zi-text2 mt-1">{turnLabel}</div>
+      {flavour && <p className="mt-3 text-sm text-zi-text3 leading-relaxed">{flavour}</p>}
+      <div className="mt-4 pt-4 border-t border-zi-line flex items-center justify-between text-sm">
+        <span className="text-zi-text2 tabular-nums">{format(t('puzzle.wrongCount'), { n: wrongCount })}</span>
+        <StreakChip />
+      </div>
+    </header>
+  );
 
-      {/* Side panel */}
-      <aside className="w-full max-w-md lg:w-72 flex flex-col gap-3">
-        <header className="rounded-xl p-5 bg-zi-surface border border-zi-line">
-          <div className="flex items-center gap-2 text-xs text-zi-text3 font-mono tabular-nums">
-            <span>{puzzle.puzzle_date}</span>
-            <DifficultyPips n={puzzle.difficulty} />
-            {puzzle.theme && <span className="font-ui truncate">{puzzle.theme}</span>}
-          </div>
-          <h1 className="font-display text-2xl mt-3">{title}</h1>
-          <div className="text-sm text-zi-text2 mt-1">{turnLabel}</div>
-          {flavour && <p className="mt-3 text-sm text-zi-text3 leading-relaxed">{flavour}</p>}
-          <div className="mt-4 pt-4 border-t border-zi-line flex items-center justify-between text-sm">
-            <span className="text-zi-text2 tabular-nums">{format(t('puzzle.wrongCount'), { n: wrongCount })}</span>
-            <StreakChip />
-          </div>
-        </header>
+  const play = (
+    <>
+      {/* Ant controls: only when an ant is selected and has rotations to
+          offer or has already acted and needs an explicit End turn. */}
+      {isPlayerTurn && selectedPieceId && state.pieces.find(p => p.id === selectedPieceId)?.type === 'ant'
+        && (validRotations.length > 0 || turnActions.movedTo || turnActions.preRotateTo) && (
+        <div className="rounded-xl p-4 flex flex-col gap-3 bg-zi-surface border border-zi-line">
+          {validRotations.length > 0 && (
+            <>
+              <span className="text-xs text-zi-text3">{t('hud.rotateTo')}</span>
+              <div className="grid grid-cols-2 gap-2">
+                {validRotations.map(ori => (
+                  <button
+                    key={ori}
+                    onClick={() => onRotateAntTo(ori)}
+                    disabled={locked}
+                    className="zi-focus h-9 px-3 inline-flex items-center gap-2 rounded-lg text-sm bg-zi-raised hover:bg-zi-raised2 disabled:opacity-50 transition-colors"
+                  >
+                    <RotateCw size={14} strokeWidth={1.75} aria-hidden className="text-zi-text2" />
+                    {t(`orientation.${ori}`)}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {(turnActions.movedTo || turnActions.preRotateTo) && (
+            <button onClick={onEndTurn} disabled={locked} className={PRIMARY}>
+              <Check {...ICON16} />
+              {t('hud.endTurn')}
+            </button>
+          )}
+        </div>
+      )}
 
-        {/* Ant controls: only when an ant is selected and has rotations to
-            offer or has already acted and needs an explicit End turn. */}
-        {isPlayerTurn && selectedPieceId && state.pieces.find(p => p.id === selectedPieceId)?.type === 'ant'
-          && (validRotations.length > 0 || turnActions.movedTo || turnActions.preRotateTo) && (
-          <div className="rounded-xl p-4 flex flex-col gap-3 bg-zi-surface border border-zi-line">
-            {validRotations.length > 0 && (
-              <>
-                <span className="text-xs text-zi-text3">{t('hud.rotateTo')}</span>
-                <div className="grid grid-cols-2 gap-2">
-                  {validRotations.map(ori => (
-                    <button
-                      key={ori}
-                      onClick={() => onRotateAntTo(ori)}
-                      disabled={locked}
-                      className="zi-focus h-9 px-3 inline-flex items-center gap-2 rounded-lg text-sm bg-zi-raised hover:bg-zi-raised2 disabled:opacity-50 transition-colors"
-                    >
-                      <RotateCw size={14} strokeWidth={1.75} aria-hidden className="text-zi-text2" />
-                      {ORIENTATION_LABEL[ori]}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {(turnActions.movedTo || turnActions.preRotateTo) && (
-              <button onClick={onEndTurn} disabled={locked} className={PRIMARY}>
-                <Check {...ICON16} />
-                {t('hud.endTurn')}
-              </button>
-            )}
-          </div>
-        )}
+      {/* Wrong-move panel — replaces the bottom give-up button while
+          the player is staring at the defender's refutation. Retry
+          rolls the board back; I quit reveals the canonical line. */}
+      {status === 'wrong' && wrongDetail && !revealedLine && (
+        <WrongMovePanel
+          lionLost={wrongDetail.lionLost}
+          onRetry={onRetry}
+          onGiveUp={() => setShowGiveUpConfirm(true)}
+        />
+      )}
 
-        {/* Wrong-move panel — replaces the bottom give-up button while
-            the player is staring at the defender's refutation. Retry
-            rolls the board back; I quit reveals the canonical line. */}
-        {status === 'wrong' && wrongDetail && !revealedLine && (
-          <WrongMovePanel
-            lionLost={wrongDetail.lionLost}
-            onRetry={onRetry}
-            onGiveUp={() => setShowGiveUpConfirm(true)}
-          />
-        )}
+      {status === 'solved' && (
+        <SolvedCard
+          onMenu={() => router.push(backHref)}
+          onPlayAgain={() => location.reload()}
+          wrongCount={wrongCount}
+          puzzleDate={puzzle.puzzle_date}
+          shareHref={isArchive ? `/puzzle/${puzzle.id}` : '/puzzle'}
+          isArchive={isArchive}
+        />
+      )}
 
-        {status === 'solved' && (
-          <SolvedCard
-            onMenu={() => router.push(backHref)}
-            onPlayAgain={() => location.reload()}
-            wrongCount={wrongCount}
-            puzzleDate={puzzle.puzzle_date}
-            shareHref={isArchive ? `/puzzle/${puzzle.id}` : '/puzzle'}
-            isArchive={isArchive}
-          />
-        )}
+      {/* The answer, once solved or given up: the board plays it and this
+          lists it, with the buttons to step through. */}
+      {revealedLine && revealedLine.length > 0 && (
+        <RevealCard line={revealedLine} pieces={puzzle.position.pieces} replay={replay} />
+      )}
 
-        {/* Text fallback for the principal line — shown whenever a line
-            is available (solved OR gave-up). The replayer above is the
-            primary view; this list is the always-readable backup. */}
-        {revealedLine && revealedLine.length > 0 && (
-          <RevealCard line={revealedLine} pieces={state.pieces} />
-        )}
+      {status !== 'solved' && status !== 'wrong' && !revealedLine && (
+        <button onClick={() => setShowGiveUpConfirm(true)} disabled={locked} className={SECONDARY}>
+          <Flag {...ICON16} />
+          {t('puzzle.giveUp')}
+        </button>
+      )}
 
-        {status !== 'solved' && status !== 'wrong' && !revealedLine && (
-          <button onClick={() => setShowGiveUpConfirm(true)} disabled={locked} className={SECONDARY}>
-            <Flag {...ICON16} />
-            {t('puzzle.giveUp')}
-          </button>
-        )}
+      <Link href={backHref} className={QUIET}>
+        <Home {...ICON16} />
+        {t('puzzle.backToMenu')}
+      </Link>
+    </>
+  );
 
-        <Link href={backHref} className={QUIET}>
-          <Home {...ICON16} />
-          {t('puzzle.backToMenu')}
-        </Link>
-      </aside>
+  // One rail on a short screen leads with the controls, so they are in view
+  // without scrolling.
+  const controlsFirst = layout.cellSize < 30;
+  const column = 'w-full flex flex-col gap-3';
+
+  return (
+    <>
+      <BoardLayout
+        layout={layout}
+        context={context}
+        actions={actions}
+        board={
+          <>
+            <GameBoard
+              state={replay.state ?? displayState}
+              cellSize={layout.cellSize}
+              onCellClick={replay.state ? noop : onCellClick}
+            />
+            {/* Over the board, so nothing shifts when it comes and goes. */}
+            <AnimatePresence>
+              {feedback && (
+                <motion.div
+                  key={feedback}
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18 }}
+                  className={`absolute top-2 left-1/2 -translate-x-1/2 z-20 rounded-lg px-3 h-9 inline-flex items-center text-sm font-medium pointer-events-none whitespace-nowrap bg-zi-surface border border-zi-lineStrong shadow-[0_8px_24px_rgba(0,0,0,0.4)] ${status === 'wrong' ? 'text-zi-negative' : 'text-zi-text'}`}
+                >
+                  {feedback}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </>
+        }
+        start={<div className={column}>{info}</div>}
+        end={<div className={column}>{play}</div>}
+        side={<div className={column}>{controlsFirst ? <>{play}{info}</> : <>{info}{play}</>}</div>}
+        stackBelow={<div className={`${column} max-w-md mx-auto`}>{controlsFirst ? <>{play}{info}</> : <>{info}{play}</>}</div>}
+      />
 
       <AnimatePresence>
         {showGiveUpConfirm && (
@@ -356,7 +371,7 @@ function PuzzleSession({ puzzle, locale, backHref, isArchive }: PuzzleSessionPro
       )}
 
       <AchievementToast ids={newAchievements} onDone={() => setNewAchievements([])} />
-    </div>
+    </>
   );
 }
 
@@ -497,23 +512,24 @@ function WrongMovePanel({
   );
 }
 
-function RevealCard({ line, pieces }: { line: ReplayPly[]; pieces: { id: string; type: string }[] }) {
+function RevealCard({ line, pieces, replay }: { line: ReplayPly[]; pieces: { id: string; type: string }[]; replay: Replay }) {
   const { t } = useSettings();
   return (
     <div className="rounded-xl p-5 bg-zi-surface border border-zi-line">
       <div className="text-sm font-medium mb-3">{t('puzzle.showingSolution')}</div>
+      <div className="mb-3"><ReplayControls replay={replay} /></div>
       <ol className="flex flex-col gap-2 text-sm">
         {line.map((ply, i) => {
           const piece = pieces.find(pp => pp.id === ply.move?.pieceId);
-          const what = piece?.type ?? ply.move?.pieceId ?? '?';
+          const what = piece ? t(`piece.${piece.type}`) : '?';
           const t2 = ply.move?.target;
           const attacker = ply.side === 'attacker';
           return (
             <li key={i} className={`flex items-center gap-3 ${attacker ? 'text-zi-text' : 'text-zi-text3'}`}>
               <span className="w-5 font-mono text-xs text-zi-text3 tabular-nums">{i + 1}</span>
               <span aria-hidden className={`w-1.5 h-1.5 rounded-full ${attacker ? 'bg-zi-gold' : 'bg-zi-text3'}`} />
-              <span className="capitalize">{what}</span>
-              <span className="font-mono text-xs tabular-nums ms-auto">{t2?.row ?? '?'}, {t2?.col ?? '?'}</span>
+              <span>{what}</span>
+              <span className="font-mono text-xs tabular-nums ms-auto">{t2 ? squareLabel(t2.row, t2.col) : '?'}</span>
             </li>
           );
         })}

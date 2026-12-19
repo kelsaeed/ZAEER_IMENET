@@ -64,7 +64,7 @@ export function TopBarActions({
 /** The one top bar: the brand on the start side, the controls on the end
  *  side. It sits in the page flow, so nothing it holds can ever cover the
  *  board. Landscape matches place the two halves over the rails instead
- *  (see MatchLayout). */
+ *  (see BoardLayout). */
 export default function TopBar({
   context, actions, brandHref, className = '',
 }: {

@@ -39,3 +39,11 @@ test('wide windows get two rails, laptops short on width get one', () => {
   assert.equal(computeGameLayout(1280, 720).mode, 'side');
   assert.equal(computeGameLayout(1100, 800).mode, 'side');
 });
+
+test('lessons keep their text and the whole board on a phone screen', () => {
+  for (const [w, h] of [[390, 844], [390, 664], [820, 1180]]) {
+    const l = computeGameLayout(w, h, { above: 190 });
+    assert.equal(l.mode, 'stack');
+    assert.ok(boardPx(l.cellSize) + 56 + 190 <= h, `${w}x${h}`);
+  }
+});
