@@ -28,6 +28,8 @@ export function historyReviewState(state: GameState, viewingHistoryIndex: number
     currentPlayer: snap.currentPlayer,
     lastAction: snap.lastAction,
     turn: snap.turn,
+    // Up to here only, so the board points at the move that led to this view.
+    history: state.history.slice(0, viewingHistoryIndex + 1),
     selectedPieceId: null,
     validMoves: [],
     canRotate: false,

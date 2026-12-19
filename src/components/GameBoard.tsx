@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { GamePiece, GameState, Player } from '@/game/types';
 import BoardCell from './BoardCell';
 import BoardDecor from './BoardDecor';
+import LastMoveMark from './LastMoveMark';
 import RotationHint from './RotationHint';
 import { BOARD_SIZE, colLabel, rowLabel, squareLabel } from '@/game/constants';
 import { cellKey, buildCellPieceMap, buildValidMoveSet, pickMainPiece, NO_PIECES } from '@/game/boardLayout';
@@ -488,6 +489,8 @@ export default function GameBoard({
           </div>
 
           <BoardDecor cellSize={cellSize} flip={flip} />
+
+          <LastMoveMark state={state} cellSize={cellSize} flip={flip} />
 
           {extraHighlights?.map(h => (
             <div

@@ -85,6 +85,7 @@ function pushHistory(
   currentPlayer: Player,
   lastAction: ActionMessage,
   turn: number,
+  movedId: string | undefined,
 ): HistorySnapshot[] {
   // Deep-clone pieces so subsequent mutations to the live array can't bleed
   // into the snapshot.
@@ -93,6 +94,7 @@ function pushHistory(
     currentPlayer,
     lastAction,
     turn,
+    movedId,
   };
   const next = [...state.history, snapshot];
   if (next.length > HISTORY_LIMIT) next.splice(0, next.length - HISTORY_LIMIT);
@@ -967,7 +969,7 @@ export function applyMove(state: GameState, pieceId: string, targetRow: number, 
       winner,
       turn: newTurn,
       lastAction: finalAction,
-      history: pushHistory(state, pieces, state.currentPlayer, finalAction, newTurn),
+      history: pushHistory(state, pieces, state.currentPlayer, finalAction, newTurn, pieceId),
       viewingHistoryIndex: null,
     };
   }
@@ -1005,7 +1007,7 @@ export function applyMove(state: GameState, pieceId: string, targetRow: number, 
     winner,
     turn: newTurn,
     lastAction: finalAction,
-    history: pushHistory(state, pieces, newPlayer, finalAction, newTurn),
+    history: pushHistory(state, pieces, newPlayer, finalAction, newTurn, pieceId),
     viewingHistoryIndex: null,
   };
   return applyClockTick(candidate, tick);
@@ -1071,7 +1073,7 @@ export function applyEndTurn(state: GameState): GameState {
     antOriginalPosition: undefined,
     antMovedThisTurn: false,
     antAttackedThisTurn: false,
-    history: pushHistory(state, pieces, newPlayer, lastAction, newTurn),
+    history: pushHistory(state, pieces, newPlayer, lastAction, newTurn, state.selectedPieceId ?? undefined),
     viewingHistoryIndex: null,
     turn: newTurn,
     lastAction,

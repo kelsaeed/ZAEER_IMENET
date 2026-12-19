@@ -94,6 +94,8 @@ export interface HistorySnapshot {
   currentPlayer: Player;
   lastAction: ActionMessage;
   turn: number;
+  /** The piece that acted. Missing in games saved before it was recorded. */
+  movedId?: string;
 }
 
 export interface GameState {
