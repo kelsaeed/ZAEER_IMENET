@@ -41,9 +41,9 @@ export interface TimeControlPreset {
 }
 
 /** Local single-player AI difficulty levels.
- *  - 'butterfly' = easy (random legal move)
- *  - 'monkey'    = medium (1-ply greedy heuristic)
- *  - 'lion'      = hard   (2-ply minimax)
+ *  - 'butterfly' = easy   (looks 2 moves ahead, careless now and then)
+ *  - 'monkey'    = medium (4 moves ahead)
+ *  - 'lion'      = hard   (as far as it can see in 1.8 s)
  *  null = no AI (regular pass-and-play). */
 export type AiLevel = 'butterfly' | 'monkey' | 'lion';
 

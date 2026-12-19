@@ -2,41 +2,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOARD_SIZE, isThrone, isBarrier, ORIENTATION_LABEL } from '@/game/constants';
 import { puzzleSnapshotToState, type PuzzleSnapshotV1, type PuzzleMove } from '@/game/puzzleTypes';
-import { simulatePuzzleMove } from '@/game/puzzleValidator';
+import { isLegalMove, simulatePuzzleMove } from '@/game/puzzleValidator';
 import { getValidMoves } from '@/game/logic';
 import { chooseAiMove } from '@/game/ai';
 import type { GameState, GamePiece, Orientation, Player } from '@/game/types';
 import { PieceGlyph } from '@/components/Pieces';
 
-// Defender plays the strongest local AI ('lion' = hard, depth-5
-// iterative deepening, ~1.8s budget). The puzzle's correctness on
+// Defender plays the strongest local AI ('lion' = hard,
+// ~1.8s budget). The puzzle's correctness on
 // save still depends on EVERY defender reply (validator brute-forces
 // the AND/OR tree); the hard AI here just picks a tough-looking
 // principal variation so the curator sees the position the most
 // dangerous defender would steer to.
 function pickDefenderMove(state: GameState, defender: Player): PuzzleMove | null {
-  const dm = chooseAiMove(state, defender, 'lion');
-  if (!dm) return null;
-  return { pieceId: dm.pieceId, target: dm.target, rotateTo: dm.rotateTo };
-}
-
-// simulatePuzzleMove doesn't validate move geometry — it executes
-// whatever target you hand it via applyMove. So before reusing a
-// cached defender reply, confirm the move is still legal in the
-// current state (pieceId still alive on the right side, target still
-// in this piece's legal set, ant rotation still valid). Without this
-// guard a stale cached reply could teleport a piece to a square it
-// can't legally reach.
-function isStillLegal(state: GameState, move: PuzzleMove, side: Player): boolean {
-  const piece = state.pieces.find(p => p.id === move.pieceId);
-  if (!piece) return false;
-  if (piece.player !== side) return false;
-  if (piece.isParalyzed) return false;
-  const { moves, validRotations } = getValidMoves(piece, state.pieces);
-  const targetLegal = moves.some(m => m.row === move.target.row && m.col === move.target.col);
-  if (!targetLegal) return false;
-  if (move.rotateTo && !validRotations.includes(move.rotateTo)) return false;
-  return true;
+  return chooseAiMove(state, defender, 'lion');
 }
 
 // Visual click-to-record editor for a puzzle's attacker line. Replaces
@@ -124,7 +103,8 @@ export default function SolutionRecorder({ snapshot, value, onChange }: Props) {
       // because the attacker line above was edited) could teleport
       // illegally. If invalid, drop it and recompute.
       let reply: PuzzleMove | null = cache[i] ?? null;
-      if (reply && !isStillLegal(s, reply, defenderSide)) reply = null;
+      // A cached reply may no longer be possible here.
+      if (reply && !isLegalMove(s, defenderSide, reply)) reply = null;
       if (!reply) {
         reply = pickDefenderMove(s, defenderSide);
         cache[i] = reply;

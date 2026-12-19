@@ -2,7 +2,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { GameState, Orientation, AiLevel, TimeControl } from '@/game/types';
 import { createInitialState } from '@/game/initialState';
-import { applyMove, applyEndTurn, applyTimeout } from '@/game/logic';
+import { applyTimeout } from '@/game/logic';
 import {
   reduceCellClick,
   reduceRotateAntTo,
@@ -10,6 +10,7 @@ import {
   reduceSwitchToShieldedPiece,
   reduceSwitchToShieldingButterfly,
 } from '@/game/interactions';
+import { simulatePuzzleMove } from '@/game/puzzleValidator';
 import { isAiTurn, aiResultStillApplies } from '@/game/aiTurn';
 import { requestAiMove } from '@/lib/ai/aiWorkerClient';
 
@@ -154,25 +155,7 @@ export function useGame() {
           // the turn advanced or it's no longer the bot's move.
           if (!aiResultStillApplies(prev, thinkAtTurn)) return prev;
 
-          let next = applyMove(prev, move.pieceId, move.target.row, move.target.col);
-          // Ant moves don't end the turn on their own — applyMove keeps the
-          // ant selected, expecting rotate-then-EndTurn from the human HUD.
-          // For the AI, commit the optional rotation and end the turn.
-          const moved = next.pieces.find(p => p.id === move.pieceId);
-          if (
-            moved?.type === 'ant'
-            && next.phase === 'playing'
-            && next.currentPlayer === 2
-          ) {
-            if (move.rotateTo && (next.validRotations ?? []).includes(move.rotateTo)) {
-              const rotated = next.pieces.map(p =>
-                p.id === move.pieceId ? { ...p, orientation: move.rotateTo } : p
-              );
-              next = { ...next, pieces: rotated, antHasRotated: true };
-            }
-            next = applyEndTurn(next);
-          }
-          return next;
+          return simulatePuzzleMove(prev, move);
         });
       });
     }, 600);
