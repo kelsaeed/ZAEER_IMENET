@@ -197,7 +197,8 @@ function proveAttackerNode(
     const sub = proveAfterAttackerMove(
       next,
       attackerSide,
-      hintLine,
+      // The root's own move was already taken off the hint line.
+      pinnedMove ? hintLine : hintLine.slice(1),
       depthRemaining - 1,
     );
     if (sub.ok) {
@@ -298,7 +299,18 @@ function proveAfterAttackerMove(
     branches.push({ reply, next: sub.node });
   }
 
+  // The player is always answered with the first branch, so lead with the
+  // defence that holds out longest.
+  const held = new Map(branches.map(b => [b, movesToWin(b.next)]));
+  branches.sort((a, b) => held.get(b)! - held.get(a)!);
   return { ok: true, branches };
+}
+
+/** Attacker moves still needed from here against the longest defence. */
+export function movesToWin(node: SolutionNode): number {
+  if (node.type === 'kill') return 0;
+  // Branches are already longest first.
+  return 1 + movesToWin(node.defenderBranches[0].next);
 }
 
 // ─── Move enumeration (rigorous) ─────────────────────────────────────────
