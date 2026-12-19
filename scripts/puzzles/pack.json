@@ -1,0 +1,290 @@
+[
+  {
+    "moves": 2, "difficulty": 2,
+    "title": {"en": "Give to get", "ar": "أعطِ لتأخذ"},
+    "flavour": {"en": "Win in 2 moves. Sometimes the best way in is to offer something.", "ar": "اربح في حركتين. أحيانًا أفضل طريق هو أن تقدّم شيئًا أولًا."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 5, "col": 10, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 8, "col": 5, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_1", "type": "elephant", "player": 1, "row": 2, "col": 10, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_2", "type": "elephant", "player": 1, "row": 12, "col": 4, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_3", "type": "elephant", "player": 1, "row": 7, "col": 13, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "butterfly_p2_1", "type": "butterfly", "player": 2, "row": 11, "col": 9, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_1", "type": "elephant", "player": 2, "row": 9, "col": 5, "hp": 2, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "elephant_p1_2", "target": {"row": 8, "col": 4}},
+      {"pieceId": "lion_p2_1", "target": {"row": 8, "col": 4}},
+      {"pieceId": "elephant_p1_2", "target": {"row": 8, "col": 5}}
+    ]
+  },
+  {
+    "moves": 3, "difficulty": 3,
+    "title": {"en": "Hold still", "ar": "لا تتحرّك"},
+    "flavour": {"en": "Win in 3 moves. A lion that can't move can't run away.", "ar": "اربح في ٣ حركات. الأسد الذي لا يتحرّك لا يهرب."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 4, "col": 9, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p1_2", "type": "lion", "player": 1, "row": 3, "col": 8, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p1_1", "type": "bat", "player": 1, "row": 1, "col": 12, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_1", "type": "bat", "player": 2, "row": 11, "col": 12, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_1", "type": "elephant", "player": 2, "row": 8, "col": 5, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_2", "type": "elephant", "player": 2, "row": 6, "col": 3, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_3", "type": "elephant", "player": 2, "row": 5, "col": 3, "hp": 2, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "bat_p1_1", "target": {"row": 4, "col": 9}},
+      {"pieceId": "elephant_p2_1", "target": {"row": 4, "col": 5}},
+      {"pieceId": "lion_p1_2", "target": {"row": 3, "col": 9}},
+      {"pieceId": "bat_p2_1", "target": {"row": 10, "col": 11}},
+      {"pieceId": "lion_p1_2", "target": {"row": 4, "col": 9}}
+    ]
+  },
+  {
+    "moves": 2, "difficulty": 2,
+    "title": {"en": "Too close", "ar": "قريب جدًا"},
+    "flavour": {"en": "Win in 2 moves. Many attacks look good here. Only one works.", "ar": "اربح في حركتين. هجمات كثيرة تبدو جيدة هنا. واحدة فقط تنجح."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 6, "col": 3, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p1_2", "type": "lion", "player": 1, "row": 7, "col": 11, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_1", "type": "elephant", "player": 1, "row": 3, "col": 4, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_2", "type": "elephant", "player": 1, "row": 8, "col": 2, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_3", "type": "elephant", "player": 1, "row": 7, "col": 0, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_1", "type": "elephant", "player": 2, "row": 12, "col": 0, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_1", "type": "bat", "player": 2, "row": 8, "col": 13, "hp": 1, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "elephant_p1_3", "target": {"row": 7, "col": 3}},
+      {"pieceId": "lion_p2_1", "target": {"row": 7, "col": 3}},
+      {"pieceId": "elephant_p1_3", "target": {"row": 6, "col": 3}}
+    ]
+  },
+  {
+    "moves": 3, "difficulty": 3,
+    "title": {"en": "Which door?", "ar": "أيّ باب؟"},
+    "flavour": {"en": "Win in 3 moves. The throne has two open sides. Pick the right way in.", "ar": "اربح في ٣ حركات. للعرش جانبان مفتوحان. اختر الطريق الصحيح."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 6, "col": 10, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 5, "col": 9, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p1_1", "type": "bat", "player": 1, "row": 9, "col": 0, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_1", "type": "elephant", "player": 1, "row": 3, "col": 1, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_2", "type": "elephant", "player": 1, "row": 8, "col": 4, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "ant_p2_1", "type": "ant", "player": 2, "row": 1, "col": 7, "hp": 1, "isDamaged": false, "isParalyzed": false, "orientation": "horizontal"},
+      {"id": "monkey_p2_1", "type": "monkey", "player": 2, "row": 13, "col": 4, "hp": 1, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "lion_p1_1", "target": {"row": 7, "col": 10}},
+      {"pieceId": "monkey_p2_1", "target": {"row": 9, "col": 0}},
+      {"pieceId": "lion_p1_1", "target": {"row": 7, "col": 9}},
+      {"pieceId": "lion_p2_1", "target": {"row": 4, "col": 9}},
+      {"pieceId": "lion_p1_1", "target": {"row": 7, "col": 8}}
+    ]
+  },
+  {
+    "moves": 3, "difficulty": 4,
+    "title": {"en": "The corner", "ar": "الزاوية"},
+    "flavour": {"en": "Win in 3 moves. Take away the squares before you attack.", "ar": "اربح في ٣ حركات. أغلق المربعات قبل أن تهاجم."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 10, "col": 9, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 11, "col": 1, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_1", "type": "elephant", "player": 1, "row": 12, "col": 10, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_2", "type": "elephant", "player": 1, "row": 14, "col": 2, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_1", "type": "elephant", "player": 2, "row": 3, "col": 4, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "monkey_p2_1", "type": "monkey", "player": 2, "row": 5, "col": 4, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_1", "type": "bat", "player": 2, "row": 13, "col": 6, "hp": 1, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "elephant_p1_1", "target": {"row": 12, "col": 1}},
+      {"pieceId": "lion_p2_1", "target": {"row": 11, "col": 0}},
+      {"pieceId": "elephant_p1_2", "target": {"row": 14, "col": 0}},
+      {"pieceId": "bat_p2_1", "target": {"row": 10, "col": 9}},
+      {"pieceId": "elephant_p1_2", "target": {"row": 11, "col": 0}}
+    ]
+  },
+  {
+    "moves": 3, "difficulty": 4,
+    "title": {"en": "Close the line", "ar": "أغلق الخط"},
+    "flavour": {"en": "Win in 3 moves. Your lion wants to go. Make the road safe first.", "ar": "اربح في ٣ حركات. أسدك يريد أن ينطلق. أمّن الطريق أولًا."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 8, "col": 10, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 12, "col": 12, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p1_1", "type": "bat", "player": 1, "row": 2, "col": 6, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "ant_p1_1", "type": "ant", "player": 1, "row": 14, "col": 13, "hp": 1, "isDamaged": false, "isParalyzed": false, "orientation": "vertical"},
+      {"id": "elephant_p2_1", "type": "elephant", "player": 2, "row": 8, "col": 13, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_2", "type": "elephant", "player": 2, "row": 14, "col": 7, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_1", "type": "bat", "player": 2, "row": 8, "col": 6, "hp": 1, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "bat_p1_1", "target": {"row": 8, "col": 12}},
+      {"pieceId": "lion_p2_1", "target": {"row": 11, "col": 12}},
+      {"pieceId": "lion_p1_1", "target": {"row": 8, "col": 9}},
+      {"pieceId": "lion_p2_1", "target": {"row": 10, "col": 12}},
+      {"pieceId": "lion_p1_1", "target": {"row": 8, "col": 8}}
+    ]
+  },
+  {
+    "moves": 2, "difficulty": 2,
+    "title": {"en": "An open hand", "ar": "يد مفتوحة"},
+    "flavour": {"en": "Win in 2 moves. Look at what happens after they take.", "ar": "اربح في حركتين. انظر ماذا يحدث بعد أن يأخذوا."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 6, "col": 10, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 7, "col": 4, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_1", "type": "elephant", "player": 1, "row": 3, "col": 5, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_2", "type": "elephant", "player": 1, "row": 3, "col": 11, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_3", "type": "elephant", "player": 1, "row": 8, "col": 10, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "monkey_p2_1", "type": "monkey", "player": 2, "row": 7, "col": 3, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "butterfly_p2_1", "type": "butterfly", "player": 2, "row": 2, "col": 5, "hp": 1, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "elephant_p1_3", "target": {"row": 8, "col": 4}},
+      {"pieceId": "lion_p2_1", "target": {"row": 8, "col": 4}},
+      {"pieceId": "elephant_p1_3", "target": {"row": 7, "col": 4}}
+    ]
+  },
+  {
+    "moves": 3, "difficulty": 3,
+    "title": {"en": "Night visitor", "ar": "زائر الليل"},
+    "flavour": {"en": "Win in 3 moves. The bat moves first. The elephant has time.", "ar": "اربح في ٣ حركات. الخفاش يبدأ. والفيل لديه وقت."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 3, "col": 4, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 11, "col": 3, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_1", "type": "elephant", "player": 1, "row": 8, "col": 11, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p1_1", "type": "bat", "player": 1, "row": 4, "col": 9, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p1_2", "type": "bat", "player": 1, "row": 10, "col": 2, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_1", "type": "bat", "player": 2, "row": 3, "col": 12, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_2", "type": "bat", "player": 2, "row": 2, "col": 11, "hp": 1, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "bat_p1_2", "target": {"row": 11, "col": 3}},
+      {"pieceId": "bat_p2_1", "target": {"row": 5, "col": 14}},
+      {"pieceId": "elephant_p1_1", "target": {"row": 8, "col": 3}},
+      {"pieceId": "bat_p2_1", "target": {"row": 4, "col": 13}},
+      {"pieceId": "elephant_p1_1", "target": {"row": 11, "col": 3}}
+    ]
+  },
+  {
+    "moves": 3, "difficulty": 4,
+    "title": {"en": "Bait", "ar": "الطُعم"},
+    "flavour": {"en": "Win in 3 moves. Every piece is busy with something. Keep them busy.", "ar": "اربح في ٣ حركات. كل قطعة مشغولة بشيء. أبقِها مشغولة."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 7, "col": 10, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 11, "col": 3, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_1", "type": "elephant", "player": 1, "row": 0, "col": 13, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_1", "type": "elephant", "player": 2, "row": 5, "col": 7, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_2", "type": "bat", "player": 2, "row": 12, "col": 14, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "monkey_p2_1", "type": "monkey", "player": 2, "row": 1, "col": 10, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_3", "type": "bat", "player": 2, "row": 10, "col": 11, "hp": 1, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "elephant_p1_1", "target": {"row": 11, "col": 13}},
+      {"pieceId": "lion_p2_1", "target": {"row": 12, "col": 3}},
+      {"pieceId": "lion_p1_1", "target": {"row": 7, "col": 9}},
+      {"pieceId": "bat_p2_2", "target": {"row": 11, "col": 13}},
+      {"pieceId": "lion_p1_1", "target": {"row": 7, "col": 8}}
+    ]
+  },
+  {
+    "moves": 3, "difficulty": 4,
+    "title": {"en": "Face to face", "ar": "وجهًا لوجه"},
+    "flavour": {"en": "Win in 3 moves. Your lion can do more than run to the throne.", "ar": "اربح في ٣ حركات. أسدك يستطيع أكثر من الركض إلى العرش."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 10, "col": 8, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 10, "col": 6, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p1_2", "type": "lion", "player": 1, "row": 4, "col": 6, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_1", "type": "elephant", "player": 1, "row": 11, "col": 12, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_2", "type": "elephant", "player": 1, "row": 10, "col": 14, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "butterfly_p2_2", "type": "butterfly", "player": 2, "row": 10, "col": 4, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_1", "type": "elephant", "player": 2, "row": 6, "col": 11, "hp": 2, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "lion_p1_1", "target": {"row": 10, "col": 7}},
+      {"pieceId": "lion_p2_1", "target": {"row": 10, "col": 5}},
+      {"pieceId": "elephant_p1_1", "target": {"row": 11, "col": 5}},
+      {"pieceId": "lion_p2_1", "target": {"row": 11, "col": 5}},
+      {"pieceId": "elephant_p1_1", "target": {"row": 10, "col": 5}}
+    ]
+  },
+  {
+    "moves": 3, "difficulty": 5,
+    "title": {"en": "No time to lose", "ar": "لا وقت نضيّعه"},
+    "flavour": {"en": "Win in 3 moves. They are about to win too. Every move must count.", "ar": "اربح في ٣ حركات. هم أيضًا على وشك الفوز. كل حركة مهمة."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 9, "col": 10, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 7, "col": 10, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_1", "type": "elephant", "player": 1, "row": 2, "col": 4, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "butterfly_p1_1", "type": "butterfly", "player": 1, "row": 5, "col": 2, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_2", "type": "elephant", "player": 1, "row": 10, "col": 11, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "monkey_p2_1", "type": "monkey", "player": 2, "row": 8, "col": 9, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "ant_p2_1", "type": "ant", "player": 2, "row": 7, "col": 2, "hp": 1, "isDamaged": false, "isParalyzed": false, "orientation": "horizontal"}
+    ] },
+    "line": [
+      {"pieceId": "elephant_p1_2", "target": {"row": 7, "col": 11}},
+      {"pieceId": "lion_p2_1", "target": {"row": 6, "col": 10}},
+      {"pieceId": "elephant_p1_1", "target": {"row": 2, "col": 10}},
+      {"pieceId": "lion_p2_1", "target": {"row": 5, "col": 10}},
+      {"pieceId": "elephant_p1_1", "target": {"row": 5, "col": 10}}
+    ]
+  },
+  {
+    "moves": 3, "difficulty": 4,
+    "title": {"en": "One wing beat", "ar": "رفرفة جناح"},
+    "flavour": {"en": "Win in 3 moves. Stop their plan and start yours with the same move.", "ar": "اربح في ٣ حركات. أوقف خطتهم وابدأ خطتك بالحركة نفسها."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 8, "col": 5, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 9, "col": 3, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "monkey_p1_1", "type": "monkey", "player": 1, "row": 3, "col": 4, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "butterfly_p1_1", "type": "butterfly", "player": 1, "row": 8, "col": 0, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p1_1", "type": "bat", "player": 1, "row": 10, "col": 12, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_1", "type": "bat", "player": 2, "row": 2, "col": 12, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_1", "type": "elephant", "player": 2, "row": 8, "col": 12, "hp": 2, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "bat_p1_1", "target": {"row": 8, "col": 10}},
+      {"pieceId": "lion_p2_1", "target": {"row": 9, "col": 4}},
+      {"pieceId": "lion_p1_1", "target": {"row": 8, "col": 6}},
+      {"pieceId": "lion_p2_1", "target": {"row": 8, "col": 4}},
+      {"pieceId": "lion_p1_1", "target": {"row": 8, "col": 7}}
+    ]
+  },
+  {
+    "moves": 3, "difficulty": 5,
+    "title": {"en": "Small paws first", "ar": "الصغير أولًا"},
+    "flavour": {"en": "Win in 3 moves. Twenty-four moves almost work. The right one is quiet.", "ar": "اربح في ٣ حركات. أربع وعشرون حركة تكاد تنجح. الصحيحة هادئة."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 7, "col": 10, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 5, "col": 6, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "monkey_p1_1", "type": "monkey", "player": 1, "row": 7, "col": 9, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "monkey_p2_1", "type": "monkey", "player": 2, "row": 6, "col": 5, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_1", "type": "bat", "player": 2, "row": 8, "col": 9, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_2", "type": "bat", "player": 2, "row": 8, "col": 2, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_1", "type": "elephant", "player": 2, "row": 11, "col": 6, "hp": 2, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "monkey_p1_1", "target": {"row": 8, "col": 9}},
+      {"pieceId": "lion_p2_1", "target": {"row": 4, "col": 6}},
+      {"pieceId": "lion_p1_1", "target": {"row": 7, "col": 9}},
+      {"pieceId": "lion_p2_1", "target": {"row": 3, "col": 6}},
+      {"pieceId": "lion_p1_1", "target": {"row": 7, "col": 8}}
+    ]
+  },
+  {
+    "moves": 3, "difficulty": 5,
+    "title": {"en": "Two lions, one net", "ar": "أسدان وشبكة واحدة"},
+    "flavour": {"en": "Win in 3 moves. They have two lions. One move makes trouble for both.", "ar": "اربح في ٣ حركات. لديهم أسدان. حركة واحدة تربكهما معًا."},
+    "position": { "v": 1, "sideToMove": 1, "pieces": [
+      {"id": "lion_p1_1", "type": "lion", "player": 1, "row": 9, "col": 10, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_1", "type": "lion", "player": 2, "row": 8, "col": 4, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "lion_p2_2", "type": "lion", "player": 2, "row": 14, "col": 4, "hp": 1, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_1", "type": "elephant", "player": 1, "row": 14, "col": 3, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p1_2", "type": "elephant", "player": 1, "row": 9, "col": 4, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "elephant_p2_3", "type": "elephant", "player": 2, "row": 7, "col": 2, "hp": 2, "isDamaged": false, "isParalyzed": false},
+      {"id": "bat_p2_1", "type": "bat", "player": 2, "row": 12, "col": 8, "hp": 1, "isDamaged": false, "isParalyzed": false}
+    ] },
+    "line": [
+      {"pieceId": "elephant_p1_2", "target": {"row": 8, "col": 4}},
+      {"pieceId": "lion_p2_2", "target": {"row": 15, "col": 4}},
+      {"pieceId": "elephant_p1_1", "target": {"row": 15, "col": 3}},
+      {"pieceId": "bat_p2_1", "target": {"row": 8, "col": 4}},
+      {"pieceId": "elephant_p1_1", "target": {"row": 15, "col": 4}}
+    ]
+  }
+]

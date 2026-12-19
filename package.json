@@ -8,11 +8,12 @@
     "build:prod": "node --max-old-space-size=8192 ./node_modules/next/dist/bin/next build",
     "start": "next start",
     "seed:admin": "node --env-file=.env.local scripts/seed-admin.mjs",
+    "seed:puzzles": "tsx --env-file=.env.local scripts/puzzles/seed.ts",
     "typecheck": "tsc --noEmit",
     "lint": "next lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "tsx --test src/game/*.test.ts src/lib/server/*.test.ts",
+    "test": "tsx --test src/game/*.test.ts src/lib/server/*.test.ts scripts/puzzles/*.test.ts",
     "test:puzzles": "tsx --test src/game/puzzleValidator.test.ts",
     "prepare": "husky"
   },
