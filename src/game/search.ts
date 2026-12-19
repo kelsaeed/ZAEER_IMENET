@@ -389,12 +389,7 @@ function search(pos: Pos, depth: number, alpha: number, beta: number, ply: numbe
 
 // ─── Root ────────────────────────────────────────────────────────────────────
 
-export interface RankedMove {
-  move: Move;
-  score: number;
-  /** positionKey of the position it leads to. */
-  key: string;
-}
+export interface RankedMove { move: Move; score: number }
 
 export interface SearchLimits {
   maxDepth: number;
@@ -406,8 +401,6 @@ export interface SearchLimits {
   window?: number;
   /** Keys of positions already played, so the bot doesn't repeat them. */
   seen?: Set<string>;
-  /** Keys of positions not to move into, unless that wins or nothing else is left. */
-  avoid?: Set<string>;
 }
 
 export function positionKey(pos: Pos): string {
@@ -425,7 +418,7 @@ export function rankMoves(root: Pos, limits: SearchLimits): { ranked: RankedMove
 
   const buf = new Int32Array(2048);
   const n = generateMoves(root, buf, 'all');
-  let ranked: RankedMove[] = Array.from(buf.slice(0, n), move => ({ move, score: 0, key: '' }));
+  let ranked: RankedMove[] = Array.from(buf.slice(0, n), move => ({ move, score: 0 }));
   if (n === 0) return { ranked, depth: 0, nodes };
 
   // Different ways of turning an ant can end in the same position.
@@ -434,14 +427,11 @@ export function rankMoves(root: Pos, limits: SearchLimits): { ranked: RankedMove
   for (const r of ranked) {
     child.copyFrom(root);
     play(child, r.move);
-    r.key = positionKey(child);
-    if (!children.has(r.key)) children.set(r.key, r);
+    const k = positionKey(child);
+    if (!children.has(k)) children.set(k, r);
     r.score = child.winner >= 0 ? WIN : -evaluate(child);
   }
-  ranked = Array.from(children.values());
-  const allowed = limits.avoid?.size ? ranked.filter(r => r.score === WIN || !limits.avoid!.has(r.key)) : ranked;
-  if (allowed.length) ranked = allowed;
-  ranked.sort((a, b) => b.score - a.score);
+  ranked = Array.from(children.values()).sort((a, b) => b.score - a.score);
   hashInto(root, key);
   pathKeys[0] = key[0]; pathKeys[1] = key[1];
 
@@ -449,7 +439,7 @@ export function rankMoves(root: Pos, limits: SearchLimits): { ranked: RankedMove
   for (let depth = 1; depth <= Math.min(limits.maxDepth, MAX_PLY - 10); depth++) {
     const round: RankedMove[] = [];
     let alpha = -WIN;
-    for (const { move, key: leadsTo } of ranked) {
+    for (const { move } of ranked) {
       child.copyFrom(root);
       play(child, move);
       let v: number;
@@ -460,7 +450,7 @@ export function rankMoves(root: Pos, limits: SearchLimits): { ranked: RankedMove
         if (!stopped && v > floor) v = -search(child, depth - 1, -WIN, -floor, 1, true);
       }
       if (stopped) break;
-      round.push({ move, score: v, key: leadsTo });
+      round.push({ move, score: v });
       if (v > alpha) alpha = v;
     }
     // Cut short: what was finished still counts, since the previous best

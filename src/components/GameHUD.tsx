@@ -42,8 +42,6 @@ interface Props {
   viewerPlayer?: Player | null;
   /** The bot is computing its move: the active row says so. */
   thinking?: boolean;
-  /** Extra panel under the last move. */
-  extra?: ReactNode;
   /** Footer labels. Online uses "Lobby" and a resign action in place of a
    *  restart; 'none' hides the second button (spectators, finished games). */
   exitLabel?: string;
@@ -67,7 +65,7 @@ export default function GameHUD({
   onMainMenu, onRestartMatch, onRotateTo, onEndTurn,
   onSwitchToShieldedPiece, onSwitchToShieldingButterfly,
   onHistoryBack, onHistoryForward, onHistoryToLive, onHistoryJumpTo,
-  p1Name, p2Name, viewerPlayer, thinking = false, extra, exitLabel, restartKind = 'restart', part = 'all', width, pieceFirst = false,
+  p1Name, p2Name, viewerPlayer, thinking = false, exitLabel, restartKind = 'restart', part = 'all', width, pieceFirst = false,
 }: Props) {
   const { t } = useSettings();
   const { pieces, currentPlayer, selectedPieceId, turn, lastAction } = state;
@@ -269,7 +267,6 @@ export default function GameHUD({
       <aside className={`${cls} zi-rail`} style={railStyle}>
         {selected ? selectedPanel : pickHint}
         {lastPanel}
-        {extra}
         {historyPanel}
       </aside>
     );
@@ -284,7 +281,6 @@ export default function GameHUD({
       {actions}
       {!pieceFirst && selectedPanel}
       {lastPanel}
-      {extra}
       {historyPanel}
       {cyclePanel}
     </aside>

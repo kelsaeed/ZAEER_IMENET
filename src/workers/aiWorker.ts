@@ -13,7 +13,6 @@
 
 import { chooseAiMove } from '../game/ai';
 import type { AiMove } from '../game/ai';
-import type { BotLesson } from '../game/botLessons';
 import type { GameState, Player, AiLevel } from '../game/types';
 
 export interface AiWorkerRequest {
@@ -21,7 +20,6 @@ export interface AiWorkerRequest {
   state: GameState;
   player: Player;
   level: AiLevel;
-  lessons: readonly BotLesson[];
 }
 
 export interface AiWorkerResponse {
@@ -41,10 +39,10 @@ const ctx = self as unknown as {
 };
 
 ctx.onmessage = (event: MessageEvent<AiWorkerRequest>) => {
-  const { requestId, state, player, level, lessons } = event.data;
+  const { requestId, state, player, level } = event.data;
   const start = performance.now();
   try {
-    const move = chooseAiMove(state, player, level, lessons);
+    const move = chooseAiMove(state, player, level);
     ctx.postMessage({ requestId, move, durationMs: performance.now() - start });
   } catch (err) {
     ctx.postMessage({

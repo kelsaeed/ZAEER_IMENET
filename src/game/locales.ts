@@ -11,16 +11,6 @@ export interface Locale {
 
 const en: Record<string, string> = {
   'hud.lastMove': 'Last move',
-  // Creator only: rating the bot's moves.
-  'rate.title': 'Rate the bot',
-  'rate.count': '{good} good, {weak} weak',
-  'rate.good': 'Good move',
-  'rate.weak': 'Weak move',
-  'rate.hint': 'Only you can see this. Use Replay to rate earlier moves.',
-  'rate.goodNote': 'Saved. The bot will play this again here.',
-  'rate.weakNote': 'Saved. The bot will choose something else here.',
-  'rate.failed': 'Not saved. Check your connection and try again.',
-  'rate.notReady': 'Not saved. The database still needs update 0023.',
   'hud.pickPiece': 'Pick one of your pieces to see where it can go',
   'hud.takes': 'Takes',
   'hud.takenBy': 'Taken by',
@@ -581,15 +571,6 @@ const en: Record<string, string> = {
 
 const ar: Record<string, string> = {
   'hud.lastMove': 'آخر نقلة',
-  'rate.title': 'قيّم نقلة الذكاء',
-  'rate.count': '{good} جيدة، {weak} ضعيفة',
-  'rate.good': 'نقلة جيدة',
-  'rate.weak': 'نقلة ضعيفة',
-  'rate.hint': 'لا يراه أحد غيرك. استخدم إعادة المشاهدة لتقييم نقلات سابقة.',
-  'rate.goodNote': 'تم الحفظ. سيكرر الذكاء هذه النقلة هنا.',
-  'rate.weakNote': 'تم الحفظ. سيختار الذكاء نقلة أخرى هنا.',
-  'rate.failed': 'لم يُحفظ. تحقق من الاتصال وحاول مرة أخرى.',
-  'rate.notReady': 'لم يُحفظ. قاعدة البيانات تحتاج إلى التحديث 0023.',
   'hud.pickPiece': 'اختر إحدى قطعك لترى أين يمكنها التحرك',
   'hud.takes': 'يقتل',
   'hud.takenBy': 'يُقتل بـ',

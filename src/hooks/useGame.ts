@@ -13,7 +13,6 @@ import {
 import { simulatePuzzleMove } from '@/game/puzzleValidator';
 import { isAiTurn, aiResultStillApplies } from '@/game/aiTurn';
 import { requestAiMove } from '@/lib/ai/aiWorkerClient';
-import { currentLessons, loadLessons } from '@/lib/supabase/botLessons';
 
 // Bumped to v3 with the history / review feature: GameState now contains a
 // history array, viewingHistoryIndex, and winScreenDismissed. Older saved
@@ -124,11 +123,6 @@ export function useGame() {
     return () => clearInterval(id);
   }, [isHydrated, state.phase, state.timeControl?.kind, state.clocks?.startedAt, state.currentPlayer]);
 
-  // What the creator has taught the bots, ready before the first bot turn.
-  useEffect(() => {
-    if (state.aiLevel) void loadLessons();
-  }, [state.aiLevel]);
-
   // ── AI scheduler ──────────────────────────────────────────────────────────
   // When the local game is in vs-AI mode and it's player 2's turn, queue an
   // AI move on a short delay so the user perceives the bot "thinking" rather
@@ -152,7 +146,7 @@ export function useGame() {
 
     const timer = setTimeout(() => {
       if (cancelled) return;
-      const handle = requestAiMove(snapshot, 2, level, currentLessons());
+      const handle = requestAiMove(snapshot, 2, level);
       cancelRequest = handle.cancel;
       handle.promise.then(move => {
         if (cancelled || !move) return;

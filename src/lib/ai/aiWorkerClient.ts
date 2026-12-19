@@ -16,7 +16,6 @@
 // starting a new one.
 
 import { chooseAiMove, type AiMove } from '@/game/ai';
-import type { BotLesson } from '@/game/botLessons';
 import type { GameState, Player, AiLevel } from '@/game/types';
 import type { AiWorkerRequest, AiWorkerResponse } from '@/workers/aiWorker';
 
@@ -77,9 +76,9 @@ export function terminateAiWorker(): void {
 }
 
 /** Run the main-thread AI, guarding against a throw. */
-function mainThreadMove(state: GameState, player: Player, level: AiLevel, lessons: readonly BotLesson[]): AiMove | null {
+function mainThreadMove(state: GameState, player: Player, level: AiLevel): AiMove | null {
   try {
-    return chooseAiMove(state, player, level, lessons);
+    return chooseAiMove(state, player, level);
   } catch {
     return null;
   }
@@ -87,14 +86,12 @@ function mainThreadMove(state: GameState, player: Player, level: AiLevel, lesson
 
 /** Ask the worker (or main thread) for the AI's move. Returns a handle whose
  *  `promise` settles with the move and whose `cancel()` abandons it. */
-export function requestAiMove(
-  state: GameState, player: Player, level: AiLevel, lessons: readonly BotLesson[] = [],
-): AiMoveHandle {
+export function requestAiMove(state: GameState, player: Player, level: AiLevel): AiMoveHandle {
   const w = getWorker();
 
   // No worker available — synchronous fallback. Still returns the same shape.
   if (!w) {
-    return { promise: Promise.resolve(mainThreadMove(state, player, level, lessons)), cancel: () => {} };
+    return { promise: Promise.resolve(mainThreadMove(state, player, level)), cancel: () => {} };
   }
 
   const requestId = nextId++;
@@ -106,11 +103,11 @@ export function requestAiMove(
   pending.set(requestId, (res) => {
     // A per-request error (the search threw inside the worker) falls back to
     // the main thread so the bot still moves.
-    if (res.error) resolveFn(mainThreadMove(state, player, level, lessons));
+    if (res.error) resolveFn(mainThreadMove(state, player, level));
     else resolveFn(res.move);
   });
 
-  const payload: AiWorkerRequest = { requestId, state, player, level, lessons };
+  const payload: AiWorkerRequest = { requestId, state, player, level };
   w.postMessage(payload);
 
   const cancel = () => {

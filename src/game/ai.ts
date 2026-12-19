@@ -7,7 +7,6 @@ import type { GameState, Player, AiLevel } from './types';
 import type { PuzzleMove } from './puzzleTypes';
 import { Pos, play, posFromPieces, toPuzzleMove, type Move } from './fastEngine';
 import { positionKey, rankMoves, WIN_SOON, type RankedMove, type SearchLimits } from './search';
-import { lessonsFor, type BotLesson } from './botLessons';
 
 /** A whole turn, including turning an ant before or after it moves. */
 export type AiMove = PuzzleMove;
@@ -34,38 +33,25 @@ const LEVELS: Record<AiLevel, Level> = {
 const OPENING_TURNS = 6;
 const OPENING_SLACK = 12;
 
-export function chooseAiMove(
-  state: GameState, player: Player, level: AiLevel, lessons: readonly BotLesson[] = [],
-): AiMove | null {
+export function chooseAiMove(state: GameState, player: Player, level: AiLevel): AiMove | null {
   if (state.phase !== 'playing' || state.currentPlayer !== player) return null;
 
   const { limits, hurry } = LEVELS[level];
   const slack = state.turn < OPENING_TURNS ? OPENING_SLACK : 0;
   const pos = posFromPieces(state.pieces, player);
-  const ids = state.pieces.map(p => p.id);
-  const { good, weak } = lessonsFor(lessons, level, positionKey(pos));
   const seen = playedPositions(state);
-  const look = (avoid?: Set<string>) => rankMoves(pos, { ...limits, window: slack, seen, avoid }).ranked;
   // Every bot takes a win and dodges a loss it can see, in a hurry or not.
-  let ranked = look(weak);
+  const { ranked } = rankMoves(pos, { ...limits, window: slack, seen });
   if (ranked.length === 0) return null;
-  // Better a move rated weak than a lost game.
-  const avoid = weak.size && ranked[0].score < -WIN_SOON ? undefined : weak;
-  if (avoid !== weak) ranked = look();
-
-  if (good.size && ranked[0].score < WIN_SOON) {
-    const praised = ranked.filter(r => good.has(r.key) && !seen.has(r.key));
-    if (praised.length) return toPuzzleMove(ids, praised[Math.floor(Math.random() * praised.length)].move);
-  }
 
   let options = withinSlack(ranked, slack);
   if (hurry && Math.abs(ranked[0].score) < WIN_SOON && Math.random() < hurry.chance) {
-    const glance = rankMoves(pos, { maxDepth: hurry.depth, ms: 300, window: hurry.slack, seen, avoid }).ranked;
+    const glance = rankMoves(pos, { maxDepth: hurry.depth, ms: 300, window: hurry.slack, seen }).ranked;
     const fair = withinSlack(glance, hurry.slack).filter(r => !losesAtOnce(pos, r.move));
     if (fair.length) options = fair;
   }
   const pick = options[Math.floor(Math.random() * options.length)];
-  return toPuzzleMove(ids, pick.move);
+  return toPuzzleMove(state.pieces.map(p => p.id), pick.move);
 }
 
 /** Can the other side win straight after this move? */
