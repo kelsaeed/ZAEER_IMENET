@@ -13,6 +13,8 @@ import { strict as assert } from 'node:assert';
 import { chooseAiMove } from './ai';
 import { enumerateLegalMoves, isLegalMove, simulatePuzzleMove } from './puzzleValidator';
 import { createInitialState } from './initialState';
+import { posFromPieces } from './fastEngine';
+import { evaluate } from './search';
 import type { GamePiece, GameState, AiLevel } from './types';
 import type { PuzzleMove } from './puzzleTypes';
 import { piece, makeState } from './testHelpers';
@@ -128,4 +130,11 @@ test('medium and hard protect the second lion too', () => {
       assert.equal(end.pieces.filter(p => p.type === 'lion' && p.player === 2).length, 2, level);
     }
   }
+});
+
+test('an elephant gains nothing by charging into the enemy back rows at the start', () => {
+  const start = aiToMove();
+  const worth = (row: number) =>
+    -evaluate(posFromPieces(start.pieces.map(p => (p.id === 'elephant_p2_1' ? { ...p, row } : p)), 1));
+  for (const row of [13, 14]) assert.ok(worth(row) <= worth(9), `row ${row}`);
 });

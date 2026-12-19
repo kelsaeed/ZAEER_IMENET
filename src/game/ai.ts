@@ -1,56 +1,79 @@
 // Local AI for vs-bot games and for showing the best reply in puzzles.
 // The levels share one search (search.ts) and one idea of what is good, so
 // every bot guards its lions, hunts yours and races for the throne. They
-// differ in how far ahead they look and how often they settle for less than
-// the best move.
+// differ in how far ahead they look and how often they play in a hurry.
 
 import type { GameState, Player, AiLevel } from './types';
 import type { PuzzleMove } from './puzzleTypes';
-import { posFromPieces, toPuzzleMove } from './fastEngine';
+import { Pos, play, posFromPieces, toPuzzleMove, type Move } from './fastEngine';
 import { positionKey, rankMoves, WIN_SOON, type RankedMove, type SearchLimits } from './search';
+import { lessonsFor, type BotLesson } from './botLessons';
 
 /** A whole turn, including turning an ant before or after it moves. */
 export type AiMove = PuzzleMove;
 
 interface Level {
   limits: SearchLimits;
-  /** Picks at random among moves this close to the best (a monkey is worth
-   *  260). Scoring the runners-up exactly costs about two moves of depth, so
-   *  only the easy bot does it all game. */
-  slack: number;
-  /** How often it looks no further than its first impression: one move deep,
-   *  with no thought for the reply. Those are the mistakes you can punish. */
-  careless: number;
+  /** Now and then it plays in a hurry: it looks only this deep and settles
+   *  for any move within `slack` of the best it sees there (a monkey is worth
+   *  260). Those are the mistakes you can punish, but never a gift: captures
+   *  are still followed to the end, and it won't hand over the game. */
+  hurry?: { chance: number; depth: number; slack: number };
 }
 
+// Tuned in matches between the levels, so that each one beats the level below
+// about nine games in ten. Easy and Medium are limited by depth, with time to
+// spare, so they play the same on a slow phone as on a fast computer.
 const LEVELS: Record<AiLevel, Level> = {
-  butterfly: { limits: { maxDepth: 2, ms: 400 }, slack: 70, careless: 0.2 },
-  monkey: { limits: { maxDepth: 4, ms: 900 }, slack: 0, careless: 0 },
-  lion: { limits: { maxDepth: 30, ms: 1800 }, slack: 0, careless: 0 },
+  butterfly: { limits: { maxDepth: 2, ms: 1000 }, hurry: { chance: 0.35, depth: 1, slack: 60 } },
+  monkey: { limits: { maxDepth: 3, ms: 1500 }, hurry: { chance: 0.35, depth: 2, slack: 0 } },
+  lion: { limits: { maxDepth: 30, ms: 1800 } },
 };
 
 /** Every bot varies its first few turns, or each game would open the same. */
 const OPENING_TURNS = 6;
 const OPENING_SLACK = 12;
 
-export function chooseAiMove(state: GameState, player: Player, level: AiLevel): AiMove | null {
+export function chooseAiMove(
+  state: GameState, player: Player, level: AiLevel, lessons: readonly BotLesson[] = [],
+): AiMove | null {
   if (state.phase !== 'playing' || state.currentPlayer !== player) return null;
 
-  const { limits, slack: usual, careless } = LEVELS[level];
-  const slack = state.turn < OPENING_TURNS ? Math.max(usual, OPENING_SLACK) : usual;
+  const { limits, hurry } = LEVELS[level];
+  const slack = state.turn < OPENING_TURNS ? OPENING_SLACK : 0;
   const pos = posFromPieces(state.pieces, player);
-  // Every bot takes a win and dodges a loss it can see, careless or not.
-  const { ranked } = rankMoves(pos, { ...limits, window: slack, seen: playedPositions(state) });
+  const ids = state.pieces.map(p => p.id);
+  const { good, weak } = lessonsFor(lessons, level, positionKey(pos));
+  const seen = playedPositions(state);
+  const look = (avoid?: Set<string>) => rankMoves(pos, { ...limits, window: slack, seen, avoid }).ranked;
+  // Every bot takes a win and dodges a loss it can see, in a hurry or not.
+  let ranked = look(weak);
   if (ranked.length === 0) return null;
+  // Better a move rated weak than a lost game.
+  const avoid = weak.size && ranked[0].score < -WIN_SOON ? undefined : weak;
+  if (avoid !== weak) ranked = look();
+
+  if (good.size && ranked[0].score < WIN_SOON) {
+    const praised = ranked.filter(r => good.has(r.key) && !seen.has(r.key));
+    if (praised.length) return toPuzzleMove(ids, praised[Math.floor(Math.random() * praised.length)].move);
+  }
 
   let options = withinSlack(ranked, slack);
-  if (careless > 0 && Math.abs(ranked[0].score) < WIN_SOON && Math.random() < careless) {
-    const safe = new Set(ranked.filter(r => r.score > -WIN_SOON).map(r => r.move));
-    const glance = rankMoves(pos, { maxDepth: 1, ms: 100, window: slack }).ranked.filter(r => safe.has(r.move));
-    if (glance.length) options = withinSlack(glance, slack);
+  if (hurry && Math.abs(ranked[0].score) < WIN_SOON && Math.random() < hurry.chance) {
+    const glance = rankMoves(pos, { maxDepth: hurry.depth, ms: 300, window: hurry.slack, seen, avoid }).ranked;
+    const fair = withinSlack(glance, hurry.slack).filter(r => !losesAtOnce(pos, r.move));
+    if (fair.length) options = fair;
   }
   const pick = options[Math.floor(Math.random() * options.length)];
-  return toPuzzleMove(state.pieces.map(p => p.id), pick.move);
+  return toPuzzleMove(ids, pick.move);
+}
+
+/** Can the other side win straight after this move? */
+function losesAtOnce(pos: Pos, move: Move): boolean {
+  const next = new Pos();
+  next.copyFrom(pos);
+  play(next, move);
+  return next.winner < 0 && rankMoves(next, { maxDepth: 1, ms: 100 }).ranked[0]?.score > WIN_SOON;
 }
 
 function withinSlack(ranked: RankedMove[], slack: number): RankedMove[] {

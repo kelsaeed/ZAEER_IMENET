@@ -7,6 +7,7 @@ import dynamic from 'next/dynamic';
 import { useGame } from '@/hooks/useGame';
 import { useGameAudio } from '@/hooks/useGameAudio';
 import { useSettings } from '@/hooks/useSettings';
+import { useUser } from '@/hooks/useUser';
 import { AI_LEVEL_META } from '@/game/ai';
 import StartScreen from '@/components/StartScreen';
 import AntActionBar from '@/components/AntActionBar';
@@ -34,6 +35,8 @@ function scrollToRotationSection() {
 // so by the time the player clicks Start, the chunks are already cached.
 const GameBoard = dynamic(() => import('@/components/GameBoard'), { ssr: false });
 const WinScreen = dynamic(() => import('@/components/WinScreen'), { ssr: false });
+// The creator's own tool, so nobody else downloads it.
+const BotRating = dynamic(() => import('@/components/BotRating'), { ssr: false });
 const AchievementToast = dynamic(() => import('@/components/AchievementToast'), { ssr: false });
 
 export default function Home() {
@@ -57,6 +60,7 @@ export default function Home() {
     showWinScreen,
   } = useGame();
   const { isRTL, t } = useSettings();
+  const { profile } = useUser();
 
   // Sound + haptics. Offline play has the human as player 1, so we
   // pass viewerPlayer=1; pass-and-play with two humans on the same
@@ -151,6 +155,13 @@ export default function Home() {
     p2Name: botName,
     viewerPlayer: state.aiLevel ? (1 as const) : null,
     thinking: aiThinking && !reviewing,
+    extra: profile?.is_admin && state.aiLevel ? (
+      <BotRating
+        level={state.aiLevel}
+        history={state.history}
+        index={state.viewingHistoryIndex ?? state.history.length - 1}
+      />
+    ) : null,
   };
 
   return (
