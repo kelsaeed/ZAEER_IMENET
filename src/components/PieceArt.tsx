@@ -21,6 +21,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { PieceType } from '@/game/types';
 import { CARVED, antSegment, type CarvedGlyph, type CarvedPalette } from './pieceArtCarved';
 import { PIECE_SPRITE_VERSIONS } from './pieceSpriteVersions';
+import { LION_PATH } from './lionPath';
 
 /** carved / classic are drawn here as SVG; the rest are image skins. */
 export type Skin = 'carved' | 'classic' | ImageSkin;
@@ -420,12 +421,12 @@ function CarvedToken({
   );
 }
 
-/** The brand mark: the carved lion in two golds, mane darker than the
- *  face, carved lines in the background colour. */
-export function LionMark({ size = 22, bg = '#141311', className }: { size?: number; bg?: string; className?: string }) {
+/** The brand mark: a lion's face cut into a hexagon, in one gold. The
+ *  cuts are see-through, so it sits on any background. */
+export function LionMark({ size = 22, color = '#e2b553', className }: { size?: number; color?: string; className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} className={className} aria-hidden>
-      {CARVED.lion.paint({ A: '#f1d58e', S: '#e2b553', L: bg, B: bg, D: bg, fine: size >= 40 })}
+    <svg viewBox="0 0 256 256" width={size} height={size} className={className} aria-hidden>
+      <path d={LION_PATH} fill={color} fillRule="evenodd" />
     </svg>
   );
 }

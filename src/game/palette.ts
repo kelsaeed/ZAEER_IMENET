@@ -168,3 +168,28 @@ export function paletteIssues(t: Board): PaletteIssue[] {
   if (dot && cells.some(c => distance(over(dot, c) ?? c, c) < MOVE_ON_CELL)) out.push('moves-hard-to-see');
   return out;
 }
+
+/** OKLCH -> #rrggbb, clipped into sRGB. */
+export function fromLch({ L, C, h }: Lch): string {
+  const a = C * Math.cos((h * Math.PI) / 180);
+  const b = C * Math.sin((h * Math.PI) / 180);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const rgb = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  const gamma = (v: number) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+  return '#' + rgb.map(v => Math.round(Math.min(1, Math.max(0, gamma(v))) * 255).toString(16).padStart(2, '0')).join('');
+}
+
+/** The logo in a theme's colours: the board's hue, lifted bright and
+ *  clear so the mark stays strong on the dark interface. A grey board
+ *  gives a light grey mark; Basalt's warm stone comes out gold. */
+export function logoColor(cellLight: string): string {
+  const c = lch(cellLight);
+  if (!c) return '#e2b553';
+  return fromLch({ L: 0.8, C: c.C < 0.006 ? 0 : 0.125, h: c.h });
+}

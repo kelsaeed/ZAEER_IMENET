@@ -4,7 +4,7 @@ import { BOARD_SIZE, isBarrier, isThrone } from '@/game/constants';
 import { parsePuzzleSnapshot } from '@/game/puzzleTypes';
 import type { GamePiece } from '@/game/types';
 import { CHROME, THEMES, inkOn } from '@/game/themes';
-import { PieceGlyph } from '@/components/PieceArt';
+import { LionMark, PieceGlyph } from '@/components/PieceArt';
 
 // Open Graph card for /puzzle. Next.js auto-routes this file to
 // /puzzle/opengraph-image and surfaces it via the `og:image` meta on
@@ -161,7 +161,7 @@ export default async function OpenGraphImage() {
         {/* Copy */}
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between', paddingTop: 8, paddingBottom: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <PieceGlyph type="lion" size={40} ink={PALETTE.accent} cut={PALETTE.bg} />
+            <LionMark size={44} color={PALETTE.accent} />
             <span style={{ fontSize: 30, fontWeight: 600 }}>Zaeer Imenet</span>
           </div>
 
