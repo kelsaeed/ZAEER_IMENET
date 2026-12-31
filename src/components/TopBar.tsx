@@ -19,9 +19,9 @@ export function TopBarBrand({
 }) {
   const { t, theme } = useSettings();
   const brand = (
-    <span className="inline-flex items-center gap-2">
-      <LionMark size={28} color={theme.logoColor} />
-      <span className={showName ? 'font-display text-lg leading-none text-zi-text whitespace-nowrap' : 'sr-only'}>{t('app.title')}</span>
+    <span className="inline-flex items-center gap-2.5">
+      <LionMark size={36} color={theme.logoColor} />
+      <span className={showName ? 'font-display text-xl leading-none text-zi-text whitespace-nowrap' : 'sr-only'}>{t('app.title')}</span>
     </span>
   );
   return (

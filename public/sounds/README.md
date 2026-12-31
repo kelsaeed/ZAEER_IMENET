@@ -1,8 +1,10 @@
 # Sound effects
 
-Drop short MP3 / OGG / WAV files in this folder using the filenames below.
-The audio engine (`src/lib/audio.ts`) loads each one lazily; missing files
-are tolerated silently so the game still runs without any sounds at all.
+The files here are rendered by `python scripts/compose-sfx.py` (numpy,
+scipy and ffmpeg), from the same instruments as the background music. To
+swap one, drop in a file with the same name. The audio engine
+(`src/lib/audio.ts`) loads each one lazily; a missing file falls back to a
+cue synthesised in the browser.
 
 | File | When it plays |
 |---|---|
