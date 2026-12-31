@@ -1,40 +1,30 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSettings } from '@/hooks/useSettings';
 import { SkipForward } from 'lucide-react';
 
 interface Props {
   open: boolean;
+  /** The player is reaching for the story button: start loading the
+   *  player out of sight, so it opens fast. */
+  warm?: boolean;
   onClose: () => void;
   driveFileId?: string;
 }
 
 export default function StoryModal({
   open,
+  warm = false,
   onClose,
   driveFileId = '1IL-Kor_lWIrD--w3vT4tp9CZxXwYadJU',
 }: Props) {
   const { t, isRTL } = useSettings();
 
-  const [shouldPreload, setShouldPreload] = useState(false);
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const ric = (window as unknown as { requestIdleCallback?: typeof window.requestIdleCallback })
-      .requestIdleCallback;
-    let handle: number;
-    if (ric) {
-      handle = ric(() => setShouldPreload(true), { timeout: 2000 }) as unknown as number;
-    } else {
-      handle = window.setTimeout(() => setShouldPreload(true), 600);
-    }
-    return () => {
-      const cancel = (window as unknown as { cancelIdleCallback?: (h: number) => void })
-        .cancelIdleCallback;
-      if (cancel) cancel(handle);
-      else window.clearTimeout(handle);
-    };
-  }, []);
+  // The Drive player is a whole other website, two extra page processes
+  // and well over 100 MB. Loading it for every visitor just in case cost
+  // more than anything in the game, so it waits until someone asks.
+  const shouldPreload = warm;
 
   useEffect(() => {
     if (!open) return;

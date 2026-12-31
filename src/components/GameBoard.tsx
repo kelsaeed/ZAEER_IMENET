@@ -463,11 +463,13 @@ export default function GameBoard({
           ))}
 
           {/* Stone grain over the squares, under the pieces. On white
-              squares the full grain reads as dirt, so they get a trace. */}
+              squares the full grain reads as dirt, so they get a trace.
+              The grain is black, so a plain overlay draws the same pixels
+              as 'multiply' without the browser keeping a blend layer. */}
           <div
             aria-hidden
             className="absolute inset-0 pointer-events-none"
-            style={{ background: GRAIN, opacity: (luminance(theme.cellLight) ?? 0) > 0.6 ? 0.1 : 0.5, mixBlendMode: 'multiply', zIndex: 1 }}
+            style={{ background: GRAIN, opacity: (luminance(theme.cellLight) ?? 0) > 0.6 ? 0.1 : 0.5, zIndex: 1 }}
           />
 
           <div

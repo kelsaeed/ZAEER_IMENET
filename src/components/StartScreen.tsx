@@ -32,6 +32,7 @@ export default function StartScreen({ onStart }: Props) {
   const { t, theme, isRTL } = useSettings();
   const [offlineOpen, setOfflineOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
+  const [storyWarm, setStoryWarm] = useState(false);
   // First-visit nudge toward the tutorial; visiting /tutorial sets the flag.
   const [showTutorialToast, setShowTutorialToast] = useState(false);
 
@@ -96,7 +97,7 @@ export default function StartScreen({ onStart }: Props) {
               <QuietLink href="/leaderboard" icon={<Trophy size={16} strokeWidth={1.75} />}>{t('app.leaderboard')}</QuietLink>
               <QuietLink href="/puzzle/archive" icon={<Archive size={16} strokeWidth={1.75} />}>{t('app.puzzleArchive')}</QuietLink>
               <QuietLink href="/store" icon={<Palette size={16} strokeWidth={1.75} />}>{t('app.themeStore')}</QuietLink>
-              <QuietLink onClick={() => setStoryOpen(true)} icon={<Clapperboard size={16} strokeWidth={1.75} />}>{t('app.viewStory')}</QuietLink>
+              <QuietLink onClick={() => setStoryOpen(true)} onIntent={() => setStoryWarm(true)} icon={<Clapperboard size={16} strokeWidth={1.75} />}>{t('app.viewStory')}</QuietLink>
             </nav>
 
             <AnimatePresence>
@@ -172,14 +173,14 @@ export default function StartScreen({ onStart }: Props) {
           onStart(aiLevel, tc);
         }}
       />
-      <StoryModal open={storyOpen} onClose={() => setStoryOpen(false)} />
+      <StoryModal open={storyOpen} warm={storyWarm} onClose={() => setStoryOpen(false)} />
     </div>
   );
 }
 
 function QuietLink({
-  href, onClick, icon, children,
-}: { href?: string; onClick?: () => void; icon: ReactNode; children: ReactNode }) {
+  href, onClick, onIntent, icon, children,
+}: { href?: string; onClick?: () => void; onIntent?: () => void; icon: ReactNode; children: ReactNode }) {
   const cls = 'zi-focus h-9 px-3 rounded-lg inline-flex items-center gap-2 text-sm text-zi-text2 transition-colors hover:bg-zi-surface hover:text-zi-text';
   const body = (
     <>
@@ -189,7 +190,11 @@ function QuietLink({
   );
   return href
     ? <Link href={href} className={cls}>{body}</Link>
-    : <button type="button" onClick={onClick} className={cls}>{body}</button>;
+    : (
+      <button type="button" onClick={onClick} onPointerEnter={onIntent} onPointerDown={onIntent} onFocus={onIntent} className={cls}>
+        {body}
+      </button>
+    );
 }
 
 function LegendSwatch({ children, style, round }: { children: ReactNode; style: React.CSSProperties; round?: boolean }) {
