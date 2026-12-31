@@ -120,8 +120,10 @@ def select() -> np.ndarray:
 
 def move() -> np.ndarray:
     dur = 0.3
-    knock = modes([196, 431, 902, 1610], [0.05, 0.03, 0.018, 0.01], [1.0, 0.7, 0.4, 0.2], dur)
-    knock += click(dur, 800, 5000, 0.006) * 0.8
+    # The upper modes carry the knock on small laptop and phone speakers,
+    # which barely play the 196 Hz body.
+    knock = modes([196, 431, 902, 1610, 2480], [0.05, 0.034, 0.024, 0.014, 0.008], [1.0, 0.85, 0.7, 0.45, 0.2], dur)
+    knock += click(dur, 800, 5000, 0.006) * 0.9
     knock += lowpass(rng.normal(0, 1, len(knock)), 300) * np.exp(-seconds(dur) / 0.02) * 0.6
     return room(knock, 0.6)
 
@@ -184,7 +186,7 @@ def lose() -> np.ndarray:
 CUES = {'select': select, 'move': move, 'capture': capture, 'shield': shield, 'win': win, 'lose': lose}
 # Peak level per cue before the game's own volume; the taps stay below
 # the bigger moments.
-PEAK = {'select': 0.6, 'move': 0.8, 'capture': 0.9, 'shield': 0.7, 'win': 0.85, 'lose': 0.8}
+PEAK = {'select': 0.6, 'move': 0.95, 'capture': 0.9, 'shield': 0.7, 'win': 0.85, 'lose': 0.8}
 
 
 def finish(x: np.ndarray, peak: float) -> np.ndarray:

@@ -93,7 +93,7 @@ export function useGameAudio({ state, viewerPlayer }: Opts) {
     if (phase === 'won') return;
     const fx = (lastActionKey ? ACTION_TO_FX[lastActionKey] : undefined)
       ?? { sound: 'move' as SoundKind, haptic: 'tap' as HapticPattern };
-    if (soundEnabled) playEffect(fx.sound, fx.sound === 'move' ? 0.5 : 0.7);
+    if (soundEnabled) playEffect(fx.sound, fx.sound === 'move' ? 0.8 : 0.7);
     if (hapticsEnabled) vibrate(fx.haptic);
   }, [turn, lastActionKey, phase, soundEnabled, hapticsEnabled]);
 
